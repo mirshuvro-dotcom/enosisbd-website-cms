@@ -52,7 +52,7 @@ def chrome_bottom() -> str:
         f'<div><h2>{k}</h2><ul>{"".join(f"<li><a href=\"{h}\">{e(n)}</a></li>" for n, h in v)}</ul></div>' for k, v in FOOT.items()
     )
     return f"""<footer class="site-footer"><div class="wrap"><div class="footer-cols">
-<div><h2>{ORG}</h2><p class="muted measure">Software engineering and AI delivery for product teams. Footer content is a layout placeholder.</p></div>{cols}</div>
+<div><img class="footer-logo" src="assets/brand/enosis-logo-light.svg" alt="{ORG}" width="150" height="31"><p class="muted measure">Software engineering and AI delivery for product teams. Footer content is a layout placeholder.</p></div>{cols}</div>
 <p class="legal">&copy; {ORG}. Prototype footer; legal pages and contact details are provisional.</p></div></footer>"""
 
 

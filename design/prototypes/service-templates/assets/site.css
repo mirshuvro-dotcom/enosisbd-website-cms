@@ -180,6 +180,7 @@ tbody th{font-weight:600}
 .footer-cols h2{font-size:var(--step-0);margin-bottom:var(--space-3)}
 .footer-cols li{margin-bottom:var(--space-2)}
 .footer-cols a{display:inline-flex;align-items:center;min-height:var(--target-min-touch)}
+.footer-logo{display:block;width:9.375rem;height:auto;margin-bottom:var(--space-3)}
 .legal{margin-top:var(--space-6);padding-top:var(--space-4);border-top:thin solid var(--color-rule);color:var(--color-muted)}
 
 /* misc */
