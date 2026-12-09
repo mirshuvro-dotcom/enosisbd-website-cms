@@ -4,7 +4,7 @@
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { getPayload } from 'payload'
+import { generateImportMap, getPayload } from 'payload'
 import { loadEnv } from '@enosis/config'
 import { bootstrapAdmin } from '../auth/bootstrap'
 import config from '../payload.config'
@@ -56,6 +56,10 @@ try {
           )
         }
       }
+      break
+    case 'importmap':
+      // Regenerates src/app/(payload)/admin/importMap.js (custom admin components). The stock `payload generate:importmap` stalls here like the other CLI commands.
+      await generateImportMap(payload.config, { log: true, force: true })
       break
     case 'create-admin': {
       const env = loadEnv(process.env)

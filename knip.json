@@ -14,7 +14,8 @@
         "test/unit/*.test.ts",
         "vitest.db.config.ts",
         "next.config.mjs",
-        "src/app/**/*.{ts,tsx}"
+        "src/app/**/*.{ts,tsx}",
+        "src/admin/*.tsx"
       ]
     }
   },

@@ -1,0 +1,94 @@
+/* Admin-only screens use Payload's own theme variables so they match the rest of the admin in light and dark mode. */
+.card {
+  width: 100%;
+  max-width: 26rem;
+  display: grid;
+  gap: 1rem;
+}
+.wide {
+  max-width: 34rem;
+}
+.title {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+.field {
+  display: grid;
+  gap: 0.35rem;
+}
+.field label {
+  font-weight: 600;
+}
+.field input {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  font: inherit;
+  color: var(--theme-text);
+  background: var(--theme-input-bg);
+  border: thin solid var(--theme-elevation-250);
+  border-radius: 0.25rem;
+}
+.field input:focus-visible,
+.button:focus-visible {
+  outline: medium solid var(--theme-success-500);
+  outline-offset: 0.15rem;
+}
+.hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--theme-elevation-600);
+}
+.button {
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--theme-bg);
+  background: var(--theme-elevation-800);
+  border: 0;
+  border-radius: 0.25rem;
+}
+.button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+.error {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.25rem;
+  color: var(--theme-error-800);
+  background: var(--theme-error-100);
+}
+.ok {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.25rem;
+  color: var(--theme-success-800);
+  background: var(--theme-success-100);
+}
+.qr {
+  justify-self: start;
+  background: white; /* a QR code needs a light quiet zone in dark mode too */
+  padding: 0.5rem;
+  border-radius: 0.25rem;
+}
+.secret {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: 0.08em;
+  word-break: break-all;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.25rem;
+  background: var(--theme-elevation-100);
+}
+.banner {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem;
+  border-radius: 0.25rem;
+  color: var(--theme-warning-800);
+  background: var(--theme-warning-100);
+}
+.banner a {
+  font-weight: 600;
+}
