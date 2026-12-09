@@ -12,6 +12,8 @@ export default withPayload({
   transpilePackages: ['@enosis/config', '@enosis/content-rules'], // workspace packages ship TypeScript source
   poweredByHeader: false,
   reactStrictMode: true,
+  // The CMS app has no public pages (the public site is apps/web); the bare origin goes to the admin.
+  redirects: () => Promise.resolve([{ source: '/', destination: '/admin', permanent: false }]),
   agentRules: false, // do not let the dev server write an AGENTS.md next to ours
   experimental: { agentUpgrade: false },
 })
