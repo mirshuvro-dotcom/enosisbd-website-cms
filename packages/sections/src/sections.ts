@@ -1,8 +1,35 @@
 import { createRegistry } from './registry'
+import { approach } from './types/approach'
+import { capabilities } from './types/capabilities'
 import { challenges } from './types/challenges'
+import { comparisonTable } from './types/comparison_table'
+import { deliverables } from './types/deliverables'
+import { directSummary } from './types/direct_summary'
+import { engagementModels } from './types/engagement_models'
+import { offering } from './types/offering'
+import { outcomes } from './types/outcomes'
+import { scopeBoundaries } from './types/scope_boundaries'
+import { techStack } from './types/tech_stack'
+import { useCases } from './types/use_cases'
+import { whoItsFor } from './types/who_its_for'
 
 /**
- * THE registry. Adding a section type = one folder under `types/` + one line here (SCT-01). The v1 catalogue of doc 05 §2
- * arrives in SCT-02; service templates wait for FND-01.
+ * THE registry. Adding a section type = one folder under `types/` + one line here (SCT-01). SCT-02 registers the text/list
+ * types of doc 05 §2; media, CTA, form, FAQ, proof and rich-text types wait for their dependencies, and the three service
+ * templates wait for FND-01.
  */
-export const SECTIONS = createRegistry([challenges])
+export const SECTIONS = createRegistry([
+  directSummary,
+  challenges,
+  offering,
+  outcomes,
+  capabilities,
+  approach,
+  deliverables,
+  scopeBoundaries,
+  whoItsFor,
+  techStack,
+  comparisonTable,
+  engagementModels,
+  useCases,
+])

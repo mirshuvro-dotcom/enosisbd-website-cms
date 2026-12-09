@@ -9,28 +9,29 @@ interface ReferenceField {
   target: string
   /** True for `relationTo: [a, b]` fields: queried by `<path>.value` and `<path>.relationTo`. */
   polymorphic: boolean
+  /** True when the field sits inside a `blocks` field: Payload cannot filter across many block types (see `blockOwnerIds`). */
+  viaBlocks: boolean
 }
 
-const walk = (
-  fields: readonly Field[],
-  prefix: string,
-  out: { path: string; targets: string[]; polymorphic: boolean }[],
-): void => {
+type Found = { path: string; targets: string[]; polymorphic: boolean; viaBlocks: boolean }
+
+const walk = (fields: readonly Field[], prefix: string, out: Found[], viaBlocks = false): void => {
   for (const f of fields) {
     if (f.type === 'tabs') {
-      for (const tab of f.tabs) walk(tab.fields, 'name' in tab && tab.name ? `${prefix}${tab.name}.` : prefix, out)
+      for (const tab of f.tabs)
+        walk(tab.fields, 'name' in tab && tab.name ? `${prefix}${tab.name}.` : prefix, out, viaBlocks)
       continue
     }
     if (!('name' in f) || !f.name) {
-      if ('fields' in f) walk(f.fields, prefix, out) // row / collapsible
+      if ('fields' in f) walk(f.fields, prefix, out, viaBlocks) // row / collapsible
       continue
     }
     const path = `${prefix}${f.name}`
     if (f.type === 'relationship' || f.type === 'upload') {
       const rel = f.relationTo
-      out.push({ path, targets: Array.isArray(rel) ? rel : [rel], polymorphic: Array.isArray(rel) })
-    } else if (f.type === 'array' || f.type === 'group') walk(f.fields, `${path}.`, out)
-    else if (f.type === 'blocks') for (const b of f.blocks) walk(b.fields, `${path}.`, out) // block fields are queried as `<blocks>.<field>` across every block type
+      out.push({ path, targets: Array.isArray(rel) ? rel : [rel], polymorphic: Array.isArray(rel), viaBlocks })
+    } else if (f.type === 'array' || f.type === 'group') walk(f.fields, `${path}.`, out, viaBlocks)
+    else if (f.type === 'blocks') for (const b of f.blocks) walk(b.fields, `${path}.`, out, true) // many block types share the path: deduplicated below
   }
 }
 
@@ -42,10 +43,16 @@ export function referenceFields(collections: readonly CollectionConfig[]): Refer
   const refs: ReferenceField[] = []
   for (const c of collections) {
     if (c.slug.startsWith('payload-')) continue // Payload's own bookkeeping (locks, preferences), not content
-    const found: { path: string; targets: string[]; polymorphic: boolean }[] = []
+    const found: Found[] = []
     walk(c.fields, '', found)
+    const seen = new Set<string>()
     for (const f of found)
-      for (const target of f.targets) refs.push({ owner: c.slug, path: f.path, target, polymorphic: f.polymorphic })
+      for (const target of f.targets) {
+        const key = `${f.path}>${target}`
+        if (seen.has(key)) continue // the same field declared in several block types is one reference
+        seen.add(key)
+        refs.push({ owner: c.slug, path: f.path, target, polymorphic: f.polymorphic, viaBlocks: f.viaBlocks })
+      }
   }
   return refs
 }
@@ -68,6 +75,34 @@ interface ImpactReport {
 
 const MAX_PER_FIELD = 200
 
+const IDENT = /^[a-z0-9_]+$/
+
+/**
+ * Owners (live or draft) whose block of ANY type points at `id`. Payload joins every block type's table when a query names
+ * a field shared by several block types, which matches nothing once there are many; so the candidate ids come from the
+ * block tables (main and version) and the owners are then read through the Local API, keeping access control (AUTH-01).
+ */
+async function blockOwnerIds(req: PayloadRequest, ref: ReferenceField, id: string): Promise<string[]> {
+  const db = (req.payload.db as unknown as { drizzle: Db }).drizzle
+  const leaf = ref.path.slice(ref.path.lastIndexOf('.') + 1).replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)
+  const column = `${leaf}_id`
+  const tables = await db.execute(
+    sql`select table_name from information_schema.columns where table_schema = 'cms' and column_name = ${column}
+        and (table_name like ${`${ref.owner}\\_blocks\\_%`} or table_name like ${`\\_${ref.owner}\\_v\\_blocks\\_%`})`,
+  )
+  const ids = new Set<string>()
+  for (const row of tables.rows) {
+    const table = String(row['table_name'])
+    if (!IDENT.test(table) || !IDENT.test(column)) continue
+    const versioned = table.startsWith('_')
+    const q = versioned
+      ? sql`select distinct v.parent_id as owner_id from cms.${sql.raw(table)} b join cms.${sql.raw(`_${ref.owner}_v`)} v on v.id = b._parent_id where b.${sql.raw(column)} = ${id}::uuid`
+      : sql`select distinct _parent_id as owner_id from cms.${sql.raw(table)} where ${sql.raw(column)} = ${id}::uuid`
+    for (const r of (await db.execute(q)).rows) ids.add(String(r['owner_id']))
+  }
+  return [...ids]
+}
+
 /** Who refers to `entityType/id`, drafts included (a draft that links it would break the day it is published). */
 async function findReferrers(req: PayloadRequest, entityType: string, id: string): Promise<Referrer[]> {
   const payload: Payload = req.payload
@@ -76,11 +111,15 @@ async function findReferrers(req: PayloadRequest, entityType: string, id: string
   for (const ref of referenceFields(payload.config.collections).filter((r) => r.target === entityType)) {
     const owner = owners.get(ref.owner)
     if (!owner) continue
+    const ownerIds = ref.viaBlocks ? await blockOwnerIds(req, ref, id) : null
+    if (ownerIds?.length === 0) continue
     const res = await payload.find({
       collection: ref.owner as never,
-      where: ref.polymorphic
-        ? { and: [{ [`${ref.path}.value`]: { equals: id } }, { [`${ref.path}.relationTo`]: { equals: entityType } }] }
-        : { [ref.path]: { equals: id } },
+      where: ownerIds
+        ? { id: { in: ownerIds } }
+        : ref.polymorphic
+          ? { and: [{ [`${ref.path}.value`]: { equals: id } }, { [`${ref.path}.relationTo`]: { equals: entityType } }] }
+          : { [ref.path]: { equals: id } },
       depth: 0,
       limit: MAX_PER_FIELD,
       pagination: false,
