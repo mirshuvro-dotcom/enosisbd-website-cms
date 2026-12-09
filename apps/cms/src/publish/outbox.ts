@@ -62,6 +62,15 @@ export async function enqueueInvalidation(
   )
 }
 
+/** An invalidation that is not tied to a publish batch (redirect changes). `batchSeq` 0 marks it as such. Idempotent per key. */
+export async function enqueueTags(q: SqlRunner, idempotencyKey: string, tags: readonly string[]) {
+  await q(
+    `insert into ops.outbox_event(topic, idempotency_key, payload) values ('cache.invalidate', $1, $2::jsonb)
+     on conflict (idempotency_key) do nothing`,
+    [idempotencyKey, JSON.stringify({ batchSeq: 0, tags: invalidationTags([], [...tags]) })],
+  )
+}
+
 export interface OutboxRow {
   id: string
   payload: { batchSeq: number; tags: string[] }

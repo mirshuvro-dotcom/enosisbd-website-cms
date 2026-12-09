@@ -7,6 +7,13 @@ import { canWithMfa } from '../access/payload'
 import { pageSource } from '../publish/pageSource'
 import { changeRoutePath } from '../publish/slug'
 import {
+  activateRedirects,
+  dryRunRedirects,
+  proposeRedirects,
+  RedirectError,
+  rejectRedirects,
+} from '../routes/redirects'
+import {
   PublishError,
   publishBatch,
   rollbackBatch,
@@ -76,6 +83,10 @@ const guard = async (req: PayloadRequest, fn: () => Promise<Response>): Promise<
     return await fn()
   } catch (e) {
     if (e instanceof HttpError) return problem(e.status, e.message, req, e.extra)
+    if (e instanceof RedirectError) {
+      const status = { forbidden: 403, invalid: 422, not_found: 404, four_eyes: 409, empty: 400 }[e.code]
+      return problem(status, e.message, req, { code: e.code, issues: e.issues })
+    }
     if (e instanceof PublishError) {
       const status =
         (
@@ -119,6 +130,8 @@ const publishBody = z.object({
     .max(100),
 })
 const pathBody = z.object({ path: z.string().min(1).max(200), reason: z.string().trim().min(1).max(500) })
+const csvBody = z.object({ csv: z.string().min(1).max(2_000_000) })
+const idsBody = z.object({ ids: z.array(UUID).min(1).max(500) })
 const rollbackBodySchema = z.object({ reason: z.string().trim().min(10).max(500) })
 const idempotencyKey = (req: PayloadRequest): string | null => {
   const k = req.headers.get('idempotency-key')
@@ -260,7 +273,55 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
       }),
   }
 
-  return [submitReviewEndpoint, decisionEndpoint, publishEndpoint, rollbackEndpoint, pathEndpoint]
+  const redirectEndpoint = (
+    suffix: string,
+    run: (req: PayloadRequest, actor: Actor, data: unknown) => Promise<unknown>,
+    schema: z.ZodType,
+  ): Endpoint => ({
+    path: `/admin/v1/redirects${suffix}`,
+    method: 'post',
+    handler: (req) =>
+      guard(req, async () => {
+        const actor = actorOf(req)
+        if (!actor || !(canWithMfa(req.user, 'redirect.create') || canWithMfa(req.user, 'redirect.activate')))
+          return problem(403, 'Forbidden', req)
+        const parsed = schema.safeParse(await body(req))
+        if (!parsed.success) return problem(400, 'Invalid request body', req)
+        return Response.json(await run(req, actor, parsed.data))
+      }),
+  })
+  const reqId = (req: PayloadRequest) => req.headers.get('x-request-id') ?? undefined
+  const redirectEndpoints = [
+    redirectEndpoint(
+      '/dry-run',
+      async (req, a, d) => {
+        const c = await dbOf(req).connect()
+        try {
+          return await dryRunRedirects((text, params) => c.query(text, params), a, (d as { csv: string }).csv)
+        } finally {
+          c.release()
+        }
+      },
+      csvBody,
+    ),
+    redirectEndpoint(
+      '',
+      (req, a, d) => proposeRedirects(dbOf(req), a, (d as { csv: string }).csv, reqId(req)),
+      csvBody,
+    ),
+    redirectEndpoint(
+      '/activate',
+      (req, a, d) => activateRedirects(dbOf(req), a, (d as { ids: string[] }).ids, reqId(req)),
+      idsBody,
+    ),
+    redirectEndpoint(
+      '/reject',
+      (req, a, d) => rejectRedirects(dbOf(req), a, (d as { ids: string[] }).ids, reqId(req)),
+      idsBody,
+    ),
+  ]
+
+  return [submitReviewEndpoint, decisionEndpoint, publishEndpoint, rollbackEndpoint, pathEndpoint, ...redirectEndpoints]
 }
 
 export const workflowEndpoints: Endpoint[] = createWorkflowEndpoints(defaultSource)
