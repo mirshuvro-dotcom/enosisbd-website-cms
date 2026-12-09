@@ -59,3 +59,6 @@ export function createReplayGuard(now: () => Date = () => new Date()): (signatur
     return false
   }
 }
+
+export { PREVIEW_DEFAULT_TTL_SECONDS, PREVIEW_MAX_TTL_SECONDS, signPreviewToken, verifyPreviewToken } from './preview'
+export type { PreviewClaims, PreviewResult } from './preview'

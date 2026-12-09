@@ -6,6 +6,7 @@ import {
   type BuildContext,
   type EntityRef,
   type PageInput,
+  type PageSnapshotBody,
   type StoredSection,
 } from '@enosis/snapshot-builder'
 import type { SqlRunner } from '../routes/registry'
@@ -62,18 +63,17 @@ function storedSections(doc: Doc): StoredSection[] {
   })
 }
 
-export function pageSource(cfg: PageSourceConfig): PublishSource {
-  async function load(item: PublishItem, q: SqlRunner): Promise<Loaded> {
+export function pageSource(cfg: PageSourceConfig): PublishSource & {
+  /** The same assembly publish uses, over a document that is not a stored revision (preview, PVW-01). */
+  preview(
+    item: { entityType: string; entityId: string },
+    doc: Record<string, unknown>,
+    q: SqlRunner,
+    asOf?: Date,
+  ): Promise<PageSnapshotBody>
+} {
+  async function assemble(item: { entityType: string; entityId: string }, doc: Doc, q: SqlRunner, now: Date) {
     const k = `${item.entityType}/${item.entityId}`
-    const rev = (
-      await q(`select content, created_at from cms.revision where id = $1 and entity_type = $2 and entity_id = $3`, [
-        item.revisionId,
-        item.entityType,
-        item.entityId,
-      ])
-    ).rows[0]
-    if (!rev) throw new PublishError('not_found', `${k}: revision ${item.revisionId} not found.`)
-    const doc = rev['content'] as Doc
     const route = (
       await q(
         `select path from cms.route where entity_type = $1 and entity_id = $2 and state in ('reserved','live','withdrawn')`,
@@ -111,7 +111,7 @@ export function pageSource(cfg: PageSourceConfig): PublishSource {
     }
     const base: BuildContext = {
       registry: cfg.registry,
-      now: cfg.now(),
+      now,
       siteUrl: cfg.siteUrl,
       toc: (cfg.tocTemplates ?? []).includes(templateKey),
       entities: new Map(),
@@ -141,6 +141,21 @@ export function pageSource(cfg: PageSourceConfig): PublishSource {
         entities.set(String(r['entity_id']), { path: String(r['path']), title: str(r['title']), published: true })
     const built = buildPageSnapshot(page, { ...base, entities })
 
+    return { page, built, sections, seo, templateKey, path }
+  }
+
+  async function load(item: PublishItem, q: SqlRunner): Promise<Loaded> {
+    const rev = (
+      await q(`select content, created_at from cms.revision where id = $1 and entity_type = $2 and entity_id = $3`, [
+        item.revisionId,
+        item.entityType,
+        item.entityId,
+      ])
+    ).rows[0]
+    if (!rev)
+      throw new PublishError('not_found', `${item.entityType}/${item.entityId}: revision ${item.revisionId} not found.`)
+    const doc = rev['content'] as Doc
+    const { page, built, sections, seo, templateKey, path } = await assemble(item, doc, q, cfg.now())
     const prior = (
       await q(
         `select r.content from pub.snapshot s join cms.revision r on r.id = s.revision_id where s.entity_type=$1 and s.entity_id=$2 and s.is_current`,
@@ -182,7 +197,12 @@ export function pageSource(cfg: PageSourceConfig): PublishSource {
       lastmod: new Date(String(rev['created_at'])),
     }
   }
-  return { load }
+  return {
+    load,
+    async preview(item, doc, q, asOf) {
+      return (await assemble(item, doc, q, asOf ?? cfg.now())).built.snapshot
+    },
+  }
 }
 
 function baseFacts(

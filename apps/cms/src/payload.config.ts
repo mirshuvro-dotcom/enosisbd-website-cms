@@ -5,6 +5,7 @@ import { buildConfig } from 'payload'
 import { loadEnv } from '@enosis/config'
 import { collections } from './collections'
 import { impactEndpoint } from './impact/endpoint'
+import { previewEndpoints } from './preview/endpoints'
 import { workflowEndpoints } from './workflow/endpoints'
 import { migrations } from './migrations'
 
@@ -33,6 +34,6 @@ export default buildConfig({
   },
   editor: lexicalEditor(),
   collections,
-  endpoints: [impactEndpoint, ...workflowEndpoints],
+  endpoints: [impactEndpoint, ...workflowEndpoints, ...previewEndpoints],
   typescript: { autoGenerate: false },
 })

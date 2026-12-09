@@ -84,11 +84,13 @@ paths:
       operationId: getPreview
       security: []
       summary: Draft render payload for a signed, expiring preview token (noindex, no-store)
-      description: 'Token = HMAC-signed payload (entityType, entityId, revisionId, exp <= 30 min, actorId). Responses carry X-Robots-Tag noindex,nofollow and Cache-Control no-store.'
-      parameters: [{name: token, in: path, required: true, schema: {type: string, maxLength: 1024}}]
+      description: 'Token = `<base64url claims>.<base64url HMAC-SHA256>`; claims are entityType, entityId, actorId, iat, exp (exp - iat <= 30 min). It authenticates one entity for the minting actor, who is re-checked at use. Renders the LIVE draft through the same builder as publish; nothing is stored. Served by the CMS app (it needs draft access), not by the read-only content API. Responses carry X-Robots-Tag noindex,nofollow and Cache-Control no-store.'
+      parameters: [{name: token, in: path, required: true, schema: {type: string, maxLength: 1024}}, {name: asOf, in: query, description: Show scheduled section visibility as of this instant, schema: {type: string, format: date-time}}]
       responses:
         '200': {description: Draft snapshot, content: {application/json: {schema: {$ref: '#/components/schemas/PageSnapshot'}}}}
+        '400': {description: Invalid asOf}
         '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {description: The draft cannot be built (e.g. a section fails its schema); the problem detail says why}
   /api/admin/v1/{entityType}/{id}/submit-review:
     post:
       tags: [Workflow]
@@ -216,9 +218,12 @@ paths:
       summary: Mint a signed, expiring preview token
       security: [{session: []}]
       parameters: [{$ref: '#/components/parameters/EntityType'}, {$ref: '#/components/parameters/Id'}]
-      requestBody: {content: {application/json: {schema: {type: object, properties: {revisionId: {type: string, format: uuid}, asOf: {type: string, format: date-time, description: Preview scheduled visibility at a future instant}}}}}}
+      description: Needs read.content and read access to the draft. Lifetime 15 minutes (maximum 30).
       responses:
-        '200': {description: OK, content: {application/json: {schema: {type: object, required: [url, expiresAt], properties: {url: {type: string, format: uri}, expiresAt: {type: string, format: date-time}}}}}}
+        '200': {description: OK, content: {application/json: {schema: {type: object, required: [token, expiresAt], properties: {token: {type: string}, expiresAt: {type: string, format: date-time}}}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
   /api/admin/v1/{entityType}/{id}/impact:
     get:
       tags: [Workflow]
