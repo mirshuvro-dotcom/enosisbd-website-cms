@@ -24,6 +24,9 @@ describe('route rules (RTE-01)', () => {
       [42, /required/],
       [`/${'a'.repeat(250)}`, /at most/],
     ]
+    expect(routePathError('/admin')).toMatch(/reserved/)
+    expect(routePathError('/api/v1/x')).toMatch(/reserved/)
+    expect(routePathError('/admin-tools')).toBeNull() // only the whole first segment is reserved
     for (const [p, re] of bad) expect(routePathError(p), String(p)).toMatch(re)
   })
   it('allows only the documented state transitions and retired is final', () => {

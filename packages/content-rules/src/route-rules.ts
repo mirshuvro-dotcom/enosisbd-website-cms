@@ -10,6 +10,11 @@ const SEGMENT = '[a-z0-9]+(?:-[a-z0-9]+)*'
 /** Mirrors the `cms.route.path` CHECK in db/reference-schema.sql: lowercase, no trailing slash. */
 export const ROUTE_PATH = new RegExp(`^/(?:${SEGMENT}(?:/${SEGMENT})*)?$`)
 const ROUTE_PATH_MAX = 200
+/**
+ * First segments the CMS and its API own on the same host. PROPOSED default (the full list belongs to the FND-03 route lock): a
+ * public page can never be given a path that shadows the admin or the API.
+ */
+const RESERVED_ROOTS = ['admin', 'api'] as const
 
 /** Paths are validated, never silently "fixed": an uppercase letter or a trailing slash is an error for the editor to see. Returns a reason, or null when valid. */
 export function routePathError(path: unknown): string | null {
@@ -21,6 +26,8 @@ export function routePathError(path: unknown): string | null {
   if (path.length > 1 && path.endsWith('/')) return 'A path has no trailing slash.'
   if (path.includes('//')) return 'A path has no empty segments.'
   if (!ROUTE_PATH.test(path)) return 'Use lowercase letters, digits and single hyphens in each segment.'
+  const root = path.split('/')[1] ?? ''
+  if ((RESERVED_ROOTS as readonly string[]).includes(root)) return `/${root} is reserved for the CMS and its API.`
   return null
 }
 

@@ -80,7 +80,7 @@ let n = 0
 async function live(o: { type?: string; title?: string; indexable?: boolean; path?: string } = {}) {
   const entityId = randomUUID()
   const type = o.type ?? 'page'
-  const path = o.path ?? `/api/p-${String(++n)}`
+  const path = o.path ?? `/pages/p-${String(++n)}`
   await reserveRoute(q, { path, entityType: type, entityId })
   const r = await createRevision(q, { entityType: type, entityId, content: { n }, authorId: t.ids.editor })
   meta.set(r.id, { title: o.title ?? `Title ${String(n)}`, indexable: o.indexable ?? true, type })
@@ -130,33 +130,33 @@ describe('API-01 public content API (connected as enosis_public_ro)', () => {
     await changeRoutePath(pool, source, {
       entityType: 'page',
       entityId: p.entityId,
-      newPath: '/api/renamed',
+      newPath: '/pages/renamed',
       actor: pubActor(),
       reason: 'Rename',
     })
     const r = await resolve(p.path)
     expect(r.status).toBe(301)
-    expect(r.headers.get('location')).toBe('/api/renamed')
-    expect(await r.json()).toEqual({ status: 301, location: '/api/renamed' })
-    expect((await resolve('/api/renamed')).status).toBe(200)
-    await q(`insert into cms.redirect(from_path, status_code, reason, approved_by) values ('/api/gone',410,'x',$1)`, [
+    expect(r.headers.get('location')).toBe('/pages/renamed')
+    expect(await r.json()).toEqual({ status: 301, location: '/pages/renamed' })
+    expect((await resolve('/pages/renamed')).status).toBe(200)
+    await q(`insert into cms.redirect(from_path, status_code, reason, approved_by) values ('/pages/gone',410,'x',$1)`, [
       t.ids.publisher,
     ])
-    expect((await resolve('/api/gone')).status).toBe(410)
-    const e = await reserveRoute(q, { path: '/api/retired', entityType: 'page', entityId: randomUUID() })
+    expect((await resolve('/pages/gone')).status).toBe(410)
+    const e = await reserveRoute(q, { path: '/pages/retired', entityType: 'page', entityId: randomUUID() })
     await transitionRoute(q, e.id, 'retired', { retiredStatus: 410 })
-    expect((await resolve('/api/retired')).status).toBe(410)
+    expect((await resolve('/pages/retired')).status).toBe(410)
   })
 
   it('never serves drafts: a reserved or withdrawn route is not a page', async () => {
-    await reserveRoute(q, { path: '/api/reserved', entityType: 'page', entityId: randomUUID() })
-    expect((await resolve('/api/reserved')).status).toBe(404)
+    await reserveRoute(q, { path: '/pages/reserved', entityType: 'page', entityId: randomUUID() })
+    expect((await resolve('/pages/reserved')).status).toBe(404)
   })
 
   it('a backend failure is 503 + Retry-After, never 404', async () => {
     broken = true
     try {
-      for (const path of ['/routes/resolve?path=/api/p-1', '/navigation', '/sitemap', '/lists/articles']) {
+      for (const path of ['/routes/resolve?path=/pages/p-1', '/navigation', '/sitemap', '/lists/articles']) {
         const r = await get(path)
         expect(r.status, path).toBe(503)
         expect(r.headers.get('retry-after')).toBe('30')
@@ -168,14 +168,14 @@ describe('API-01 public content API (connected as enosis_public_ro)', () => {
   })
 
   it('sitemap: only current, indexable, routed pages; sorted; cursor pages; redirects and retired paths absent', async () => {
-    await live({ indexable: false, path: '/api/noindex' })
+    await live({ indexable: false, path: '/pages/noindex' })
     const r = await get('/sitemap')
     const body = (await r.json()) as { entries: { path: string; lastmod?: string }[]; nextCursor: string | null }
     const paths = body.entries.map((e) => e.path)
     expect(paths).toEqual([...paths].sort())
-    expect(paths).not.toContain('/api/noindex')
-    expect(paths).not.toContain('/api/gone')
-    expect(paths).toContain('/api/renamed')
+    expect(paths).not.toContain('/pages/noindex')
+    expect(paths).not.toContain('/pages/gone')
+    expect(paths).toContain('/pages/renamed')
     expect(body.entries[0]?.lastmod).toBe('2026-06-01T00:00:00.000Z')
     expect(body.nextCursor).toBeNull()
     expect((await get('/sitemap?cursor=nope')).status).toBe(400)
@@ -183,14 +183,14 @@ describe('API-01 public content API (connected as enosis_public_ro)', () => {
 
   it('lists: cards for a collection with limit and cursor; unsupported filters and bad limits are 400', async () => {
     for (let i = 0; i < 3; i++)
-      await live({ type: 'article', title: `Art ${String(i)}`, path: `/api/insights/a-${String(i)}` })
+      await live({ type: 'article', title: `Art ${String(i)}`, path: `/pages/insights/a-${String(i)}` })
     const first = (await (await get('/lists/articles?limit=2')).json()) as {
       items: { id: string; title: string; href: string; summary?: string }[]
       nextCursor: string | null
     }
-    expect(first.items.map((i) => i.href)).toEqual(['/api/insights/a-0', '/api/insights/a-1'])
+    expect(first.items.map((i) => i.href)).toEqual(['/pages/insights/a-0', '/pages/insights/a-1'])
     expect(first.items[0]).toMatchObject({ title: 'Art 0', summary: 'S' })
-    expect(first.nextCursor).toBe('/api/insights/a-1')
+    expect(first.nextCursor).toBe('/pages/insights/a-1')
     const second = (await (
       await get(`/lists/articles?limit=2&cursor=${encodeURIComponent(first.nextCursor ?? '')}`)
     ).json()) as { items: unknown[]; nextCursor: string | null }
