@@ -72,7 +72,11 @@ export async function writeAudit(
   const roles = (Array.isArray(user?.roles) ? user.roles : []).filter((r): r is (typeof ROLE_KEYS)[number] =>
     ROLE_KEYS.includes(r as never),
   )
-  const entityType = isEntityType(entry.collection) ? entry.collection : null
+  const entityType = isEntityType(entry.collection)
+    ? entry.collection
+    : entry.collection === 'nav_item'
+      ? 'navigation'
+      : null // menu items audit as `navigation`
   const entityId = entry.entityId && UUID.test(entry.entityId) ? entry.entityId : null
 
   await db.execute(sql`

@@ -13,6 +13,8 @@ import * as migration_20261209_132000_mod05_constraints from './20261209_132000_
 import * as migration_20261209_133000_rte01_route_rules from './20261209_133000_rte01_route_rules'
 import * as migration_20261209_134000_wfl01_revisions from './20261209_134000_wfl01_revisions'
 import * as migration_20261209_135349_sct_01_sections from './20261209_135349_sct_01_sections'
+import * as migration_20261209_140503_nvg_01_nav_items from './20261209_140503_nvg_01_nav_items'
+import * as migration_20261209_140700_nvg01_constraints from './20261209_140700_nvg01_constraints'
 
 export const migrations = [
   {
@@ -89,5 +91,15 @@ export const migrations = [
     up: migration_20261209_135349_sct_01_sections.up,
     down: migration_20261209_135349_sct_01_sections.down,
     name: '20261209_135349_sct_01_sections',
+  },
+  {
+    up: migration_20261209_140503_nvg_01_nav_items.up,
+    down: migration_20261209_140503_nvg_01_nav_items.down,
+    name: '20261209_140503_nvg_01_nav_items',
+  },
+  {
+    up: migration_20261209_140700_nvg01_constraints.up,
+    down: migration_20261209_140700_nvg01_constraints.down,
+    name: '20261209_140700_nvg01_constraints',
   },
 ]

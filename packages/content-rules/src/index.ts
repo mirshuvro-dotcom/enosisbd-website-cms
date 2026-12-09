@@ -44,3 +44,16 @@ export {
   reviewedView,
 } from './workflow'
 export type { ApprovalFact, ApprovalKind, WorkflowEvent, WorkflowStatus } from './workflow'
+export {
+  NAV_AUTO_SOURCES,
+  NAV_LABEL_MAX,
+  NAV_LOCATIONS,
+  NAV_MAX_DEPTH,
+  NAV_TARGET_TYPES,
+  duplicateSiblingTargets,
+  isSafeExternalUrl,
+  navItemIssues,
+  parentCycle,
+  tooDeep,
+} from './nav-rules'
+export type { NavItemLike, NavTargetType } from './nav-rules'

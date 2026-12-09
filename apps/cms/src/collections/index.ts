@@ -3,6 +3,7 @@ import { Author } from './Author'
 import { CaseStudy } from './CaseStudy'
 import { Client } from './Client'
 import { Industry } from './Industry'
+import { NavItem } from './NavItem'
 import { Page } from './Page'
 import { Service } from './Service'
 import { ServiceCategory } from './ServiceCategory'
@@ -25,4 +26,5 @@ export const collections = [
   Testimonial,
   Article,
   Page,
+  NavItem,
 ]

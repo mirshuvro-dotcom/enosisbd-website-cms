@@ -6,9 +6,15 @@ interface ReferenceField {
   /** Dotted path as Payload queries it, e.g. `serviceLinks.service` (arrays are transparent). */
   path: string
   target: string
+  /** True for `relationTo: [a, b]` fields: queried by `<path>.value` and `<path>.relationTo`. */
+  polymorphic: boolean
 }
 
-const walk = (fields: readonly Field[], prefix: string, out: { path: string; targets: string[] }[]): void => {
+const walk = (
+  fields: readonly Field[],
+  prefix: string,
+  out: { path: string; targets: string[]; polymorphic: boolean }[],
+): void => {
   for (const f of fields) {
     if (f.type === 'tabs') {
       for (const tab of f.tabs) walk(tab.fields, 'name' in tab && tab.name ? `${prefix}${tab.name}.` : prefix, out)
@@ -21,7 +27,7 @@ const walk = (fields: readonly Field[], prefix: string, out: { path: string; tar
     const path = `${prefix}${f.name}`
     if (f.type === 'relationship' || f.type === 'upload') {
       const rel = f.relationTo
-      out.push({ path, targets: Array.isArray(rel) ? rel : [rel] })
+      out.push({ path, targets: Array.isArray(rel) ? rel : [rel], polymorphic: Array.isArray(rel) })
     } else if (f.type === 'array' || f.type === 'group') walk(f.fields, `${path}.`, out)
   }
 }
@@ -34,9 +40,10 @@ export function referenceFields(collections: readonly CollectionConfig[]): Refer
   const refs: ReferenceField[] = []
   for (const c of collections) {
     if (c.slug.startsWith('payload-')) continue // Payload's own bookkeeping (locks, preferences), not content
-    const found: { path: string; targets: string[] }[] = []
+    const found: { path: string; targets: string[]; polymorphic: boolean }[] = []
     walk(c.fields, '', found)
-    for (const f of found) for (const target of f.targets) refs.push({ owner: c.slug, path: f.path, target })
+    for (const f of found)
+      for (const target of f.targets) refs.push({ owner: c.slug, path: f.path, target, polymorphic: f.polymorphic })
   }
   return refs
 }
@@ -69,7 +76,9 @@ async function findReferrers(req: PayloadRequest, entityType: string, id: string
     if (!owner) continue
     const res = await payload.find({
       collection: ref.owner as never,
-      where: { [ref.path]: { equals: id } },
+      where: ref.polymorphic
+        ? { and: [{ [`${ref.path}.value`]: { equals: id } }, { [`${ref.path}.relationTo`]: { equals: entityType } }] }
+        : { [ref.path]: { equals: id } },
       depth: 0,
       limit: MAX_PER_FIELD,
       pagination: false,
