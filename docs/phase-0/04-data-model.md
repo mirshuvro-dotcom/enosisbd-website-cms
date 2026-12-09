@@ -98,3 +98,12 @@ Deep nav cycles (>1 level), redirect chains/loops, cross-table path uniqueness v
 | `nav_item` | Payload collection + constraint migration | NVG-01 |
 | `site_settings` | Payload global | SET-01 |
 | `form_definition` | Payload collection | LEAD-01 |
+
+## 8. Page base and SEO record in Payload (MOD-01, implemented)
+* One definition: `apps/cms/src/fields/pageBase.ts` + `seoRecord.ts`, applied only through `definePageCollection()` (`src/collections/definePageCollection.ts`). A unit test fails any collection that re-declares the identity fields (`slug`, `templateKey`, `internalName`, `workflowStatus`, `seo`) without it, and a snapshot test pins every field's type, required flag and write policy.
+* Write policy (from the doc 06 matrix): content fields and `owner/reviewer` need `content.edit`; `seo.canonicalOverride`, `seo.robotsDirectives` and `seo.indexPolicy` need `seo.canonical.edit`; `slug` needs `content.edit` until the page has been live, then `seo.canonical.edit`; `workflowStatus`, `sourceId`, `createdBy`, `updatedBy` are server-only (workflow, importer and stamping hook). Denied field writes are silently dropped by Payload and audited.
+* Drafts validate (`versions.drafts.validate`): slug format and canonical URL are enforced even in drafts, because the SQL contract has those columns NOT NULL/CHECKed. Publish-readiness stays a separate validator (VAL-01).
+* Slug and canonical rules live in `packages/content-rules` (`isValidSlug`, `isValidCanonicalOverride`); a test compares the slug rule with the `CHECK` in `db/reference-schema.sql`.
+* **Proposed defaults (need owner sign-off):** `indexPolicy` is SEO-reviewer-only (the matrix has no explicit row; lifting `noindex` is the risky direction); the robots vocabulary is `nofollow, noarchive, nosnippet, noimageindex` (no source lists one).
+* **Deferred, with owner:** hero media/alt and `ogImage` (MED-01), primary CTA (SCT-01), schedule/archive timestamps (PUB-02/WFL-01), optimistic-concurrency version (ADM-02). No tables or migrations yet: they arrive with each collection (MOD-02 onward, ADR-008) together with their SQL constraints.
+

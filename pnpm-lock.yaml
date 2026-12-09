@@ -41,6 +41,9 @@ importers:
       '@enosis/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@enosis/content-rules':
+        specifier: workspace:*
+        version: link:../../packages/content-rules
       '@payloadcms/db-postgres':
         specifier: 3.95.0
         version: 3.95.0(payload@3.95.0(graphql@16.15.0)(typescript@5.9.3))

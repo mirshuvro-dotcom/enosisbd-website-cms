@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@enosis/config": "workspace:*",
+    "@enosis/content-rules": "workspace:*",
     "@payloadcms/db-postgres": "3.95.0",
     "@payloadcms/richtext-lexical": "3.95.0",
     "graphql": "16.15.0",
