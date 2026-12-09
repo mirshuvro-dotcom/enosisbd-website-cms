@@ -202,3 +202,13 @@ Deep nav cycles (>1 level), redirect chains/loops, cross-table path uniqueness v
 * **Waiver model (A-03):** only `PUB-PROOF-002` and the **depth** part of `PUB-GATE-001` are waivable (keyword ownership and the 2-internal-links minimum are not). A waiver needs a reason and a named reviewer; a waiver for any other rule, or without those, adds a blocking `WAIVER-INVALID` finding so nobody believes a rule was bypassed.
 * **Proposed defaults (owner to confirm):** meta title 20–65 and description 70–160 characters (warning only); placeholder words `lorem|ipsum|tbd|todo|placeholder|xxx`; the "repeated word" check ignores words of ≤3 letters.
 * **Not yet fed:** image alt (MED-01), JSON-LD facts (SMD-01), keyword/depth/orphan facts (SMD-02, PUB-01) take their facts as input and find nothing when none are supplied. Gathering the facts and storing waivers is PUB-01/PUB-02 and the publish dialog (ADMN-01).
+
+## 22. Snapshot builder (PUB-01, implemented: pure builder)
+* `packages/snapshot-builder/src/build.ts`: `buildPageSnapshot(page, ctx) → { snapshot, unresolved }`. Pure and deterministic (caller passes `now`, entity lookup, shared blocks, related inputs); never mutates input. Preview will call this same function (doc 03).
+* **One list, four outputs (invariant 6, T02):** sections, TOC, JSON-LD inputs and related cards all derive from `renderableSections(now)`. Disabled/scheduled-out sections are absent from every output and are not validated (a draft left disabled does not block a publish); an enabled invalid section throws `SnapshotError` (the publish batch must have passed VAL-01 first).
+* **Sections:** shared blocks are resolved through `registry.resolveShared`; data is parsed by the section schema (defaults applied); every section gets a stable anchor (explicit, else `type-with-dashes`, de-duplicated).
+* **TOC:** only when the template allows it, listing renderable sections whose definition has a `label` (new optional `SectionDefinition.label`).
+* **Links (invariant 5):** a section definition declares `references(payload)`; the builder resolves them to `{path,title}` of **published** entities into `links`; the rest are returned as `unresolved` (the source of PUB-LINK-001 findings).
+* **Related:** cards are built via `relatedContent()` only while a `related_*` section is renderable, from published candidates; empty ⇒ no entry (section suppressed).
+* **JSON-LD inputs:** `{name, description, url, sections[]}` from renderable content only; SMD-01 builds the JSON-LD from these.
+* **Contract:** `PageSnapshot` in `api/openapi.yaml` gained `links` and `related` (lints clean). The content hash and `publishedAt` are added by the publish step (PUB-02), not here.

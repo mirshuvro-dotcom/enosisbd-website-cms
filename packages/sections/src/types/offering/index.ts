@@ -6,6 +6,7 @@ import { many, text } from '../../fields'
 export const offering = defineSection({
   type: 'offering',
   schemaVersion: 1,
+  label: 'What we offer',
   variants: ['standard', 'two-column'],
   schema: z.object({ text: text(2000), bullets: z.array(text(200)).max(8).default([]) }),
   migrations: {},

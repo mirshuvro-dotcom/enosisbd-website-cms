@@ -6,6 +6,7 @@ import { many, text } from '../../fields'
 export const whoItsFor = defineSection({
   type: 'who_its_for',
   schemaVersion: 1,
+  label: 'Who it is for',
   variants: ['standard'],
   schema: z.object({ triggers: z.array(text(200)).min(1).max(6), notAFit: z.array(text(200)).max(4).default([]) }),
   migrations: {},

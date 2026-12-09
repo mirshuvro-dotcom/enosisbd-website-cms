@@ -272,6 +272,18 @@ components:
         seo: {$ref: '#/components/schemas/SeoSnapshot'}
         toc: {type: array, items: {type: object, required: [anchor, label], properties: {anchor: {type: string}, label: {type: string}}}}
         sections: {type: array, items: {$ref: '#/components/schemas/SectionSnapshot'}}
+        links:
+          type: object
+          description: Entity references used by the sections' data, resolved to published routes (invariant 5). Unpublished targets are absent.
+          additionalProperties: {type: object, required: [path, title], properties: {path: {type: string}, title: {type: string}}}
+        related:
+          type: object
+          description: Related cards per related-section id. Present only while that section is rendered and has published items.
+          additionalProperties:
+            type: object
+            required: [items]
+            properties:
+              items: {type: array, items: {type: object, required: [id, reason, path, title], properties: {id: {type: string}, reason: {type: string, enum: [pinned, auto]}, path: {type: string}, title: {type: string}}}}
         publishedAt: {type: string, format: date-time}
         contentHash: {type: string}
     NavNode:

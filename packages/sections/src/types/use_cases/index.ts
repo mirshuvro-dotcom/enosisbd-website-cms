@@ -6,6 +6,9 @@ import { entityId, many, text } from '../../fields'
 export const useCases = defineSection({
   type: 'use_cases',
   schemaVersion: 1,
+  label: 'Use cases',
+  references: (p) =>
+    (p as { items: { serviceRef?: string }[] }).items.flatMap((i) => (i.serviceRef ? [i.serviceRef] : [])),
   variants: ['cards', 'list'],
   schema: z.object({
     items: z

@@ -6,6 +6,8 @@ import { entityId, many, text } from '../../fields'
 export const techStack = defineSection({
   type: 'tech_stack',
   schemaVersion: 1,
+  label: 'Technology',
+  references: (p) => (p as { groups: { technologies: string[] }[] }).groups.flatMap((g) => g.technologies),
   variants: ['grouped', 'inline'],
   schema: z
     .object({

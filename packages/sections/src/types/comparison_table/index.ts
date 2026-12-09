@@ -6,6 +6,7 @@ import { many, text } from '../../fields'
 export const comparisonTable = defineSection({
   type: 'comparison_table',
   schemaVersion: 1,
+  label: 'Comparison',
   variants: ['standard'],
   schema: z
     .object({

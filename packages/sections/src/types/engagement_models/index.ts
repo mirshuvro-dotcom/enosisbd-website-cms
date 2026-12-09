@@ -6,6 +6,7 @@ import { many, text } from '../../fields'
 export const engagementModels = defineSection({
   type: 'engagement_models',
   schemaVersion: 1,
+  label: 'Engagement models',
   variants: ['cards', 'table'],
   schema: z.object({
     items: z

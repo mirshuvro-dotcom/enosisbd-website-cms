@@ -9,6 +9,10 @@ export interface SectionDefinition {
   type: string
   /** Current payload schema version. Stored instances carry the version they were written with. */
   schemaVersion: number
+  /** Short heading used for the table of contents and anchors (PUB-01). A type without a label never appears in a TOC. */
+  label?: string
+  /** Entity ids this payload refers to (services, proof items, technologies…). The snapshot builder resolves them to routes (invariant 5). */
+  references?: (payload: unknown) => string[]
   /** Closed enum of designer-approved layouts. Never free-form CSS. */
   variants: readonly [string, ...string[]]
   /** Zod schema of the CURRENT version's payload. Carries the item/length limits. */

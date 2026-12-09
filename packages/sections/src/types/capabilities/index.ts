@@ -6,6 +6,7 @@ import { many, text } from '../../fields'
 export const capabilities = defineSection({
   type: 'capabilities',
   schemaVersion: 1,
+  label: 'Capabilities',
   variants: ['grouped', 'grid', 'table'],
   schema: z.object({
     groups: z

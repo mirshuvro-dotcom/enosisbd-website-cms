@@ -6,6 +6,8 @@ import { entityId, many, text } from '../../fields'
 export const outcomes = defineSection({
   type: 'outcomes',
   schemaVersion: 1,
+  label: 'Outcomes',
+  references: (p) => (p as { items: { proofRef?: string }[] }).items.flatMap((i) => (i.proofRef ? [i.proofRef] : [])),
   variants: ['list', 'numbered'],
   schema: z.object({
     items: z

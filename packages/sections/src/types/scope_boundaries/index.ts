@@ -6,6 +6,7 @@ import { many, text } from '../../fields'
 export const scopeBoundaries = defineSection({
   type: 'scope_boundaries',
   schemaVersion: 1,
+  label: 'Scope',
   variants: ['two-column'],
   schema: z.object({ included: z.array(text(200)).min(1).max(8), excluded: z.array(text(200)).min(1).max(8) }),
   migrations: {},

@@ -6,6 +6,7 @@ import { many, text } from '../../fields'
 export const deliverables = defineSection({
   type: 'deliverables',
   schemaVersion: 1,
+  label: 'Deliverables',
   variants: ['checklist', 'cards'],
   schema: z.object({
     items: z

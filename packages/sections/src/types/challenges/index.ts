@@ -14,6 +14,7 @@ const pairs = (n: number, p = 'Problem', r = 'Response') =>
 export const challenges = defineSection({
   type: 'challenges',
   schemaVersion: 1,
+  label: 'Challenges',
   variants: ['pairs', 'list'],
   schema: z.object({ pairs: z.array(pair).min(LIMITS.minPairs).max(LIMITS.maxPairs) }),
   migrations: {},

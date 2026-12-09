@@ -6,6 +6,7 @@ import { optText, text } from '../../fields'
 export const directSummary = defineSection({
   type: 'direct_summary',
   schemaVersion: 1,
+  label: 'Summary',
   variants: ['standard', 'callout'],
   schema: z.object({ text: text(800), audience: optText(120), scope: optText(200) }),
   migrations: {},

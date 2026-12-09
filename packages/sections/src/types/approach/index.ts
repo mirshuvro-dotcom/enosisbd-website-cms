@@ -9,6 +9,7 @@ import { many, optText, text } from '../../fields'
 export const approach = defineSection({
   type: 'approach',
   schemaVersion: 1,
+  label: 'Our approach',
   variants: ['steps', 'timeline'],
   schema: z.object({
     steps: z
