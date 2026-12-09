@@ -557,3 +557,8 @@ CREATE UNIQUE INDEX scheduled_publish_one_pending_uq ON cms.scheduled_publish (e
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='enosis_public_ro') THEN CREATE ROLE enosis_public_ro NOLOGIN; END IF; END $$;
 GRANT USAGE ON SCHEMA pub TO enosis_public_ro;
 GRANT SELECT ON ALL TABLES IN SCHEMA pub TO enosis_public_ro;
+
+-- API-01: the public API resolves redirects/retired paths without touching cms.* (views run with the owner's rights).
+CREATE VIEW pub.redirect_map AS SELECT from_path, to_path, status_code FROM cms.redirect;
+CREATE VIEW pub.retired_path AS SELECT path, retired_status FROM cms.route WHERE state = 'retired';
+GRANT SELECT ON pub.redirect_map, pub.retired_path TO enosis_public_ro;

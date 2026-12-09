@@ -27,6 +27,9 @@
     },
     {
       "path": "packages/webhook"
+    },
+    {
+      "path": "packages/content-api"
     }
   ]
 }

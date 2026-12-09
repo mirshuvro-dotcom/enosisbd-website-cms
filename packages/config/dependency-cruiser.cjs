@@ -17,6 +17,22 @@ module.exports = {
       },
     },
     {
+      name: 'content-api-reads-only',
+      severity: 'error',
+      comment:
+        'The public API package never imports Payload, the CMS app, CRM or the pg driver: it gets a query function (invariant 1).',
+      from: { path: '^packages/content-api/' },
+      to: {
+        path: [
+          '^(node_modules/)?payload($|/)',
+          '^(node_modules/)?@payloadcms/',
+          '^(node_modules/)?pg($|/)',
+          '^packages/crm/',
+          '^apps/',
+        ],
+      },
+    },
+    {
       name: 'pure-packages-no-io',
       severity: 'error',
       comment: 'Business-rule packages stay pure: no React, Next, Payload, DB, or fs/net (invariant 3).',

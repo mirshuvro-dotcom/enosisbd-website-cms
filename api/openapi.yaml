@@ -302,7 +302,7 @@ components:
     RedirectResult:
       type: object
       required: [status, location]
-      properties: {status: {type: integer, enum: [301, 308]}, location: {type: string}}
+      properties: {status: {type: integer, enum: [301, 302, 308]}, location: {type: string}}
     SeoSnapshot:
       type: object
       required: [title, description, canonical, robots]
@@ -361,7 +361,7 @@ components:
       type: object
       required: [id, label]
       properties:
-        id: {type: string, format: uuid}
+        id: {type: string, description: 'Menu item id (or `<groupId>:<path>` for an automatically listed entry)'}
         label: {type: string}
         href: {type: string}
         external: {type: boolean}

@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@enosis/config": "workspace:*",
+    "@enosis/content-api": "workspace:*",
     "@enosis/content-rules": "workspace:*",
     "@enosis/sections": "workspace:*",
     "@enosis/snapshot-builder": "workspace:*",
