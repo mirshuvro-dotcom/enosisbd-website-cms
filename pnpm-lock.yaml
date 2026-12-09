@@ -47,6 +47,9 @@ importers:
       '@enosis/sections':
         specifier: workspace:*
         version: link:../../packages/sections
+      '@enosis/snapshot-builder':
+        specifier: workspace:*
+        version: link:../../packages/snapshot-builder
       '@payloadcms/db-postgres':
         specifier: 3.95.0
         version: 3.95.0(payload@3.95.0(graphql@16.15.0)(typescript@5.9.3))

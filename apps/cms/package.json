@@ -9,6 +9,7 @@
   "dependencies": {
     "@enosis/config": "workspace:*",
     "@enosis/content-rules": "workspace:*",
+    "@enosis/snapshot-builder": "workspace:*",
     "@enosis/sections": "workspace:*",
     "@payloadcms/db-postgres": "3.95.0",
     "@payloadcms/next": "3.95.0",

@@ -78,6 +78,7 @@ export async function startTestDb(prefix: string, extra: CollectionConfig[], con
     payload,
     ids,
     as,
+    uri,
     sql: c,
     async stop() {
       // The test database is dropped with FORCE below; an idle pooled client being terminated then is expected, not a failure.

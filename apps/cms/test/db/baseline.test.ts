@@ -159,7 +159,7 @@ describe('DB-01 baseline migration', () => {
   })
 
   it('allows exactly one current snapshot per path and per entity', async () => {
-    await db.query(`insert into pub.publish_batch(status) values ('committed')`)
+    await db.query(`insert into pub.publish_batch(status, reason) values ('committed', 'baseline test')`)
     const rev = (await rowsOf<{ id: string }>(`select id from cms.revision limit 1`))[0]?.id
     const batch = (await rowsOf<{ id: string }>(`select id from pub.publish_batch limit 1`))[0]?.id
     const ins = `insert into pub.snapshot(batch_id,entity_type,entity_id,revision_id,path,payload,content_hash) values ($1,'service',$2,$3,$4,'{}',repeat('a',64))`
