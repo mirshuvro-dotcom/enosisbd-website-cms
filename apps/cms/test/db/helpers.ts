@@ -6,6 +6,7 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig, getPayload, type CollectionConfig, type Payload } from 'payload'
 import pg from 'pg'
 import { ROLE_KEYS, type Role } from '../../src/access/permissions'
+import { SharedBlock } from '../../src/collections/SharedBlock'
 import { Users } from '../../src/collections/Users'
 
 const admin = process.env['TEST_PG_ADMIN_URI']
@@ -37,7 +38,15 @@ export async function startTestDb(prefix: string, extra: CollectionConfig[], con
       secret: 'a'.repeat(32),
       db: postgresAdapter({ pool: { connectionString: uri }, schemaName: 'cms', idType: 'uuid', push: true }),
       editor: lexicalEditor(),
-      collections: [Users, ...extra],
+      // Every page-like collection has a `sections` field whose blocks link to shared blocks.
+      collections: [
+        Users,
+        ...extra,
+        ...(extra.some((c) => (c.custom as { pageLike?: boolean } | undefined)?.pageLike) &&
+        !extra.includes(SharedBlock)
+          ? [SharedBlock]
+          : []),
+      ],
       typescript: { autoGenerate: false },
     }),
   })

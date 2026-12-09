@@ -1,3 +1,4 @@
+import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { CollectionConfig, Field, Payload, PayloadRequest } from 'payload'
 
 /** One relationship field somewhere in a collection: `owner.path` points at `target`. */
@@ -29,6 +30,7 @@ const walk = (
       const rel = f.relationTo
       out.push({ path, targets: Array.isArray(rel) ? rel : [rel], polymorphic: Array.isArray(rel) })
     } else if (f.type === 'array' || f.type === 'group') walk(f.fields, `${path}.`, out)
+    else if (f.type === 'blocks') for (const b of f.blocks) walk(b.fields, `${path}.`, out) // block fields are queried as `<blocks>.<field>` across every block type
   }
 }
 
@@ -96,11 +98,33 @@ async function findReferrers(req: PayloadRequest, entityType: string, id: string
   return out
 }
 
+type Db = { execute: (q: ReturnType<typeof sql>) => Promise<{ rows: Record<string, unknown>[] }> }
+
+/** Public paths of the referring pages: what a change to the entity would touch on the live site (only `live` routes are public). */
+async function liveRoutes(req: PayloadRequest, links: readonly Referrer[]): Promise<string[]> {
+  const ids = [...new Set(links.map((l) => l.entityId))]
+  if (ids.length === 0) return []
+  const db = (req.payload.db as unknown as { drizzle: Db }).drizzle
+  const res = await db.execute(
+    sql`select path from cms.route where state = 'live' and entity_id in (${sql.join(
+      ids.map((i) => sql`${i}::uuid`),
+      sql`, `,
+    )}) order by path`,
+  )
+  return res.rows.map((r) => String(r['path']))
+}
+
 /**
- * Impact report for deleting or changing an entity. `routes`, `menus` and `sharedBlocks` stay empty until the route
- * registry (RTE-01), navigation (NVG-01) and shared blocks (SCT-04) exist; they are part of the contract already.
+ * Impact report for deleting or changing an entity. `routes` are the live paths of the referring pages
+ * (RTE-01); `menus` and `sharedBlocks` stay empty until NVG-02 and PUB-01; they are part of the contract already.
  */
 export async function buildImpactReport(req: PayloadRequest, entityType: string, id: string): Promise<ImpactReport> {
   const inboundLinks = await findReferrers(req, entityType, id)
-  return { routes: [], menus: [], inboundLinks, sharedBlocks: [], blocksDeletion: inboundLinks.length > 0 }
+  return {
+    routes: await liveRoutes(req, inboundLinks),
+    menus: [],
+    inboundLinks,
+    sharedBlocks: [],
+    blocksDeletion: inboundLinks.length > 0,
+  }
 }

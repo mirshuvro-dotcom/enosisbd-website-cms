@@ -1,6 +1,12 @@
-import type { Block, BlocksField, Field } from 'payload'
+import type { Block, BlocksField, Field, RelationshipFieldSingleValidation } from 'payload'
 import { ANCHOR, SECTIONS, type SectionRegistry } from '@enosis/sections'
 import { allowField } from '../access/payload'
+
+const idOf = (v: unknown): string | null => {
+  if (typeof v === 'string' || typeof v === 'number') return String(v)
+  if (typeof v === 'object' && v !== null && 'id' in v) return idOf(v.id)
+  return null
+}
 
 const editorWrites = { create: allowField('content.edit'), update: allowField('content.edit') }
 
@@ -39,13 +45,48 @@ export function sectionBlock(registry: SectionRegistry, type: string): Block {
       access: editorWrites,
     },
     {
+      name: 'sharedBlock',
+      type: 'relationship',
+      relationTo: 'shared_block',
+      admin: { description: 'Reuse a shared block of this type. Its content then comes from the shared block.' },
+      access: editorWrites,
+      // The shared block must be of this type, and the page's overrides must resolve to valid content (declared fields only).
+      validate: (async (value, { siblingData, req }) => {
+        const id = idOf(value)
+        if (!id) return true
+        const shared = (await req.payload
+          .findByID({ collection: 'shared_block', id, depth: 0, req, overrideAccess: true, disableErrors: true })
+          .catch(() => null)) as { type?: unknown; payload?: unknown } | null
+        if (!shared) return 'The shared block does not exist.'
+        if (shared.type !== type) return `This section needs a shared block of type ${type}.`
+        const overrides = (siblingData as { overrides?: unknown }).overrides
+        const resolved = registry.resolveShared(
+          type,
+          shared.payload,
+          typeof overrides === 'object' && overrides !== null ? (overrides as Record<string, unknown>) : {},
+        )
+        return resolved.issues.length === 0 || resolved.issues.map((i) => `${i.path}: ${i.message}`).join('; ')
+      }) satisfies RelationshipFieldSingleValidation,
+    },
+    {
+      name: 'overrides',
+      type: 'json',
+      admin: { description: 'Only the fields this section type declares overridable.' },
+      access: editorWrites,
+    },
+    {
       name: 'payload',
       type: 'json',
-      required: true,
       access: editorWrites,
       // The registry is the single validator (invariant 3): same Zod schema in admin, publish validator and web.
+      // With a shared block the content is the shared block's; the page keeps no payload of its own.
       validate: (value: unknown, { siblingData }) => {
-        const s = siblingData as { variant?: unknown; schemaVersion?: unknown }
+        const s = siblingData as {
+          variant?: unknown
+          schemaVersion?: unknown
+          sharedBlock?: unknown
+          overrides?: unknown
+        }
         const issues = registry.validate({
           id: 'block',
           type,
@@ -54,6 +95,8 @@ export function sectionBlock(registry: SectionRegistry, type: string): Block {
           enabled: true,
           variant: typeof s.variant === 'string' ? s.variant : null,
           payload: value,
+          sharedBlockId: idOf(s.sharedBlock),
+          overrides: typeof s.overrides === 'object' && s.overrides !== null ? s.overrides : {},
         })
         return issues.length === 0 || issues.map((i) => `${i.path}: ${i.message}`).join('; ')
       },
@@ -85,6 +128,8 @@ export function sectionsField(registry: SectionRegistry = SECTIONS): BlocksField
           anchor: r['anchor'] || null,
           variant: r['variant'] ?? null,
           payload: r['payload'],
+          sharedBlockId: idOf(r['sharedBlock']),
+          overrides: typeof r['overrides'] === 'object' && r['overrides'] !== null ? r['overrides'] : {},
           visibleFrom: r['visibleFrom'] ?? null,
           visibleUntil: r['visibleUntil'] ?? null,
         })),

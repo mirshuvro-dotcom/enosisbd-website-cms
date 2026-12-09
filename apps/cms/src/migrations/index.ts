@@ -15,6 +15,8 @@ import * as migration_20261209_134000_wfl01_revisions from './20261209_134000_wf
 import * as migration_20261209_135349_sct_01_sections from './20261209_135349_sct_01_sections'
 import * as migration_20261209_140503_nvg_01_nav_items from './20261209_140503_nvg_01_nav_items'
 import * as migration_20261209_140700_nvg01_constraints from './20261209_140700_nvg01_constraints'
+import * as migration_20261209_141555_sct_04_shared_blocks from './20261209_141555_sct_04_shared_blocks'
+import * as migration_20261209_141700_sct04_constraints from './20261209_141700_sct04_constraints'
 
 export const migrations = [
   {
@@ -101,5 +103,15 @@ export const migrations = [
     up: migration_20261209_140700_nvg01_constraints.up,
     down: migration_20261209_140700_nvg01_constraints.down,
     name: '20261209_140700_nvg01_constraints',
+  },
+  {
+    up: migration_20261209_141555_sct_04_shared_blocks.up,
+    down: migration_20261209_141555_sct_04_shared_blocks.down,
+    name: '20261209_141555_sct_04_shared_blocks',
+  },
+  {
+    up: migration_20261209_141700_sct04_constraints.up,
+    down: migration_20261209_141700_sct04_constraints.down,
+    name: '20261209_141700_sct04_constraints',
   },
 ]

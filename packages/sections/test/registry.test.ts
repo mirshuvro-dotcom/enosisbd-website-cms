@@ -111,3 +111,49 @@ describe('renderable sections (invariant 6)', () => {
     expect(renderableSections([s({ visibleFrom: '2026-06-01T00:00:00Z' })], now)).toHaveLength(1)
   })
 })
+
+describe('shared blocks (SCT-04, CMP-05)', () => {
+  const demo = defineSection({
+    type: 'demo_shared',
+    schemaVersion: 1,
+    variants: ['a'],
+    schema: z.object({ title: z.string().max(10), body: z.string() }),
+    migrations: {},
+    overridable: ['title'],
+    limits: {},
+    fixtures: {
+      min: { title: 't', body: 'b' },
+      typical: { title: 't', body: 'b' },
+      max: { title: 't', body: 'b' },
+      longText: { title: 't', body: 'b' },
+    },
+  })
+  const reg = createRegistry([demo])
+  const base = { id: 'a', type: 'demo_shared', schemaVersion: 1, position: 0, enabled: true, sharedBlockId: 'sb1' }
+
+  it('an instance that uses a shared block carries no payload of its own; only declared fields can be overridden', () => {
+    expect(reg.validate({ ...base, overrides: { title: 'Hi' } })).toEqual([])
+    expect(reg.validate({ ...base })).toEqual([])
+    expect(reg.validate({ ...base, overrides: { body: 'x' } }).map((i) => i.path)).toEqual(['overrides.body'])
+  })
+  it('overrides without a shared block are rejected', () => {
+    const own = { id: 'a', type: 'demo_shared', schemaVersion: 1, position: 0, enabled: true }
+    expect(
+      reg.validate({ ...own, payload: { title: 't', body: 'b' }, overrides: { title: 'x' } }).map((i) => i.path),
+    ).toEqual(['overrides'])
+  })
+  it('resolves the shared payload with the declared overrides and re-validates the result', () => {
+    const shared = { title: 'Shared', body: 'Body' }
+    expect(reg.resolveShared('demo_shared', shared, { title: 'Mine' })).toEqual({
+      payload: { title: 'Mine', body: 'Body' },
+      issues: [],
+    })
+    expect(reg.resolveShared('demo_shared', shared, { title: 'Way too long for the limit' }).issues[0]?.path).toBe(
+      'payload.title',
+    )
+    const locked = reg.resolveShared('demo_shared', shared, { body: 'Hijack' })
+    expect(locked.payload).toEqual(shared) // locked field is NOT applied
+    expect(locked.issues.map((i) => i.path)).toEqual(['overrides.body'])
+    expect(reg.resolveShared('nope', shared, {}).issues[0]?.path).toBe('type')
+  })
+})

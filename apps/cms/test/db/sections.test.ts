@@ -1,12 +1,15 @@
+import type { PayloadRequest } from 'payload'
 import { SECTIONS } from '@enosis/sections'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Page } from '../../src/collections/Page'
+import { SharedBlock } from '../../src/collections/SharedBlock'
 import { sectionBlock, sectionsField } from '../../src/fields/sectionBlocks'
+import { impactEndpoint } from '../../src/impact/endpoint'
 import { startTestDb } from './helpers'
 
 let t: Awaited<ReturnType<typeof startTestDb>>
 beforeAll(async () => {
-  t = await startTestDb('enosis_sct01', [Page])
+  t = await startTestDb('enosis_sct01', [Page, SharedBlock], ['sct04_constraints.up.sql'])
 })
 afterAll(async () => {
   await t.stop()
@@ -77,5 +80,99 @@ describe('SCT-01 sections field generated from the registry', () => {
       depth: 0,
     })) as unknown as { sections?: unknown[] }
     expect(got.sections ?? []).toHaveLength(0) // denied field write is dropped
+  })
+})
+
+describe('SCT-04 shared blocks', () => {
+  const shared = async (data: Record<string, unknown> = {}, role: Parameters<typeof t.as>[0] = 'editor') =>
+    (await t.payload.create({
+      collection: 'shared_block',
+      ...(await t.as(role)),
+      data: { name: `Shared ${String(++n)}`, type: 'challenges', variant: 'pairs', payload: typical, ...data },
+    })) as unknown as { id: string; versionNo: number; schemaVersion: number; workflowStatus: string }
+
+  it('stores a shared block validated by the registry, stamps the schema version, and counts versions', async () => {
+    const s = await shared({ schemaVersion: 99, versionNo: 50, workflowStatus: 'published' })
+    expect(s).toMatchObject({ schemaVersion: 1, versionNo: 1, workflowStatus: 'draft' }) // server-owned fields ignore the client
+    const u = (await t.payload.update({
+      collection: 'shared_block',
+      id: s.id,
+      ...(await t.as('editor')),
+      data: { name: 'Renamed' },
+    } as never)) as unknown as { versionNo: number }
+    expect(u.versionNo).toBe(2)
+    await expect(shared({ payload: { pairs: [] } })).rejects.toMatchObject({ status: 400 })
+    await expect(shared({ variant: 'neon' })).rejects.toMatchObject({ status: 400 })
+    await expect(shared({ type: 'nope' })).rejects.toMatchObject({ status: 400 })
+  })
+  it('only editors write shared blocks; names are unique; the type cannot change afterwards', async () => {
+    await expect(shared({}, 'publisher')).rejects.toMatchObject({ status: 403 })
+    const a = await shared({ name: 'Unique name' })
+    await expect(shared({ name: 'Unique name' })).rejects.toBeInstanceOf(Error)
+    await t.payload.update({
+      collection: 'shared_block',
+      id: a.id,
+      ...(await t.as('editor')),
+      data: { type: 'other' },
+    } as never)
+    const got = (await t.payload.findByID({ collection: 'shared_block', id: a.id, depth: 0 })) as unknown as {
+      type: string
+    }
+    expect(got.type).toBe('challenges')
+  })
+  it('a section links a shared block of its own type; it keeps no payload and may override only declared fields', async () => {
+    const s = await shared()
+    const p = await page([{ blockType: 'challenges', variant: 'pairs', sharedBlock: s.id }])
+    const got = (await t.payload.findByID({
+      collection: 'page',
+      id: p.id,
+      draft: true,
+      depth: 0,
+    })) as unknown as {
+      sections: { sharedBlock: string }[]
+    }
+    expect(got.sections[0]?.sharedBlock).toBe(s.id)
+    await expect(
+      page([{ blockType: 'challenges', variant: 'pairs', sharedBlock: s.id, overrides: { pairs: [] } }]),
+    ).rejects.toMatchObject({ status: 400 }) // `pairs` is not overridable
+    await expect(
+      page([{ blockType: 'challenges', variant: 'pairs', sharedBlock: '00000000-0000-4000-8000-000000000000' }]),
+    ).rejects.toMatchObject({ status: 400 })
+    await expect(
+      page([{ blockType: 'challenges', variant: 'pairs', payload: typical, overrides: { x: 1 } }]),
+    ).rejects.toMatchObject({ status: 400 }) // overrides need a shared block
+  })
+  it('lists affected pages and routes, and refuses to delete a shared block that is in use', async () => {
+    const s = await shared()
+    const p = await page([{ blockType: 'challenges', variant: 'pairs', sharedBlock: s.id }])
+    await t.sql.query(`insert into cms.route(path,entity_type,entity_id,state) values ($1,'page',$2,'live')`, [
+      `/shared-${String(++n)}`,
+      p.id,
+    ])
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Payload's user type contains `any`
+    const { user } = await t.as('editor')
+    const res = await impactEndpoint.handler({
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+      user,
+      payload: t.payload,
+      routeParams: { entityType: 'shared_block', id: s.id },
+    } as unknown as PayloadRequest)
+    const body = (await res.json()) as {
+      inboundLinks: { entityType: string; entityId: string; field: string }[]
+      routes: string[]
+      blocksDeletion: boolean
+    }
+    expect(body.inboundLinks).toEqual([
+      expect.objectContaining({ entityType: 'page', entityId: p.id, field: 'sections.sharedBlock' }),
+    ])
+    expect(body.routes).toHaveLength(1)
+    expect(body.blocksDeletion).toBe(true)
+    await t.sql.query(
+      `insert into cms.page_blocks_challenges(_order,_parent_id,_path,id,variant,shared_block_id) values (9,$1,'sections','x',$2,$3)`,
+      [p.id, 'pairs', s.id],
+    )
+    await expect(t.sql.query(`delete from cms.shared_block where id=$1`, [s.id])).rejects.toThrow(
+      /violates foreign key/,
+    )
   })
 })

@@ -8,6 +8,7 @@ import { Page } from './Page'
 import { Service } from './Service'
 import { ServiceCategory } from './ServiceCategory'
 import { ServiceOffer } from './ServiceOffer'
+import { SharedBlock } from './SharedBlock'
 import { Technology } from './Technology'
 import { Testimonial } from './Testimonial'
 import { Users } from './Users'
@@ -27,4 +28,5 @@ export const collections = [
   Article,
   Page,
   NavItem,
+  SharedBlock,
 ]

@@ -17,6 +17,12 @@ export interface SectionRegistry {
   migrate(type: string, payload: unknown, fromVersion: number): unknown
   /** Validate one instance: common fields, known type, allowed variant, migrated payload against the current schema. */
   validate(instance: unknown): SectionIssue[]
+  /** The payload a shared-block instance renders: the shared payload with the declared overridable fields replaced. Validates the result. */
+  resolveShared(
+    type: string,
+    sharedPayload: unknown,
+    overrides: Record<string, unknown>,
+  ): { payload: unknown; issues: SectionIssue[] }
   /** Validate a page's section list: every instance, plus unique anchors, unique positions and per-type maximums. */
   validatePage(instances: readonly unknown[]): SectionIssue[]
 }
@@ -52,6 +58,15 @@ export function createRegistry(defs: readonly SectionDefinition[]): SectionRegis
     const issues: SectionIssue[] = []
     if (s.variant != null && !def.variants.includes(s.variant))
       issues.push({ index: null, path: 'variant', message: `variant "${s.variant}" is not allowed for ${s.type}` })
+    if (s.sharedBlockId) {
+      // The content comes from the shared block (validated on its own and again, resolved, at publish): here only the override contract.
+      for (const key of Object.keys(s.overrides))
+        if (!(def.overridable ?? []).includes(key))
+          issues.push({ index: null, path: `overrides.${key}`, message: `"${key}" cannot be overridden on ${s.type}` })
+      return issues
+    }
+    if (Object.keys(s.overrides).length > 0)
+      issues.push({ index: null, path: 'overrides', message: 'Overrides only apply to a shared block.' })
     let payload: unknown
     try {
       payload = migrate(s.type, s.payload, s.schemaVersion)
@@ -95,7 +110,30 @@ export function createRegistry(defs: readonly SectionDefinition[]): SectionRegis
     return issues
   }
 
-  return { types: [...map.keys()], get, migrate, validate, validatePage }
+  function resolveShared(type: string, sharedPayload: unknown, overrides: Record<string, unknown>) {
+    const def = map.get(type)
+    if (!def)
+      return {
+        payload: sharedPayload,
+        issues: [{ index: null, path: 'type', message: `unknown section type "${type}"` }],
+      }
+    const issues: SectionIssue[] = []
+    const allowed = def.overridable ?? []
+    for (const key of Object.keys(overrides))
+      if (!allowed.includes(key))
+        issues.push({ index: null, path: `overrides.${key}`, message: `"${key}" cannot be overridden on ${type}` })
+    const base =
+      typeof sharedPayload === 'object' && sharedPayload !== null ? (sharedPayload as Record<string, unknown>) : {}
+    const kept = Object.fromEntries(Object.entries(overrides).filter(([k]) => allowed.includes(k)))
+    const payload = { ...base, ...kept }
+    const parsed = def.schema.safeParse(payload)
+    if (!parsed.success)
+      for (const i of parsed.error.issues)
+        issues.push({ index: null, path: `payload.${fmt(i.path)}`.replace(/\.$/, ''), message: i.message })
+    return { payload, issues }
+  }
+
+  return { types: [...map.keys()], get, migrate, validate, validatePage, resolveShared }
 }
 
 /**

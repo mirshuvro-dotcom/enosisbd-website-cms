@@ -15,6 +15,11 @@ export interface SectionDefinition {
   schema: ZodType
   /** vN → vN+1 payload migrations, keyed by the version they migrate FROM. Run lazily on read and in a data migration. */
   migrations: Readonly<Record<number, (payload: unknown) => unknown>>
+  /**
+   * Top-level payload fields a page may override when it uses a shared block (CMP-05). Anything not listed is locked to the
+   * shared block. Empty by default: a type is shareable but not overridable unless it declares fields.
+   */
+  overridable?: readonly string[]
   /** Page-level limits (template presets may be stricter, SCT-03). */
   limits: { maxPerPage?: number }
   /** min/typical/max/longText/missingImage payloads used by unit, visual and a11y tests. All must validate. */

@@ -12,7 +12,7 @@ export const sectionInstanceSchema = z
     enabled: z.boolean().default(true),
     anchor: z.string().regex(ANCHOR).nullish(),
     variant: z.string().nullish(),
-    payload: z.unknown(),
+    payload: z.unknown().optional(),
     visibleFrom: z.iso.datetime().nullish(),
     visibleUntil: z.iso.datetime().nullish(),
     sharedBlockId: z.string().nullish(),
