@@ -1,5 +1,17 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "workspaces": { ".": { "entry": ["*.config.{js,ts}"] } },
+  "workspaces": {
+    ".": { "entry": ["*.config.{js,ts}"] },
+    "apps/cms": {
+      "payload": false,
+      "entry": [
+        "src/payload.config.ts",
+        "src/db/cli.ts",
+        "src/migrations/index.ts",
+        "test/db/*.test.ts",
+        "vitest.db.config.ts"
+      ]
+    }
+  },
   "ignore": ["spikes/**", "packages/config/fixtures/**", "scripts/**"]
 }

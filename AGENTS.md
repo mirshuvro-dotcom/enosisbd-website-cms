@@ -1,7 +1,7 @@
 # AGENTS.md — Enosis Website CMS (tool-neutral rules for any coding agent)
 
 Corporate website CMS + public site for Enosis Solutions (enosisbd.com). **Not** the Enosis Outsourcing marketplace.
-**Current phase: 1 (CMS core).** Phase 0 was approved 2026-12-09 (ADR-001 accepted, Payload pinned 3.95.0). Follow the backlog `docs/phase-0/09-backlog.md` in dependency order; one backlog ID per PR/commit series. Done so far: FND-05 (spikes), PLT-01 (scaffold), PLT-02 (dev stack + env schema).
+**Current phase: 1 (CMS core).** Phase 0 was approved 2026-12-09 (ADR-001 accepted, Payload pinned 3.95.0). Follow the backlog `docs/phase-0/09-backlog.md` in dependency order; one backlog ID per PR/commit series. Done so far: FND-05 (spikes), PLT-01 (scaffold), PLT-02 (dev stack + env schema), DB-01 (Payload wired, baseline migrations, ADR-008).
 
 ## Source of truth (read before changing anything)
 | Topic | File |
@@ -30,7 +30,7 @@ Corporate website CMS + public site for Enosis Solutions (enosisbd.com). **Not**
 * TypeScript strict; no `any` without a comment; Zod at every boundary; env validated at boot.
 * **Dependencies:** adding one needs a written reason (doc 02 §4): no stdlib/existing equivalent, maintained, permissive licence, `knip` clean. Prefer platform features. No Tailwind/component kits/CSS-in-JS/GraphQL/Redis/Kafka without an ADR and measured need.
 * **Styling:** CSS Modules + design tokens only; no hex/px literals outside `packages/tokens`; no inline styles from content; no arbitrary shadows/gradients/glass; obey the anti-default checklist in `docs/phase-0/07 §1`. First-pass generated CSS is never final — compare against approved designs.
-* **Migrations:** forward-only, reversible notes, reviewed; never edit applied migrations. Schema changes update `db/reference-schema*.sql` or its successor and the data-model doc in the same PR.
+* **Migrations:** forward-only, reversible notes, reviewed; never edit applied migrations. Ownership rules: ADR-008 (Payload generates collection tables; hand-written SQL for the rest; collection constraints ship in the same item as the collection). Schema changes update `db/reference-schema*.sql` or its successor and the data-model doc in the same PR.
 * **Security:** server-side RBAC for every action (REST **and** Local API); sanitise rich text on write and render; no `dangerouslySetInnerHTML` outside `RichText`; secrets only via env/secret manager; never log PII/secrets.
 * **Tests:** write the failing test first for rules/validators; use real content fixtures (`data/seed`), cover min/typical/max/stress content and 320/375/768/1024/1440 px. New section type ⇒ schema + variants + limits + fixtures + migration + visual/a11y test.
 * **Docs:** behaviour or contract change ⇒ update the relevant doc/ADR in the same PR. Keep requirement IDs (NAV-xx, CMP-xx, SEO-xx, AEO/AIO-xx, ADM-xx, CRM-xx, T01–T10) in PR descriptions.

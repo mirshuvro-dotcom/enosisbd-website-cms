@@ -24,7 +24,12 @@ pnpm install
 pnpm run ci      # lint, prettier, tsc -b, vitest, layer rules (dependency-cruiser), knip
 pnpm audit
 ```
-Local services: `docker compose up -d` (Postgres 16, MinIO, Mailpit) after `cp .env.example .env`. All runtime settings go through `loadEnv()` in `@enosis/config` — never read `process.env` elsewhere. App dev commands arrive with DB-01 — do not assume them before they exist. The compose file is syntax-checked (`docker compose config -q`) but has not been run: this sandbox has no Docker daemon.
+Local services: `docker compose up -d` (Postgres 16, MinIO, Mailpit) after `cp .env.example .env`. All runtime settings go through `loadEnv()` in `@enosis/config` — never read `process.env` elsewhere. Database (run from `apps/cms`, needs `DATABASE_URI`; `.env` points at the docker stack on port 5433):
+```bash
+pnpm db up | down | reset | status | create <name>   # NOT `payload migrate*` — the stock CLI stalls here (ADR-008)
+TEST_PG_ADMIN_URI=postgresql://postgres@localhost:5433/postgres pnpm --filter @enosis/cms test:db   # needs a superuser URI; creates/drops a temp DB
+```
+App dev server commands arrive with AUTH-01/ADMIN work — do not assume them before they exist. The compose file is syntax-checked (`docker compose config -q`) but has not been run: this sandbox has no Docker daemon.
 
 ## Skills (see `docs/phase-0/11-skills-and-tooling.md`)
 * Use `security-review` before closing any phase or auth/upload/intake/CSP change; `code-review` on branches; `simplify` after features; `run` to verify UI changes in a real browser (Chromium + Playwright are preinstalled — don't reinstall).

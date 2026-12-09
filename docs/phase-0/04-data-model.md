@@ -86,3 +86,15 @@ Deep nav cycles (>1 level), redirect chains/loops, cross-table path uniqueness v
 | `media_asset` | Payload `media` upload collection + S3 adapter; derivatives by sharp. |
 | `seo_record` | Shared field group with field-level access (canonical = SEO reviewer). |
 | `route`, `redirect`, `publish_batch`, `snapshot`, `outbox`, `audit_log` | Own SQL migrations (outside Payload-managed tables). |
+
+## 7. Physical ownership (added by DB-01 — see ADR-008)
+| Reference table(s) | Realised by | Status |
+|---|---|---|
+| `app_user` → `cms.users` (+ roles) | Payload collection | **Done (DB-01)** |
+| `revision`, `approval`, `route`, `redirect`, `pub.*`, `ops.*`, enums, roles/grants, audit trigger | Hand-written baseline | **Done (DB-01)** |
+| `media_asset` | Payload `media` | MED-01 |
+| `seo_record`, page-base entities, relationship tables, author/client/technology/testimonial/case_result | Payload collections + constraint migration | MOD-01…05 |
+| `section_instance`, `shared_block` | Payload blocks + constraint migration | SCT-01, SCT-04 |
+| `nav_item` | Payload collection + constraint migration | NVG-01 |
+| `site_settings` | Payload global | SET-01 |
+| `form_definition` | Payload collection | LEAD-01 |

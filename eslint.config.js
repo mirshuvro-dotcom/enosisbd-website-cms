@@ -20,5 +20,10 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Payload-generated migrations have a fixed signature (db, payload, req); unused args there are not ours to remove.
+    files: ['apps/cms/src/migrations/2*.ts'],
+    rules: { '@typescript-eslint/no-unused-vars': 'off' },
+  },
   { files: ['**/*.config.{ts,js}'], extends: [tseslint.configs.disableTypeChecked] },
 )
