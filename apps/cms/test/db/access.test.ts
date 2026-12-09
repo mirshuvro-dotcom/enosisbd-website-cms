@@ -265,6 +265,23 @@ describe('AUTH-02 MFA enrolment and login enforcement', () => {
   })
 })
 
+describe('AUTH-02 session invalidation on MFA reset', () => {
+  it('an MFA reset ends the target user\'s existing sessions immediately', async () => {
+    const email = 'sess-target@example.test'
+    const t = await payload.create({ collection: 'users', data: { email, password: 'Passw0rd!-test', roles: ['analyst'] } as never })
+    const { token } = await payload.login({ collection: 'users', data: { email, password: 'Passw0rd!-test' } })
+    const headers = new Headers({ authorization: `JWT ${token ?? ''}` })
+    expect((await payload.auth({ headers })).user?.email).toBe(email)
+    const req = Object.assign(new Request('http://localhost/x', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } }), {
+      user: await userOf('administrator'),
+      payload,
+      routeParams: { id: String(t.id) },
+    })
+    expect((await (reset.handler(req as never) as Promise<Response>)).status).toBe(200)
+    expect((await payload.auth({ headers })).user).toBeNull()
+  })
+})
+
 describe('AUTH-02 first-administrator bootstrap (runs last: removes existing administrators)', () => {
   it('refuses while an administrator exists (cannot be reused for escalation)', async () => {
     await expect(bootstrapAdmin(payload, { email: 'second@example.test', password: 'Long-enough-pass-1' })).rejects.toThrow(/already exists/)

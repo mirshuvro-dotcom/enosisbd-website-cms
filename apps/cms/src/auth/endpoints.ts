@@ -70,7 +70,7 @@ export const confirm: Endpoint = {
   },
 }
 
-/** POST /api/users/:id/mfa/reset — administrators only (doc 06: "Users, roles, MFA reset"). The target must re-enrol. */
+/** POST /api/users/:id/mfa/reset — administrators only; also ends all of the target's sessions (doc 06: "Users, roles, MFA reset"). The target must re-enrol. */
 export const reset: Endpoint = {
   path: '/:id/mfa/reset',
   method: 'post',
@@ -91,6 +91,7 @@ export const reset: Endpoint = {
         mfaLastCounter: null,
         mfaFailedAttempts: 0,
         mfaLockUntil: null,
+        sessions: [],
       },
       overrideAccess: true,
     })
