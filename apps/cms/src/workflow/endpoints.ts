@@ -5,6 +5,7 @@ import type { Endpoint, PayloadRequest } from 'payload'
 import { z } from 'zod'
 import { canWithMfa } from '../access/payload'
 import { pageSource } from '../publish/pageSource'
+import { navInputsFromDocs, publishNavigation } from '../publish/navigation'
 import { changeRoutePath } from '../publish/slug'
 import {
   activateRedirects,
@@ -321,7 +322,40 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
     ),
   ]
 
-  return [submitReviewEndpoint, decisionEndpoint, publishEndpoint, rollbackEndpoint, pathEndpoint, ...redirectEndpoints]
+  const navigationEndpoint: Endpoint = {
+    path: '/admin/v1/navigation/publish',
+    method: 'post',
+    handler: (req) =>
+      guard(req, async () => {
+        const actor = actorOf(req)
+        if (!actor || !canWithMfa(req.user, 'publish.global')) return problem(403, 'Forbidden', req)
+        const parsed = z.object({ reason: z.string().trim().min(1).max(500) }).safeParse(await body(req))
+        if (!parsed.success) return problem(400, 'A reason is required', req)
+        const requestId = req.headers.get('x-request-id') ?? undefined
+        const payload = req.payload
+        const r = await publishNavigation(
+          dbOf(req),
+          {
+            load: async () =>
+              navInputsFromDocs(
+                (await payload.find({ collection: 'nav_item', limit: 0, depth: 0, overrideAccess: true })).docs,
+              ),
+          },
+          { actor, reason: parsed.data.reason, ...(requestId ? { requestId } : {}) },
+        )
+        return Response.json({ batchId: r.batchId, seq: r.seq, status: 'committed' }, { status: 202 })
+      }),
+  }
+
+  return [
+    navigationEndpoint,
+    submitReviewEndpoint,
+    decisionEndpoint,
+    publishEndpoint,
+    rollbackEndpoint,
+    pathEndpoint,
+    ...redirectEndpoints,
+  ]
 }
 
 export const workflowEndpoints: Endpoint[] = createWorkflowEndpoints(defaultSource)

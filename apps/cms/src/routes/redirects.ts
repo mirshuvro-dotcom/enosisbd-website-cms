@@ -152,7 +152,7 @@ export async function activateRedirects(
     await enqueueTags(
       q,
       `redirect:${ids[0] ?? ''}`,
-      rows.map((r) => r.from),
+      rows.map((r) => `page:${r.from}`),
     )
     return { activated: rows.length }
   })

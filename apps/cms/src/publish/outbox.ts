@@ -67,7 +67,7 @@ export async function enqueueTags(q: SqlRunner, idempotencyKey: string, tags: re
   await q(
     `insert into ops.outbox_event(topic, idempotency_key, payload) values ('cache.invalidate', $1, $2::jsonb)
      on conflict (idempotency_key) do nothing`,
-    [idempotencyKey, JSON.stringify({ batchSeq: 0, tags: invalidationTags([], [...tags]) })],
+    [idempotencyKey, JSON.stringify({ batchSeq: 0, tags: [...new Set(tags)].sort() })],
   )
 }
 
