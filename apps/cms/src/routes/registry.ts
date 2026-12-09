@@ -90,11 +90,23 @@ export async function transitionRoute(
   return toRow(res.rows[0] ?? {})
 }
 
-/** What the public site must do for a path: the live entity, or the intent of a retired one. Reserved and withdrawn paths are not served. */
+/** What the public site must do for a path: the live entity, a one-hop redirect, or the intent of a retired one. Reserved and withdrawn paths are not served. */
 export async function resolvePath(
   q: SqlRunner,
   path: string,
-): Promise<{ kind: 'live'; route: RouteRow } | { kind: 'retired'; status: 404 | 410 } | { kind: 'unknown' }> {
+): Promise<
+  | { kind: 'live'; route: RouteRow }
+  | { kind: 'redirect'; to: string; status: 301 | 302 | 308 }
+  | { kind: 'retired'; status: 404 | 410 }
+  | { kind: 'unknown' }
+> {
+  // A redirect wins over the retired route it was created for (RTE-02): old → one-hop 301 → new.
+  const red = (await q('select to_path, status_code from cms.redirect where from_path = $1', [path])).rows[0]
+  if (red) {
+    const code = Number(red['status_code'])
+    if (code === 410) return { kind: 'retired', status: 410 }
+    return { kind: 'redirect', to: String(red['to_path']), status: code === 302 || code === 308 ? code : 301 }
+  }
   const r = (await q(`select ${COLS} from cms.route where path = $1`, [path])).rows[0]
   if (!r) return { kind: 'unknown' }
   const row = toRow(r)

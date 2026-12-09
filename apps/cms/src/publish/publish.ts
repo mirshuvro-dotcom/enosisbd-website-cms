@@ -57,7 +57,10 @@ export class PublishError extends Error {
       | 'not_found'
       | 'already_rolled_back'
       | 'superseded'
-      | 'route_changed',
+      | 'route_changed'
+      | 'invalid_path'
+      | 'path_taken'
+      | 'unchanged_path',
     message: string,
     readonly report: Record<string, Finding[]> = {},
   ) {
@@ -114,7 +117,7 @@ async function replayOf(
   return { batchId: String(prior['id']), seq: Number(prior['seq']), replayed: true }
 }
 
-async function transaction<T>(db: Database, fn: (q: SqlRunner) => Promise<T>): Promise<T> {
+export async function transaction<T>(db: Database, fn: (q: SqlRunner) => Promise<T>): Promise<T> {
   const c = await db.connect()
   try {
     const run: SqlRunner = (text, params) => c.query(text, params)
@@ -141,7 +144,7 @@ async function oneShot<T>(db: Database, fn: (q: SqlRunner) => Promise<T>): Promi
   }
 }
 
-const audit = (q: SqlRunner, a: Actor, action: string, reason: string, after: unknown, requestId?: string) =>
+export const audit = (q: SqlRunner, a: Actor, action: string, reason: string, after: unknown, requestId?: string) =>
   q(
     `insert into ops.audit_log(actor_id, actor_roles, action, reason, after, request_id)
      values ($1, $2::cms.role_key[], $3, $4, $5::jsonb, $6)`,
@@ -195,6 +198,34 @@ async function goLive(q: SqlRunner, batchId: string, item: PublishItem, loaded: 
 }
 
 /**
+ * Load, validate and make live the items of one batch, phase by phase. A later phase sees the earlier phases' snapshots
+ * (links resolve against them), which is how a slug change publishes the renamed page first and then its referrers (RTE-02).
+ * Throws `validation_failed` with the whole report when anything blocks; the caller's transaction then rolls everything back.
+ */
+export async function publishPhases(
+  q: SqlRunner,
+  source: PublishSource,
+  batchId: string,
+  phases: readonly (readonly PublishItem[])[],
+  report: Record<string, Finding[]>,
+): Promise<void> {
+  for (const phase of phases) {
+    const loaded: [PublishItem, Loaded][] = []
+    let blocked = false
+    for (const item of [...phase].sort((a, b) => key(a).localeCompare(key(b)))) {
+      const l = await source.load(item, q)
+      const findings = validatePublish(l.facts)
+      report[key(item)] = findings
+      if (!canPublish(findings)) blocked = true
+      loaded.push([item, l])
+    }
+    if (blocked)
+      throw new PublishError('validation_failed', 'Blocking validation findings; nothing was published.', report)
+    for (const [item, l] of loaded) await goLive(q, batchId, item, l)
+  }
+}
+
+/**
  * Validate and publish a batch. Throws `PublishError('validation_failed')` with the full report when any blocking finding is
  * unwaived; nothing is published and a `failed` batch row records why (written outside the rolled-back transaction).
  */
@@ -224,18 +255,7 @@ export async function publishBatch(db: Database, source: PublishSource, input: P
       ).rows[0]
       if (!batch) throw new Error('batch insert returned no row')
       const batchId = String(batch['id'])
-      const loaded: [PublishItem, Loaded][] = []
-      let blocked = false
-      for (const item of [...input.items].sort((a, b) => key(a).localeCompare(key(b)))) {
-        const l = await source.load(item, q)
-        const findings = validatePublish(l.facts)
-        report[key(item)] = findings
-        if (!canPublish(findings)) blocked = true
-        loaded.push([item, l])
-      }
-      if (blocked)
-        throw new PublishError('validation_failed', 'Blocking validation findings; nothing was published.', report)
-      for (const [item, l] of loaded) await goLive(q, batchId, item, l)
+      await publishPhases(q, source, batchId, [input.items], report)
       await audit(
         q,
         input.actor,

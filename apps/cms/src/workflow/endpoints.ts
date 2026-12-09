@@ -5,6 +5,7 @@ import type { Endpoint, PayloadRequest } from 'payload'
 import { z } from 'zod'
 import { canWithMfa } from '../access/payload'
 import { pageSource } from '../publish/pageSource'
+import { changeRoutePath } from '../publish/slug'
 import {
   PublishError,
   publishBatch,
@@ -88,6 +89,8 @@ const guard = async (req: PayloadRequest, fn: () => Promise<Response>): Promise<
             path_conflict: 409,
             idempotency_conflict: 409,
             route_not_live: 409,
+            path_taken: 409,
+            unchanged_path: 409,
           } as Record<string, number>
         )[e.code] ?? 400
       return problem(
@@ -115,6 +118,7 @@ const publishBody = z.object({
     .min(1)
     .max(100),
 })
+const pathBody = z.object({ path: z.string().min(1).max(200), reason: z.string().trim().min(1).max(500) })
 const rollbackBodySchema = z.object({ reason: z.string().trim().min(10).max(500) })
 const idempotencyKey = (req: PayloadRequest): string | null => {
   const k = req.headers.get('idempotency-key')
@@ -226,7 +230,37 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
       }),
   }
 
-  return [submitReviewEndpoint, decisionEndpoint, publishEndpoint, rollbackEndpoint]
+  const pathEndpoint: Endpoint = {
+    path: '/admin/v1/:entityType/:id/path',
+    method: 'post',
+    handler: (req) =>
+      guard(req, async () => {
+        const actor = actorOf(req)
+        if (!actor || !canWithMfa(req.user, 'publish')) return problem(403, 'Forbidden', req)
+        const entityType = entityTypeOf(req)
+        const id = param(req, 'id')
+        if (!entityType || !UUID.safeParse(id).success) return problem(404, 'Not found', req)
+        const parsed = pathBody.safeParse(await body(req))
+        if (!parsed.success) return problem(400, 'A path and a reason are required', req)
+        const requestId = req.headers.get('x-request-id') ?? undefined
+        const r = await changeRoutePath(dbOf(req), sourceFor(), {
+          entityType,
+          entityId: id,
+          newPath: parsed.data.path,
+          actor,
+          reason: parsed.data.reason,
+          ...(requestId ? { requestId } : {}),
+        })
+        return Response.json({
+          oldPath: r.oldPath,
+          newPath: r.newPath,
+          batchId: r.batchId,
+          republished: r.republished.length,
+        })
+      }),
+  }
+
+  return [submitReviewEndpoint, decisionEndpoint, publishEndpoint, rollbackEndpoint, pathEndpoint]
 }
 
 export const workflowEndpoints: Endpoint[] = createWorkflowEndpoints(defaultSource)

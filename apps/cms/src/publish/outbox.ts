@@ -19,8 +19,8 @@ interface TaggedItem {
 }
 
 /** Pure. Deduplicated, sorted tags; over the limit collapses to the purge-everything tag `*`. */
-export function invalidationTags(items: readonly TaggedItem[]): string[] {
-  const tags = new Set<string>(['sitemap'])
+export function invalidationTags(items: readonly TaggedItem[], extraPaths: readonly string[] = []): string[] {
+  const tags = new Set<string>(['sitemap', ...extraPaths.map((p) => `page:${p}`)])
   for (const i of items) {
     tags.add(`page:${i.path}`)
     tags.add(`entity:${i.entityType}:${i.entityId}`)
@@ -34,7 +34,13 @@ export function backoffMs(failedAttempts: number): number {
 }
 
 /** Inside the publish transaction. Reads the batch's own snapshots so rollback and publish share one path. */
-export async function enqueueInvalidation(q: SqlRunner, batchId: string, seq: number, sourceBatchId = batchId) {
+export async function enqueueInvalidation(
+  q: SqlRunner,
+  batchId: string,
+  seq: number,
+  sourceBatchId = batchId,
+  extraPaths: readonly string[] = [],
+) {
   const rows = (
     await q(`select entity_type, entity_id, path from pub.snapshot where batch_id = $1 or batch_id = $2`, [
       batchId,
@@ -47,6 +53,7 @@ export async function enqueueInvalidation(q: SqlRunner, batchId: string, seq: nu
       entityId: String(r['entity_id']),
       path: String(r['path']),
     })),
+    extraPaths,
   )
   await q(
     `insert into ops.outbox_event(topic, idempotency_key, payload) values ('cache.invalidate', $1, $2::jsonb)

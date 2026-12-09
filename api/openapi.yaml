@@ -141,6 +141,20 @@ paths:
       responses:
         '202': {description: Accepted, content: {application/json: {schema: {$ref: '#/components/schemas/PublishResult'}}}}
         '422': {description: Rollback target no longer valid, content: {application/json: {schema: {$ref: '#/components/schemas/ValidationReport'}}}}
+  /api/admin/v1/{entityType}/{id}/path:
+    post:
+      tags: [Workflow]
+      operationId: changePath
+      summary: Change a published entity's public path atomically (RTE-02). Reserves the new path, retires the old one behind a one-hop 301, repoints earlier redirects, republishes the page and every page linking to it, and invalidates caches. Publisher only.
+      security: [{session: []}]
+      parameters: [{$ref: '#/components/parameters/EntityType'}, {$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [path, reason], properties: {path: {type: string, maxLength: 200}, reason: {type: string, minLength: 1, maxLength: 500}}}}}}
+      responses:
+        '200': {description: Changed. `batchId` is null when the entity was never published, content: {application/json: {schema: {type: object, required: [oldPath, newPath, batchId, republished], properties: {oldPath: {type: string}, newPath: {type: string}, batchId: {type: [string, 'null'], format: uuid}, republished: {type: integer}}}}}}
+        '400': {description: Invalid path}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {description: The path is taken (including retired paths and redirect sources) or unchanged, content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+        '422': {description: A republished page failed validation; nothing changed, content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
   /api/admin/v1/{entityType}/{id}/preview-token:
     post:
       tags: [Workflow]
