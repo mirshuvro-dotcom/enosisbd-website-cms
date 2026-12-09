@@ -1,6 +1,6 @@
 # ADR-001 — Payload 3 as CMS engine (extend, don't build)
 
-**Status:** Proposed (pending spike SPK-01..04) · **Date:** 2026-12-09
+**Status:** Accepted 2026-12-09 — spikes SPK-01..03 pass, SPK-04 partial (see SPIKE-REPORT-phase1.md); Payload pinned to 3.95.0 · **Date:** 2026-12-09
 
 **Context.** Spec §2/§16: evaluate headless CMS first, build custom only where justified.
 **Decision.** Self-hosted Payload 3.x on PostgreSQL inside a Next.js app, plus Enosis-owned extension packages (workflow, routes, snapshot-builder, outbox).
