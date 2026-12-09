@@ -40,7 +40,15 @@ export function definePageCollection(opts: PageCollectionOptions): CollectionCon
     slug: opts.slug,
     ...(opts.labels ? { labels: opts.labels } : {}),
     custom: { pageLike: true },
-    admin: { useAsTitle: 'internalName' },
+    admin: {
+      useAsTitle: 'internalName',
+      components: {
+        edit: {
+          // Direct publishing is forbidden (publish happens on /admin/publish): the editor submits for review instead. The slot also carries Preview (Payload's own Preview slot needs a `preview` URL).
+          PublishButton: '/admin/WorkflowControls#SubmitForReviewButton',
+        },
+      },
+    },
     // validate: drafts still enforce slug/canonical rules and identity fields (the SQL contract has them NOT NULL/CHECKed); only publish-readiness is relaxed.
     versions: { drafts: { validate: true, autosave: { interval: 2000 } }, maxPerDoc: 50 },
     access: {

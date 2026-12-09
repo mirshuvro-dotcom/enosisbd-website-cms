@@ -332,3 +332,8 @@ Deep nav cycles (>1 level), redirect chains/loops, cross-table path uniqueness v
 * **Verified in Chromium**: missing-route finding shown, path set, button disabled until selection + reason + confirmation, publish succeeded (snapshot current, route `live`, one batch in the DB), document left the queue. Not run: axe, 375 px, dark mode, schedule path in the browser (covered by `lifecycle.test.ts`).
 * **Gaps**: no batch history/rollback screen, no bulk draft operations or collection-list filters, no dashboard; the public site is not mounted (apps/web), so "live" was verified in the database, not over HTTP.
 
+## 39. Editor controls on the document screen (WFL-01 UI, implemented: `apps/cms/src/admin/WorkflowControls.tsx`, slot set in `definePageCollection`)
+* Payload's own *Publish changes* button is replaced on every page-like collection (direct publishing is forbidden server-side). The slot shows the **workflow status**, a **Preview** button (mints a signed ≤30-min token, opens the saved draft in a new tab; writes nothing) and **Submit for review** (draft only; disabled while the form has unsaved changes so the reviewed revision is what is on screen; shows how many blocking findings and warnings the reviewers will see).
+* Verified in Chromium: no Payload publish button, status chip, preview opens the draft, submit moves the document to *In review* and removes the button.
+* **Gaps**: the preview is the JSON snapshot (`GET /api/public/v1/preview/:token`): there is no web renderer until apps/web exists, so it is not a visual preview and has no desktop/mobile toggle; no "withdraw from review"; the validation findings are counted, not listed, on this screen.
+
