@@ -162,5 +162,50 @@
   color: var(--theme-elevation-600);
 }
 .navLink {
+  display: grid;
+  gap: 0.25rem;
   padding: 0.5rem 0;
+}
+
+/* Publish queue (ADMN-01) */
+.findings {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.875rem;
+}
+.blocking {
+  color: var(--theme-error-750);
+}
+.warning {
+  color: var(--theme-warning-750);
+}
+.pick {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 600;
+}
+.panel {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border: thin solid var(--theme-elevation-250);
+  border-radius: 0.25rem;
+  background: var(--theme-elevation-0);
+}
+.panelInput {
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  border: thin solid var(--theme-elevation-250);
+  border-radius: 0.25rem;
+  background: var(--theme-input-bg);
+  color: var(--theme-text);
+  font: inherit;
+}
+.success {
+  color: var(--theme-success-750);
+  font-weight: 600;
 }

@@ -125,6 +125,15 @@ paths:
         '201': {description: Recorded}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {description: Revision hash changed since review began, content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+  /api/admin/v1/publish-queue:
+    get:
+      tags: [Workflow]
+      operationId: publishQueue
+      summary: Approved documents the publisher may release, each with the validation report a real publish would produce (checked in a read-only transaction) and the live routes it touches. Publisher only.
+      security: [{session: []}]
+      responses:
+        '200': {description: Queue, content: {application/json: {schema: {type: object}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
   /api/admin/v1/publish:
     post:
       tags: [Workflow]

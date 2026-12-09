@@ -7,6 +7,7 @@ import { canWithMfa } from '../access/payload'
 import { pageSource } from '../publish/pageSource'
 import { navInputsFromDocs, publishNavigation } from '../publish/navigation'
 import { reviewQueue } from './queue'
+import { publishQueue } from './publishQueue'
 import {
   mediaFactsFromDoc,
   publishSettings,
@@ -69,7 +70,7 @@ const body = async (req: PayloadRequest): Promise<unknown> => {
 }
 
 /** The page source, built from validated settings (siteUrl) and the shipped presets; one instance per request. */
-function defaultSource(): PublishSource {
+export function defaultSource(): PublishSource {
   const env = loadEnv(process.env)
   return pageSource({
     registry: SECTIONS,
@@ -163,6 +164,16 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
       guard(req, async () => {
         if (!canWithMfa(req.user, 'read.content')) return problem(403, 'Forbidden', req)
         return Response.json({ items: await reviewQueue(req) })
+      }),
+  }
+
+  const publishQueueEndpoint: Endpoint = {
+    path: '/admin/v1/publish-queue',
+    method: 'get',
+    handler: (req) =>
+      guard(req, async () => {
+        if (!canWithMfa(req.user, 'publish')) return problem(403, 'Forbidden', req)
+        return Response.json({ items: await publishQueue(req, dbOf(req), sourceFor()) })
       }),
   }
 
@@ -433,6 +444,7 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
     navigationEndpoint,
     submitReviewEndpoint,
     decisionEndpoint,
+    publishQueueEndpoint,
     publishEndpoint,
     rollbackEndpoint,
     pathEndpoint,

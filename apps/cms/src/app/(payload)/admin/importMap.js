@@ -5,6 +5,7 @@ import { MfaBanner as MfaBanner_f9d7e5b95304603f04a267727dc114a1 } from '../../.
 import { LoginView as LoginView_0a2254b8892d2d4f5bd3bdfffe83c9a6 } from '../../../admin/LoginView'
 import { MfaEnrolView as MfaEnrolView_4a1dc94edd10171e3493a73ba8501b0d } from '../../../admin/MfaEnrolView'
 import { ReviewQueueView as ReviewQueueView_8887a6c5fe14630943c81f45afad859f } from '../../../admin/ReviewQueueView'
+import { PublishView as PublishView_3dbfb1ad91c3db43cde03b790d5fd86e } from '../../../admin/PublishView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -16,5 +17,6 @@ export const importMap = {
   '/admin/LoginView#LoginView': LoginView_0a2254b8892d2d4f5bd3bdfffe83c9a6,
   '/admin/MfaEnrolView#MfaEnrolView': MfaEnrolView_4a1dc94edd10171e3493a73ba8501b0d,
   '/admin/ReviewQueueView#ReviewQueueView': ReviewQueueView_8887a6c5fe14630943c81f45afad859f,
+  '/admin/PublishView#PublishView': PublishView_3dbfb1ad91c3db43cde03b790d5fd86e,
   '@payloadcms/next/rsc#CollectionCards': CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
 }

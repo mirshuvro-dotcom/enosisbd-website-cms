@@ -32,7 +32,7 @@ interface PathChangeInput {
 }
 
 interface PathChangeResult {
-  /** `null` when the entity was never published: its reservation simply moved. */
+  /** `null` when the entity was never published: its reservation simply moved (or was made, `oldPath` is then empty). */
   batchId: string | null
   oldPath: string
   newPath: string
@@ -58,11 +58,26 @@ export async function changeRoutePath(
         [input.entityType, input.entityId],
       )
     ).rows[0]
-    if (!route) throw new PublishError('not_found', 'This entity has no route.')
+    const ref = { entityType: input.entityType, entityId: input.entityId }
+    if (!route) {
+      // First assignment: a new document has no route yet. The path is typed by the publisher (no pattern is derived: route
+      // patterns await the FND-03 lock); the same path rules and uniqueness apply, and the route stays `reserved` until publish.
+      try {
+        await reserveRoute(q, { path: input.newPath, ...ref })
+      } catch (e) {
+        if (e instanceof RouteError)
+          throw new PublishError(
+            e.code === 'path_taken' || e.code === 'redirect_collision' ? 'path_taken' : 'invalid_path',
+            e.message,
+          )
+        throw e
+      }
+      await audit(q, input.actor, 'route.reserve', input.reason, { ...ref, newPath: input.newPath }, input.requestId)
+      return { batchId: null, oldPath: '', newPath: input.newPath, republished: [] }
+    }
     const oldPath = String(route['path'])
     if (oldPath === input.newPath) throw new PublishError('unchanged_path', 'The path is already ' + oldPath + '.')
     const state = String(route['state'])
-    const ref = { entityType: input.entityType, entityId: input.entityId }
     try {
       if (state === 'reserved') {
         // Never served: nothing links to it, so the reservation simply moves. (Only a reserved route may be deleted.)

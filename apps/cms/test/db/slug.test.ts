@@ -187,6 +187,20 @@ describe('RTE-02 slug change', () => {
     expect((await q(`select 1 from cms.redirect where from_path='/s/draft-only'`)).rows).toHaveLength(0)
   })
 
+  it('a document with no route gets its first path reserved (typed by the publisher), audited; collisions and bad paths are refused', async () => {
+    const entityId = randomUUID()
+    const res = await change(entityId, `/s/first-${String(++n)}`, { reason: 'Initial path' })
+    expect(res).toMatchObject({ batchId: null, oldPath: '' })
+    expect((await q(`select state from cms.route where entity_id=$1`, [entityId])).rows).toEqual([{ state: 'reserved' }])
+    expect(
+      (await q(`select reason from ops.audit_log where action='route.reserve' and after->>'entityId'=$1`, [entityId])).rows,
+    ).toEqual([{ reason: 'Initial path' }])
+    const other = randomUUID()
+    await expect(change(other, res.newPath)).rejects.toMatchObject({ code: 'path_taken' })
+    await expect(change(other, 'Not A Path')).rejects.toMatchObject({ code: 'invalid_path' })
+    expect((await q(`select 1 from cms.route where entity_id=$1`, [other])).rows).toHaveLength(0)
+  })
+
   it('needs the publisher role and a reason; audits the change; one invalidation event covers old and new paths', async () => {
     const a = await livePage()
     await expect(change(a.entityId, '/s/x1', { actor: { id: t.ids.editor, roles: ['editor'] } })).rejects.toMatchObject(

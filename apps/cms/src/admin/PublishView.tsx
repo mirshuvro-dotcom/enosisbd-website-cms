@@ -1,0 +1,60 @@
+import { DefaultTemplate } from '@payloadcms/next/templates'
+import { Gutter } from '@payloadcms/ui'
+import type { AdminViewServerProps } from 'payload'
+import { canWithMfa } from '../access/payload'
+import type { Database } from '../publish/publish'
+import { publishQueue } from '../workflow/publishQueue'
+import { defaultSource } from '../workflow/endpoints'
+import { PublishPanel } from './PublishPanel'
+import styles from './review.module.css'
+
+/** /admin/publish: approved documents ready to go live, with validation and impact (ADMN-01). Publisher only. */
+export async function PublishView({ initPageResult, params, searchParams }: AdminViewServerProps) {
+  const { req, locale, permissions, visibleEntities } = initPageResult
+  const allowed = req.user ? canWithMfa(req.user, 'publish') : false
+  const db = (req.payload.db as unknown as { pool: Database }).pool
+  const items = allowed ? await publishQueue(req, db, defaultSource()) : []
+  return (
+    <DefaultTemplate
+      i18n={req.i18n}
+      locale={locale}
+      params={params}
+      payload={req.payload}
+      permissions={permissions}
+      searchParams={searchParams}
+      user={req.user ?? undefined}
+      visibleEntities={visibleEntities}
+    >
+      <Gutter>
+        <h1>Publish</h1>
+        {!allowed ? (
+          <p>Publishing needs the Publisher role with two-step sign-in enrolled.</p>
+        ) : items.length === 0 ? (
+          <p>Nothing approved is waiting to be published.</p>
+        ) : (
+          <>
+            <p className={styles['note']}>
+              Approved documents, checked now with the same rules as the real publish. Publishing re-checks under a
+              lock; if anything blocks, nothing goes live.
+            </p>
+            <PublishPanel
+              items={items.map((i) => ({
+                entityType: i.entityType,
+                id: i.id,
+                revisionId: i.revision.id,
+                title: i.title,
+                path: i.path,
+                ok: i.validation.ok,
+                changeCount: i.changeCount,
+                isNew: i.isNew,
+                blocking: i.validation.blocking,
+                warnings: i.validation.warnings,
+                affectedRoutes: i.affectedRoutes,
+              }))}
+            />
+          </>
+        )}
+      </Gutter>
+    </DefaultTemplate>
+  )
+}

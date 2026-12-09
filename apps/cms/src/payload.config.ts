@@ -32,6 +32,7 @@ export default buildConfig({
         login: { Component: '/admin/LoginView#LoginView' }, // adds the authentication-code field (AUTH-02)
         mfa: { Component: '/admin/MfaEnrolView#MfaEnrolView', path: '/mfa' },
         review: { Component: '/admin/ReviewQueueView#ReviewQueueView', path: '/review' }, // WFL-02
+        publish: { Component: '/admin/PublishView#PublishView', path: '/publish' }, // ADMN-01
       },
     },
   },

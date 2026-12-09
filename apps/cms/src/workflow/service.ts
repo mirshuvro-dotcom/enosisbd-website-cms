@@ -76,7 +76,7 @@ function transition(doc: Doc, event: WorkflowEvent): WorkflowStatus {
   return to
 }
 
-interface ValidationReport {
+export interface ValidationReport {
   ok: boolean
   blocking: { rule: string; message: string; path?: string }[]
   warnings: { rule: string; message: string; path?: string }[]
