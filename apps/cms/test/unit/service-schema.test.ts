@@ -29,6 +29,8 @@ describe('MOD-02 collection schemas', () => {
       'primaryKeyword:text',
       'usMonthlySv:number',
       'launchTier:select',
+      'industryLinks:array',
+      'technologyLinks:array',
       'proofRequired:checkbox',
     ])
     expect(Service.hooks?.beforeValidate?.length).toBe(1) // templateKey derivation

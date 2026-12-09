@@ -23,3 +23,4 @@ export type {
 } from './proof-rules'
 export { PAGE_KINDS, isPageKind, pageTemplateKey } from './page-kinds'
 export type { PageKind } from './page-kinds'
+export { duplicateIds } from './relation-rules'

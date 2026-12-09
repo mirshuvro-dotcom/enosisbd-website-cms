@@ -1,5 +1,6 @@
 import { definePageCollection } from './definePageCollection'
 import { editorWrites } from '../fields/editorWrites'
+import { relationLinks } from '../fields/relationLinks'
 import { serverOnly } from '../access/payload'
 
 const isHttps = (v: unknown) =>
@@ -33,6 +34,9 @@ export const Article = definePageCollection({
       admin: { readOnly: true },
     },
     { name: 'contentUpdatedAt', type: 'date', access: editorWrites },
+    relationLinks({ name: 'serviceLinks', target: 'service', as: 'service' }),
+    relationLinks({ name: 'industryLinks', target: 'industry', as: 'industry' }),
+    relationLinks({ name: 'caseLinks', target: 'case_study', as: 'caseStudy' }),
     {
       name: 'references',
       type: 'array',

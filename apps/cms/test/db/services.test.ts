@@ -1,13 +1,19 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ROLE_KEYS } from '../../src/access/permissions'
+import { Industry } from '../../src/collections/Industry'
 import { Service } from '../../src/collections/Service'
 import { ServiceCategory } from '../../src/collections/ServiceCategory'
 import { ServiceOffer } from '../../src/collections/ServiceOffer'
+import { Technology } from '../../src/collections/Technology'
 import { startTestDb } from './helpers'
 
 let t: Awaited<ReturnType<typeof startTestDb>>
 beforeAll(async () => {
-  t = await startTestDb('enosis_mod02', [ServiceCategory, Service, ServiceOffer], ['mod02_constraints.up.sql'])
+  t = await startTestDb(
+    'enosis_mod02',
+    [ServiceCategory, Service, ServiceOffer, Industry, Technology],
+    ['mod02_constraints.up.sql'],
+  )
 })
 afterAll(async () => {
   await t.stop()

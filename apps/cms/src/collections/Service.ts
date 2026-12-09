@@ -2,6 +2,7 @@ import type { CollectionBeforeValidateHook } from 'payload'
 import { SERVICE_VARIANTS, isServiceVariant, serviceTemplateKey } from '@enosis/content-rules'
 import { definePageCollection } from './definePageCollection'
 import { editorWrites } from '../fields/editorWrites'
+import { pinned, relationLinks } from '../fields/relationLinks'
 
 /** templateKey is derived from the variant on every write (doc 05 §4); whatever the client sent is overwritten. */
 const deriveTemplateKey: CollectionBeforeValidateHook = ({ data, originalDoc }) => {
@@ -48,6 +49,17 @@ export const Service = definePageCollection({
       access: editorWrites,
     },
     { name: 'launchTier', type: 'select', options: ['p0', 'p1', 'p2'], access: editorWrites },
+    relationLinks({
+      name: 'industryLinks',
+      target: 'industry',
+      as: 'industry',
+      extra: [
+        { name: 'contextNote', type: 'text', maxLength: 500, access: editorWrites },
+        { name: 'editorialPriority', type: 'number', required: true, defaultValue: 0, access: editorWrites },
+        pinned,
+      ],
+    }),
+    relationLinks({ name: 'technologyLinks', target: 'technology', as: 'technology' }),
     {
       name: 'proofRequired',
       type: 'checkbox',

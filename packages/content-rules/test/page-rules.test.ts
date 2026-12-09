@@ -83,3 +83,13 @@ describe('page kinds (MOD-04)', () => {
     expect(isPageKind('blog')).toBe(false)
   })
 })
+
+describe('relation rules (MOD-05)', () => {
+  it('reports each duplicated id once, in first-seen order', async () => {
+    const { duplicateIds } = await import('../src/relation-rules')
+    expect(duplicateIds([])).toEqual([])
+    expect(duplicateIds(['a', 'b', 'c'])).toEqual([])
+    expect(duplicateIds(['a', 'b', 'a', 'b', 'a'])).toEqual(['a', 'b'])
+    expect(duplicateIds([1, '1', 1])).toEqual([1])
+  })
+})

@@ -153,7 +153,7 @@ paths:
     get:
       tags: [Workflow]
       operationId: getImpactReport
-      summary: Routes, menus, related blocks, redirects and shared blocks affected by a change or deletion
+      summary: Routes, menus, related blocks, redirects and shared blocks affected by a change or deletion. Needs read.content; 404 for unknown types, malformed or missing ids.
       security: [{session: []}]
       parameters: [{$ref: '#/components/parameters/EntityType'}, {$ref: '#/components/parameters/Id'}]
       responses:
@@ -350,11 +350,12 @@ components:
         field: {type: string}
     ImpactReport:
       type: object
-      required: [routes, menus, inboundLinks, sharedBlocks]
+      required: [routes, menus, inboundLinks, sharedBlocks, blocksDeletion]
       properties:
-        routes: {type: array, items: {type: string}}
-        menus: {type: array, items: {type: string}}
-        inboundLinks: {type: array, items: {type: object, required: [entityType, entityId], properties: {entityType: {type: string}, entityId: {type: string, format: uuid}}}}
+        blocksDeletion: {type: boolean, description: 'True when something still refers to the entity (the database refuses the delete: ON DELETE RESTRICT). Drafts count.'}
+        routes: {type: array, items: {type: string}, description: 'Empty until the route registry (RTE-01) exists.'}
+        menus: {type: array, items: {type: string}, description: 'Empty until navigation (NVG-01) exists.'}
+        inboundLinks: {type: array, items: {type: object, required: [entityType, entityId, field, label], properties: {entityType: {type: string}, entityId: {type: string, format: uuid}, field: {type: string, description: 'Referring field path, e.g. industryLinks.industry'}, label: {type: string}}}}
         sharedBlocks: {type: array, items: {type: string}}
         redirectsToCreate: {type: array, items: {type: object, properties: {from: {type: string}, to: {type: string}}}}
     FormSubmission:

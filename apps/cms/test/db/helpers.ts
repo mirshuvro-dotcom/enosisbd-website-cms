@@ -71,6 +71,9 @@ export async function startTestDb(prefix: string, extra: CollectionConfig[], con
     as,
     sql: c,
     async stop() {
+      // The test database is dropped with FORCE below; an idle pooled client being terminated then is expected, not a failure.
+      ;(payload.db as unknown as { pool?: pg.Pool }).pool?.on('error', () => undefined)
+      c.on('error', () => undefined)
       await payload.destroy()
       await (payload.db as unknown as { pool?: pg.Pool }).pool?.end().catch(() => undefined)
       await c.end()

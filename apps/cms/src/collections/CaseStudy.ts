@@ -1,6 +1,7 @@
 import { EVIDENCE_STATES, PERMISSION_STATES } from '@enosis/content-rules'
 import { allowField, allowFieldAny } from '../access/payload'
 import { editorWrites } from '../fields/editorWrites'
+import { pinned, relationLinks } from '../fields/relationLinks'
 import { definePageCollection } from './definePageCollection'
 
 const reviewerOnly = { create: allowField('review.content'), update: allowField('review.content') }
@@ -39,6 +40,9 @@ export const CaseStudy = definePageCollection({
         v == null || v === '' || (typeof v === 'string' && /^https:\/\/[^\s/]+/.test(v)) || 'Must be an https URL.',
       access: editorWrites,
     },
+    relationLinks({ name: 'serviceLinks', target: 'service', as: 'service', extra: [pinned] }),
+    relationLinks({ name: 'industryLinks', target: 'industry', as: 'industry', extra: [pinned] }),
+    relationLinks({ name: 'technologyLinks', target: 'technology', as: 'technology' }),
     {
       name: 'results',
       type: 'array',

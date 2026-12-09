@@ -8,6 +8,8 @@ import * as migration_20261209_122212_mod_03_proof_entities from './20261209_122
 import * as migration_20261209_123000_mod03_constraints from './20261209_123000_mod03_constraints'
 import * as migration_20261209_131201_mod_04_case_testimonial_article_page from './20261209_131201_mod_04_case_testimonial_article_page'
 import * as migration_20261209_131500_mod04_constraints from './20261209_131500_mod04_constraints'
+import * as migration_20261209_131733_mod_05_relations from './20261209_131733_mod_05_relations'
+import * as migration_20261209_132000_mod05_constraints from './20261209_132000_mod05_constraints'
 
 export const migrations = [
   {
@@ -59,5 +61,15 @@ export const migrations = [
     up: migration_20261209_131500_mod04_constraints.up,
     down: migration_20261209_131500_mod04_constraints.down,
     name: '20261209_131500_mod04_constraints',
+  },
+  {
+    up: migration_20261209_131733_mod_05_relations.up,
+    down: migration_20261209_131733_mod_05_relations.down,
+    name: '20261209_131733_mod_05_relations',
+  },
+  {
+    up: migration_20261209_132000_mod05_constraints.up,
+    down: migration_20261209_132000_mod05_constraints.down,
+    name: '20261209_132000_mod05_constraints',
   },
 ]

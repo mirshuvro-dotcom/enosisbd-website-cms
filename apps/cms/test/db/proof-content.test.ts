@@ -4,7 +4,11 @@ import { Article } from '../../src/collections/Article'
 import { Author } from '../../src/collections/Author'
 import { CaseStudy } from '../../src/collections/CaseStudy'
 import { Client } from '../../src/collections/Client'
+import { Industry } from '../../src/collections/Industry'
 import { Page } from '../../src/collections/Page'
+import { Service } from '../../src/collections/Service'
+import { ServiceCategory } from '../../src/collections/ServiceCategory'
+import { Technology } from '../../src/collections/Technology'
 import { Testimonial } from '../../src/collections/Testimonial'
 import { startTestDb } from './helpers'
 
@@ -12,7 +16,7 @@ let t: Awaited<ReturnType<typeof startTestDb>>
 beforeAll(async () => {
   t = await startTestDb(
     'enosis_mod04',
-    [Client, Author, CaseStudy, Testimonial, Article, Page],
+    [Client, Author, ServiceCategory, Service, Industry, Technology, CaseStudy, Testimonial, Article, Page],
     ['mod04_constraints.up.sql'],
   )
 })
