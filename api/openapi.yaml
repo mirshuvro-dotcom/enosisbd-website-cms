@@ -102,11 +102,20 @@ paths:
         '200': {description: Submitted, content: {application/json: {schema: {$ref: '#/components/schemas/ValidationReport'}}}}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
+  /api/admin/v1/review-queue:
+    get:
+      tags: [Workflow]
+      operationId: reviewQueue
+      summary: Documents in review, oldest first, with the diff against the live revision, recorded decisions, missing approval kinds and which kinds the caller may decide now.
+      security: [{session: []}]
+      responses:
+        '200': {description: Queue, content: {application/json: {schema: {type: object}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
   /api/admin/v1/{entityType}/{id}/decisions:
     post:
       tags: [Workflow]
       operationId: recordDecision
-      summary: Subject-matter / SEO / legal reviewer approves or requests changes. Bound to revision content hash.
+      summary: Subject-matter / SEO / legal reviewer approves or requests changes (a rejection requires a comment). Bound to revision content hash.
       security: [{session: []}]
       parameters: [{$ref: '#/components/parameters/EntityType'}, {$ref: '#/components/parameters/Id'}]
       requestBody:

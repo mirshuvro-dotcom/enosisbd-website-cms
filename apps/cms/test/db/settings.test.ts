@@ -91,9 +91,7 @@ describe('SET-01 site settings', () => {
       t.payload.create({ collection: 'site_settings', ...(await t.as('editor')), data: {} }),
     ).rejects.toThrow(/already exist/)
     await expect(pool.query(`insert into cms.site_settings default values`)).rejects.toThrow(/singleton|unique/)
-    await expect(
-      t.payload.find({ collection: 'site_settings', ...(await t.as('analyst')) }),
-    ).resolves.toBeDefined()
+    await expect(t.payload.find({ collection: 'site_settings', ...(await t.as('analyst')) })).resolves.toBeDefined()
   })
 
   it('integration flags are Administrator-only; editors cannot flip them, admin cannot edit contacts', async () => {
@@ -180,7 +178,7 @@ describe('SET-01 site settings', () => {
   })
 
   it('the API serves safe defaults before the first publish', async () => {
-    const empty = createPublicApi({ query: (() => Promise.resolve({ rows: [] })) })
+    const empty = createPublicApi({ query: () => Promise.resolve({ rows: [] }) })
     const res = await empty.handle(new Request('https://api.example.test/api/public/v1/site-settings'))
     expect(rec(await res.json()).features).toEqual({
       search: false,

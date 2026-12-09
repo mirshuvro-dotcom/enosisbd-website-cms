@@ -27,9 +27,11 @@ export default buildConfig({
     importMap: { baseDir: resolve(process.cwd(), 'src') }, // component paths below are relative to src/
     components: {
       beforeDashboard: ['/admin/MfaBanner#MfaBanner'],
+      afterNavLinks: ['/admin/ReviewNavLink#ReviewNavLink'],
       views: {
         login: { Component: '/admin/LoginView#LoginView' }, // adds the authentication-code field (AUTH-02)
         mfa: { Component: '/admin/MfaEnrolView#MfaEnrolView', path: '/mfa' },
+        review: { Component: '/admin/ReviewQueueView#ReviewQueueView', path: '/review' }, // WFL-02
       },
     },
   },

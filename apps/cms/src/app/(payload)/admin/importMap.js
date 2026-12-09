@@ -1,12 +1,16 @@
+import { ReviewNavLink as ReviewNavLink_694ac075693e1a5f516326a074695798 } from '../../../admin/ReviewNavLink'
 import { MfaBanner as MfaBanner_f9d7e5b95304603f04a267727dc114a1 } from '../../../admin/MfaBanner'
 import { LoginView as LoginView_0a2254b8892d2d4f5bd3bdfffe83c9a6 } from '../../../admin/LoginView'
 import { MfaEnrolView as MfaEnrolView_4a1dc94edd10171e3493a73ba8501b0d } from '../../../admin/MfaEnrolView'
+import { ReviewQueueView as ReviewQueueView_8887a6c5fe14630943c81f45afad859f } from '../../../admin/ReviewQueueView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  '/admin/ReviewNavLink#ReviewNavLink': ReviewNavLink_694ac075693e1a5f516326a074695798,
   '/admin/MfaBanner#MfaBanner': MfaBanner_f9d7e5b95304603f04a267727dc114a1,
   '/admin/LoginView#LoginView': LoginView_0a2254b8892d2d4f5bd3bdfffe83c9a6,
   '/admin/MfaEnrolView#MfaEnrolView': MfaEnrolView_4a1dc94edd10171e3493a73ba8501b0d,
+  '/admin/ReviewQueueView#ReviewQueueView': ReviewQueueView_8887a6c5fe14630943c81f45afad859f,
   '@payloadcms/next/rsc#CollectionCards': CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
 }

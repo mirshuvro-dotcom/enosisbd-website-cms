@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { canWithMfa } from '../access/payload'
 import { pageSource } from '../publish/pageSource'
 import { navInputsFromDocs, publishNavigation } from '../publish/navigation'
+import { reviewQueue } from './queue'
 import {
   mediaFactsFromDoc,
   publishSettings,
@@ -124,12 +125,18 @@ const guard = async (req: PayloadRequest, fn: () => Promise<Response>): Promise<
   }
 }
 
-const decisionBody = z.object({
-  kind: z.enum(['content', 'seo', 'legal']),
-  decision: z.enum(['approved', 'rejected']),
-  contentHash: z.string().regex(/^[a-f0-9]{64}$/),
-  comment: z.string().max(2000).optional(),
-})
+const decisionBody = z
+  .object({
+    kind: z.enum(['content', 'seo', 'legal']),
+    decision: z.enum(['approved', 'rejected']),
+    contentHash: z.string().regex(/^[a-f0-9]{64}$/),
+    comment: z.string().max(2000).optional(),
+  })
+  // A rejection tells the editor what to change: it needs a comment (WFL-02).
+  .refine((b) => b.decision !== 'rejected' || (b.comment ?? '').trim() !== '', {
+    path: ['comment'],
+    error: 'A rejection needs a comment saying what to change.',
+  })
 const publishBody = z.object({
   reason: z.string().trim().min(1).max(500),
   scheduledFor: z.iso.datetime().optional(),
@@ -149,6 +156,16 @@ const idempotencyKey = (req: PayloadRequest): string | null => {
 
 /** `sourceFor` is injectable so tests run without the full environment; production uses `defaultSource`. */
 export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoint[] {
+  const reviewQueueEndpoint: Endpoint = {
+    path: '/admin/v1/review-queue',
+    method: 'get',
+    handler: (req) =>
+      guard(req, async () => {
+        if (!canWithMfa(req.user, 'read.content')) return problem(403, 'Forbidden', req)
+        return Response.json({ items: await reviewQueue(req) })
+      }),
+  }
+
   const submitReviewEndpoint: Endpoint = {
     path: '/admin/v1/:entityType/:id/submit-review',
     method: 'post',
@@ -410,6 +427,7 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
   }
 
   return [
+    reviewQueueEndpoint,
     settingsPublishEndpoint,
     settingsImpactEndpoint,
     navigationEndpoint,
