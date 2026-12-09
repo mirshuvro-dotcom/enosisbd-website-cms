@@ -6,16 +6,18 @@ import { comparisonTable } from './types/comparison_table'
 import { deliverables } from './types/deliverables'
 import { directSummary } from './types/direct_summary'
 import { engagementModels } from './types/engagement_models'
+import { faq } from './types/faq'
 import { offering } from './types/offering'
 import { outcomes } from './types/outcomes'
 import { scopeBoundaries } from './types/scope_boundaries'
+import { stats } from './types/stats'
 import { techStack } from './types/tech_stack'
 import { useCases } from './types/use_cases'
 import { whoItsFor } from './types/who_its_for'
 
 /**
  * THE registry. Adding a section type = one folder under `types/` + one line here (SCT-01). SCT-02 registers the text/list
- * types of doc 05 §2; media, CTA, form, FAQ, proof and rich-text types wait for their dependencies, and the three service
+ * types of doc 05 §2 (plus `faq` and `stats`); media, CTA, form, proof, related-link and rich-text types wait for their dependencies, and the three service
  * templates wait for FND-01.
  */
 export const SECTIONS = createRegistry([
@@ -32,4 +34,6 @@ export const SECTIONS = createRegistry([
   comparisonTable,
   engagementModels,
   useCases,
+  faq,
+  stats,
 ])

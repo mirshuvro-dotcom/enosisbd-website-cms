@@ -15,9 +15,11 @@ describe('v1 section types (SCT-02)', () => {
         'deliverables',
         'direct_summary',
         'engagement_models',
+        'faq',
         'offering',
         'outcomes',
         'scope_boundaries',
+        'stats',
         'tech_stack',
         'use_cases',
         'who_its_for',
@@ -32,6 +34,30 @@ describe('v1 section types (SCT-02)', () => {
     expect(ok('approach', { steps: [] })).toBe(false)
     expect(ok('deliverables', { items: Array.from({ length: 11 }, () => ({ title: 'x' })) })).toBe(false)
     expect(ok('engagement_models', { items: [] })).toBe(false)
+  })
+  it('faq: 4-6 unique questions, reviewer and review date required', () => {
+    const f = fx('faq') as { items: { question: string; answer: string }[]; reviewedBy: string; reviewedOn: string }
+    expect(ok('faq', { ...f, items: f.items.slice(0, 3) })).toBe(false) // <4
+    expect(ok('faq', { ...f, items: [...f.items, ...f.items] })).toBe(false) // >6
+    expect(ok('faq', { ...f, items: f.items.map((i) => ({ ...i, question: 'Same question?' })) })).toBe(false) // duplicates
+    expect(
+      ok('faq', {
+        ...f,
+        items: f.items.map((i, k) => ({ ...i, question: k === 0 ? 'SAME?' : k === 1 ? ' same? ' : i.question })),
+      }),
+    ).toBe(false) // case/space-insensitive
+    expect(ok('faq', { items: f.items, reviewedOn: f.reviewedOn })).toBe(false) // no reviewer
+    expect(ok('faq', { items: f.items, reviewedBy: f.reviewedBy })).toBe(false) // no date
+    expect(ok('faq', { ...f, reviewedOn: '15/01/2026' })).toBe(false) // not an ISO date
+  })
+  it('stats: every figure needs a label, a period and a source', () => {
+    const one = { label: 'Engineers', value: '100', period: 'As of 2026', source: 'HR records' }
+    expect(ok('stats', { items: [one] })).toBe(true)
+    for (const k of ['label', 'value', 'period', 'source'] as const) {
+      const rest = Object.fromEntries(Object.entries(one).filter(([key]) => key !== k))
+      expect(ok('stats', { items: [rest] }), k).toBe(false)
+    }
+    expect(ok('stats', { items: Array.from({ length: 7 }, () => one) })).toBe(false)
   })
   it('tech_stack caps the total at 24 across groups', () => {
     const g = (n: number) => ({ title: 'g', technologies: Array.from({ length: n }, (_, i) => `t${String(i)}`) })

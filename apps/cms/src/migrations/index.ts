@@ -26,6 +26,7 @@ import * as migration_20261209_205451_media_01_media_collection from './20261209
 import * as migration_20261209_210000_med01_constraints from './20261209_210000_med01_constraints'
 import * as migration_20261209_210325_set_01_site_settings from './20261209_210325_set_01_site_settings'
 import * as migration_20261209_211000_set01_constraints from './20261209_211000_set01_constraints'
+import * as migration_20261209_225534_sct_02b_faq_stats from './20261209_225534_sct_02b_faq_stats'
 
 export const migrations = [
   {
@@ -167,5 +168,10 @@ export const migrations = [
     up: migration_20261209_211000_set01_constraints.up,
     down: migration_20261209_211000_set01_constraints.down,
     name: '20261209_211000_set01_constraints',
+  },
+  {
+    up: migration_20261209_225534_sct_02b_faq_stats.up,
+    down: migration_20261209_225534_sct_02b_faq_stats.down,
+    name: '20261209_225534_sct_02b_faq_stats',
   },
 ]

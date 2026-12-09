@@ -64,6 +64,24 @@ describe('SCT-01 sections field generated from the registry', () => {
     await expect(page([block({ anchor: 'Bad Anchor' })])).rejects.toMatchObject({ status: 400 })
     await expect(page([block(), block()])).rejects.toMatchObject({ status: 400 }) // challenges: at most 1 per page
   })
+  it('stores faq and stats (SCT-02b) and refuses duplicate questions or a figure without a source', async () => {
+    const f = SECTIONS.get('faq')?.fixtures['typical'] as { items: { question: string }[] }
+    const st = SECTIONS.get('stats')?.fixtures['typical'] as { items: Record<string, unknown>[] }
+    const p = await page([
+      { blockType: 'faq', variant: 'accordion', payload: f },
+      { blockType: 'stats', variant: 'row', payload: st },
+    ])
+    const got = (await t.payload.findByID({ collection: 'page', id: p.id, draft: true, depth: 0 })) as unknown as {
+      sections: { blockType: string }[]
+    }
+    expect(got.sections.map((x) => x.blockType)).toEqual(['faq', 'stats'])
+    const dup = { ...f, items: f.items.map((i) => ({ ...i, question: 'Same?' })) }
+    await expect(page([{ blockType: 'faq', variant: 'plain', payload: dup }])).rejects.toMatchObject({ status: 400 })
+    const noSource = { items: st.items.map((i) => Object.fromEntries(Object.entries(i).filter(([k]) => k !== 'source'))) }
+    await expect(page([{ blockType: 'stats', variant: 'row', payload: noSource }])).rejects.toMatchObject({
+      status: 400,
+    })
+  })
   it('only editors write sections (field access)', async () => {
     const p = await page([])
     await t.payload.update({
