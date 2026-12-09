@@ -7,6 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { allow, allowField, forbidDirectPublish, PUBLISH_CONTEXT_KEY } from '../../src/access/payload'
 import { CAPABILITIES, ROLE_KEYS, type Role } from '../../src/access/permissions'
 import { LOCK_MILLISECONDS, MAX_LOGIN_ATTEMPTS, SESSION_IDLE_SECONDS } from '../../src/auth/policy'
+import { base32Decode, hotp } from '../../src/auth/totp'
+import { confirm, enrol, reset } from '../../src/auth/endpoints'
 import { Users } from '../../src/collections/Users'
 
 const admin = process.env['TEST_PG_ADMIN_URI']
@@ -33,8 +35,9 @@ const Probe: CollectionConfig = {
 let payload: Payload
 type AuthUser = NonNullable<Parameters<Payload['create']>[0]['user']>
 const ids = {} as Record<Role, string>
-const userOf = async (role: Role): Promise<AuthUser> =>
-  ({ ...(await payload.findByID({ collection: 'users', id: ids[role], depth: 0 })), collection: 'users' }) as AuthUser
+const userById = async (id: string): Promise<AuthUser> =>
+  ({ ...(await payload.findByID({ collection: 'users', id, depth: 0 })), collection: 'users' }) as AuthUser
+const userOf = (role: Role) => userById(ids[role])
 // Payload's untyped user type contains `any` (no generated types yet); confined to this test helper.
 // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
 const as = async (role: Role) => ({ user: await userOf(role), overrideAccess: false as const })
@@ -60,6 +63,7 @@ beforeAll(async () => {
   for (const role of ROLE_KEYS) {
     const u = await payload.create({ collection: 'users', data: { email: `${role}@example.test`, password: 'Passw0rd!-test', roles: [role] } })
     ids[role] = String(u.id)
+    if (role !== 'analyst') await payload.update({ collection: 'users', id: u.id, data: { mfaEnrolled: true } })
   }
 })
 afterAll(async () => {
@@ -84,7 +88,8 @@ describe('AUTH-02 lockout and session policy', () => {
   })
 
   it('a successful login issues a token that expires in 30 minutes', async () => {
-    const r = await payload.login({ collection: 'users', data: { email: 'publisher@example.test', password: 'Passw0rd!-test' } })
+    await payload.create({ collection: 'users', data: { email: 'token@example.test', password: 'Passw0rd!-test', roles: ['analyst'] } })
+    const r = await payload.login({ collection: 'users', data: { email: 'token@example.test', password: 'Passw0rd!-test' } })
     const exp = (JSON.parse(Buffer.from((r.token ?? '').split('.')[1] ?? '', 'base64url').toString()) as { exp: number; iat: number })
     expect(exp.exp - exp.iat).toBe(SESSION_IDLE_SECONDS)
   })
@@ -149,5 +154,112 @@ describe('AUTH-01 server-side RBAC (Local API, overrideAccess:false)', () => {
     }
     const ok = await payload.create({ collection: 'probes', data: { title: 'wf', _status: 'published' }, context: { [PUBLISH_CONTEXT_KEY]: true } })
     expect((ok as unknown as { _status: string })._status).toBe('published')
+  })
+})
+
+describe('AUTH-02 MFA enrolment and login enforcement', () => {
+  const pw = 'Passw0rd!-test'
+  const mk = async (email: string, roles: Role[]) =>
+    payload.create({ collection: 'users', data: { email, password: pw, roles } })
+  const step = () => Math.floor(Date.now() / 1000 / 30)
+  const call = async (endpoint: typeof enrol, user: unknown, body: object = {}, routeParams: object = {}) => {
+    const req = Object.assign(
+      new Request('http://localhost/api/users/mfa', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+      { user, payload, routeParams },
+    )
+    return endpoint.handler(req as never) as Promise<Response>
+  }
+  const login = (email: string, totp?: string) =>
+    payload.login({ collection: 'users', data: { email, password: pw, ...(totp ? { totp } : {}) } })
+  const stored = async (id: string) =>
+    (await payload.findByID({ collection: 'users', id, depth: 0, showHiddenFields: true })) as unknown as Record<string, unknown>
+
+  let secret: Buffer = Buffer.alloc(0)
+  let editorId = ''
+  const E = 'mfa-editor@example.test'
+
+  it('an unenrolled editor can sign in with a password but is powerless (no capabilities) until enrolled', async () => {
+    const u = await mk(E, ['editor'])
+    editorId = String(u.id)
+    const session = await login(E)
+    expect(session.token).toBeTruthy()
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Payload's untyped user contains `any`; test-only
+    const user = await userById(editorId)
+    await denied(payload.create({ collection: 'probes', user, overrideAccess: false, data: { title: 'x' }, draft: true }))
+  })
+
+  it('enrol returns a secret; a wrong confirmation code is refused and changes nothing', async () => {
+    const user = await payload.findByID({ collection: 'users', id: editorId, depth: 0 })
+    const res = await call(enrol, user)
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as { secret: string; otpauthUri: string }
+    secret = base32Decode(body.secret)
+    expect(body.otpauthUri).toContain('otpauth://totp/')
+    const bad = await call(confirm, user, { code: '000000' === hotp(secret, step()) ? '111111' : '000000' })
+    expect(bad.status).toBe(400)
+    expect((await stored(editorId))['mfaEnrolled']).toBe(false)
+    expect(await call(enrol, null).then((r) => r.status)).toBe(401)
+  })
+
+  it('the sealed secret is never stored in clear and is never readable through the API', async () => {
+    const row = await stored(editorId)
+    expect(String(row['mfaPendingSecret'])).not.toContain(body32())
+    const api = (await payload.findByID({ collection: 'users', id: editorId, depth: 0, overrideAccess: false, user: await userOf('administrator') })) as unknown as Record<string, unknown>
+    for (const k of ['mfaSecret', 'mfaPendingSecret', 'mfaLastCounter', 'mfaFailedAttempts', 'mfaLockUntil']) expect(api[k], k).toBeUndefined()
+  })
+  const body32 = () => Buffer.from(secret).toString('base64url')
+
+  it('confirm with a valid code enrols; the editor now has the editor capabilities', async () => {
+    const user = await payload.findByID({ collection: 'users', id: editorId, depth: 0 })
+    const ok = await call(confirm, user, { code: hotp(secret, step()) })
+    expect(ok.status).toBe(200)
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Payload's untyped user contains `any`; test-only
+    const fresh = await userById(editorId)
+    await expect(payload.create({ collection: 'probes', user: fresh, overrideAccess: false, data: { title: 'x' }, draft: true })).resolves.toBeTruthy()
+  })
+
+  it('login now requires the code: none, wrong, and the already-used code are all refused with the generic error', async () => {
+    await expect(login(E)).rejects.toMatchObject({ status: 401, message: 'The email or password provided is incorrect.' })
+    await expect(login(E, '123456')).rejects.toMatchObject({ status: 401 })
+    await expect(login(E, hotp(secret, step()))).rejects.toMatchObject({ status: 401 }) // replay of the enrolment code
+  })
+
+  it('a fresh code logs in once; replaying it is refused (also under parallel attempts)', async () => {
+    const code = hotp(secret, step() + 1)
+    const results = await Promise.allSettled([login(E, code), login(E, code), login(E, code)])
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+  })
+
+  it('5 wrong codes lock the second factor for 15 minutes even if the next code is right', async () => {
+    for (let i = 0; i < MAX_LOGIN_ATTEMPTS; i++) await expect(login(E, '000001')).rejects.toBeInstanceOf(Error)
+    await expect(login(E, hotp(secret, step() + 1))).rejects.toMatchObject({ status: 401 })
+    const lock = new Date(String((await stored(editorId))['mfaLockUntil'])).getTime()
+    expect(lock - Date.now()).toBeGreaterThan(14 * 60_000)
+  })
+
+  it('password reset by email is disabled (it would mint a session around the gate)', async () => {
+    await expect(payload.forgotPassword({ collection: 'users', data: { email: E }, disableEmail: true })).rejects.toMatchObject({ status: 403 })
+    await expect(payload.resetPassword({ collection: 'users', data: { token: 'x', password: 'N3w-Passw0rd!' }, overrideAccess: true })).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('MFA state cannot be set through the API, not even by an administrator', async () => {
+    const t = await mk('mfa-target@example.test', ['editor'])
+    await payload.update({ collection: 'users', id: t.id, ...(await as('administrator')), data: { mfaEnrolled: true } })
+    expect((await stored(String(t.id)))['mfaEnrolled']).toBe(false)
+  })
+
+  it('only an enrolled administrator can reset another user\'s MFA; the target must then re-enrol', async () => {
+    const target = await payload.findByID({ collection: 'users', id: editorId, depth: 0 })
+    const editorUser = await payload.findByID({ collection: 'users', id: ids.editor, depth: 0 })
+    expect((await call(reset, editorUser, {}, { id: editorId })).status).toBe(403)
+    expect((await stored(editorId))['mfaEnrolled']).toBe(true)
+    const adminUser = await payload.findByID({ collection: 'users', id: ids.administrator, depth: 0 })
+    expect((await call(reset, adminUser, {}, { id: String(target.id) })).status).toBe(200)
+    const row = await stored(editorId)
+    expect([row['mfaEnrolled'], row['mfaSecret'], row['mfaLockUntil']]).toEqual([false, null, null])
   })
 })

@@ -75,3 +75,11 @@ Left rail (Payload admin, customised): **Dashboard · Content ▸ (Pages · Serv
 
 ## 5. Section-level customisation guardrails
 Editors choose **type → variant → content**; cannot enter HTML/CSS/JS; limits shown inline (e.g., "FAQ 4–6"); required sections can't be deleted (disable disallowed), optional ones can be hidden; hiding never deletes data; presets updated by developers never mutate existing pages (a "preset has changed" banner offers a reviewed diff). New types/variants require a developer PR (registry), a design sign-off, fixtures and a migration.
+
+## Authentication mechanics (AUTH-02, implemented)
+* **Lockout:** 5 failed password logins lock the account 15 min (Payload). A separate counter applies to the TOTP code (5 wrong codes → 15 min); it is atomic in SQL because Payload resets its own counter *before* `beforeLogin` runs, so a second factor checked there would allow unlimited guessing.
+* **Session:** token lifetime 30 min (refreshed by the admin UI while active; unverified until the admin UI exists).
+* **MFA:** TOTP (RFC 6238, SHA-1, 6 digits) for every role except a lone Analyst. Enrolled accounts must send `totp` in the login body (or `x-totp-code` header); failures return the same generic 401 as a bad password. Codes are single-use (replay refused, also under parallel requests). Secrets are AES-256-GCM sealed with a key derived from `PAYLOAD_SECRET` — rotating it forces re-enrolment.
+* **Unenrolled accounts** may sign in with a password but hold **no capabilities** (`canWithMfa`) until `POST /api/users/mfa/enrol` + `/mfa/confirm {code}` succeed. Administrators reset MFA with `POST /api/users/:id/mfa/reset`. MFA fields cannot be written through the generic API.
+* **Password reset by email is disabled** (it mints a session around the second factor); administrators reset passwords.
+* **Not yet covered:** HTTP-level (REST) login test, admin login screen, SSO port, first-admin bootstrap.
