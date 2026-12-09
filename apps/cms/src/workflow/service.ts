@@ -1,0 +1,195 @@
+import {
+  canPublish,
+  nextStatus,
+  validatePublish,
+  type Finding,
+  type WorkflowEvent,
+  type WorkflowStatus,
+  WORKFLOW_STATUSES,
+} from '@enosis/content-rules'
+import type { Payload, PayloadRequest } from 'payload'
+import { canWithMfa } from '../access/payload'
+import type { PublishSource } from '../publish/publish'
+import { PublishError } from '../publish/publish'
+import type { SqlRunner } from '../routes/registry'
+import { createRevision, recordApproval, revisionApproval, WorkflowError } from './revisions'
+import type { ApprovalKind } from '@enosis/content-rules'
+
+/** HTTP-shaped failure from the workflow service; the endpoint layer maps it to a problem response. */
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly extra: Record<string, unknown> = {},
+  ) {
+    super(message)
+  }
+}
+
+type Doc = Record<string, unknown>
+const isStatus = (v: unknown): v is WorkflowStatus => (WORKFLOW_STATUSES as readonly string[]).includes(String(v))
+
+/** SQL over the database's own pool (separate from any Payload transaction: revisions and approvals are append-only ledgers). */
+export function sqlOf(payload: Payload): SqlRunner {
+  const pool = (payload.db as unknown as { pool: { query: SqlRunner } }).pool
+  return (text, params) => pool.query(text, params)
+}
+
+const userOf = (req: PayloadRequest): { id: string; roles: string[] } => {
+  const u = req.user as { id?: unknown; roles?: unknown } | null
+  if (!u) throw new HttpError(401, 'Unauthorized')
+  return { id: String(u.id), roles: Array.isArray(u.roles) ? u.roles.map(String) : [] }
+}
+
+async function readDoc(req: PayloadRequest, entityType: string, id: string): Promise<Doc> {
+  const doc = await req.payload
+    .findByID({
+      collection: entityType as never,
+      id,
+      depth: 0,
+      draft: true,
+      overrideAccess: false,
+      user: req.user,
+      disableErrors: true,
+    })
+    .catch(() => null)
+  if (!doc) throw new HttpError(404, 'Not found')
+  return doc
+}
+
+/** Move the document's workflow status. `workflowStatus` is server-only, so this is the ONLY writer (overrideAccess), always through the state machine. */
+async function setStatus(req: PayloadRequest, entityType: string, id: string, status: WorkflowStatus): Promise<void> {
+  await req.payload.update({
+    collection: entityType as never,
+    id,
+    data: { workflowStatus: status },
+    draft: true,
+    overrideAccess: true,
+    user: req.user,
+  })
+}
+
+function transition(doc: Doc, event: WorkflowEvent): WorkflowStatus {
+  const from = isStatus(doc['workflowStatus']) ? doc['workflowStatus'] : 'draft'
+  const to = nextStatus(from, event)
+  if (!to) throw new HttpError(409, `A ${from} document cannot ${event}.`, { status: from })
+  return to
+}
+
+interface ValidationReport {
+  ok: boolean
+  blocking: { rule: string; message: string; path?: string }[]
+  warnings: { rule: string; message: string; path?: string }[]
+}
+export const toReport = (findings: readonly Finding[]): ValidationReport => {
+  const pick = (f: Finding) => ({ rule: f.rule, message: f.message, ...(f.path ? { path: f.path } : {}) })
+  return {
+    ok: canPublish(findings),
+    blocking: findings.filter((f) => f.severity === 'block' && !f.waived).map(pick),
+    warnings: findings.filter((f) => f.severity === 'warn').map(pick),
+  }
+}
+
+/** Approvals are what review produces, so their absence is not a finding at submit time (they are enforced at publish, PUB-APPR-001). */
+const notApprovals = (f: Finding): boolean => f.rule !== 'PUB-APPR-001'
+
+/**
+ * Draft → In review (Editor). Stores an immutable revision of the document as it is now and returns the validation report:
+ * submitting is allowed with blocking findings (reviewers see them), publishing is not.
+ */
+export async function submitForReview(
+  req: PayloadRequest,
+  entityType: string,
+  id: string,
+  source: PublishSource,
+): Promise<{ revisionId: string; revisionNo: number; report: ValidationReport }> {
+  const user = userOf(req)
+  if (!canWithMfa(req.user, 'content.edit')) throw new HttpError(403, 'Forbidden')
+  const doc = await readDoc(req, entityType, id)
+  const to = transition(doc, 'submit')
+  const q = sqlOf(req.payload)
+  const rev = await createRevision(q, { entityType, entityId: id, content: doc, authorId: user.id })
+  let report: ValidationReport
+  try {
+    const loaded = await source.load({ entityType, entityId: id, revisionId: rev.id }, q)
+    report = toReport(validatePublish(loaded.facts).filter(notApprovals))
+  } catch (e) {
+    if (!(e instanceof PublishError) || e.code !== 'validation_failed') throw e
+    report = toReport(Object.values(e.report).flat().filter(notApprovals))
+  }
+  await setStatus(req, entityType, id, to)
+  return { revisionId: rev.id, revisionNo: rev.revisionNo, report }
+}
+
+/**
+ * A reviewer approves or rejects the CURRENT revision. `contentHash` must equal it: a decision on content that has since
+ * changed is a 409 (hash-bound approvals). Approval of everything required moves the document to `approved`; a rejection to
+ * `changes_requested`.
+ */
+export async function recordDecision(
+  req: PayloadRequest,
+  entityType: string,
+  id: string,
+  input: { kind: ApprovalKind; decision: 'approved' | 'rejected'; contentHash: string; comment?: string },
+): Promise<{ status: WorkflowStatus }> {
+  const reviewer = userOf(req)
+  if (!reviewer.roles.length || !canWithMfa(req.user, input.kind === 'seo' ? 'review.seo' : 'review.content'))
+    throw new HttpError(403, 'Forbidden')
+  const doc = await readDoc(req, entityType, id)
+  if (doc['workflowStatus'] !== 'in_review') throw new HttpError(409, 'Only a document in review can be decided.')
+  const q = sqlOf(req.payload)
+  const latest = (
+    await q(
+      `select id, content_hash from cms.revision where entity_type=$1 and entity_id=$2 order by revision_no desc limit 1`,
+      [entityType, id],
+    )
+  ).rows[0]
+  if (!latest) throw new HttpError(409, 'There is no revision to decide on.')
+  if (String(latest['content_hash']).trim() !== input.contentHash)
+    throw new HttpError(409, 'The revision changed since the review began; review the new revision.')
+  try {
+    await recordApproval(q, {
+      revisionId: String(latest['id']),
+      kind: input.kind,
+      decision: input.decision,
+      reviewer,
+      ...(input.comment ? { comment: input.comment } : {}),
+    })
+  } catch (e) {
+    if (e instanceof WorkflowError) throw new HttpError(e.code === 'not_found' ? 404 : 403, e.message)
+    if ((e as { code?: string }).code === '23505')
+      throw new HttpError(409, 'You already decided this revision for that kind.')
+    throw e
+  }
+  const approval = await revisionApproval(q, String(latest['id']), { seoChanged: true })
+  const event: WorkflowEvent | null =
+    approval.rejected || input.decision === 'rejected' ? 'reject' : approval.satisfied ? 'approve' : null
+  if (!event) return { status: 'in_review' }
+  const to = transition(doc, event)
+  await setStatus(req, entityType, id, to)
+  return { status: to }
+}
+
+/** After a committed publish: the documents are `published`. Only the state machine's `publish` event is accepted. */
+export async function markPublished(
+  req: PayloadRequest,
+  items: readonly { entityType: string; entityId: string }[],
+): Promise<void> {
+  for (const i of items) {
+    const doc = await readDoc(req, i.entityType, i.entityId)
+    if (doc['workflowStatus'] === 'published') continue
+    await setStatus(req, i.entityType, i.entityId, transition(doc, 'publish'))
+  }
+}
+
+/** Preconditions of publishing: every item's document must be `approved` (or already `published`, for a republish of an approved edit). */
+export async function assertPublishable(
+  req: PayloadRequest,
+  items: readonly { entityType: string; entityId: string }[],
+): Promise<void> {
+  for (const i of items) {
+    const doc = await readDoc(req, i.entityType, i.entityId)
+    if (doc['workflowStatus'] !== 'approved')
+      throw new HttpError(409, `${i.entityType}/${i.entityId} is not approved.`, { status: doc['workflowStatus'] })
+  }
+}

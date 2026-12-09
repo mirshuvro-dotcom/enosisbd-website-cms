@@ -9,8 +9,8 @@
   "dependencies": {
     "@enosis/config": "workspace:*",
     "@enosis/content-rules": "workspace:*",
-    "@enosis/snapshot-builder": "workspace:*",
     "@enosis/sections": "workspace:*",
+    "@enosis/snapshot-builder": "workspace:*",
     "@payloadcms/db-postgres": "3.95.0",
     "@payloadcms/next": "3.95.0",
     "@payloadcms/richtext-lexical": "3.95.0",
@@ -21,7 +21,8 @@
     "pg": "8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/pg": "^8.23.1",

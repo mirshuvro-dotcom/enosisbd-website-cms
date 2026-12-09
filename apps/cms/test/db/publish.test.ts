@@ -136,6 +136,9 @@ describe('PUB-02 atomic publish', () => {
     const again = await pub([item], { idempotencyKey: 'k1' })
     expect(again).toMatchObject({ batchId: x.batchId, replayed: true })
     expect(Number((await q('select count(*) as c from pub.snapshot where entity_id=$1', [a.entityId])).rows[0]?.['c'])).toBe(1)
+    // The same key for a different request is a conflict, never a silent replay.
+    const other = await revision(await entity(), 'B1')
+    expect(await code(pub([other], { idempotencyKey: 'k1' }))).toBe('idempotency_conflict')
   })
 
   it('snapshots and finished batches are immutable; a snapshot may only stop being current', async () => {

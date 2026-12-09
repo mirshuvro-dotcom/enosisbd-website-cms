@@ -5,6 +5,7 @@ import { buildConfig } from 'payload'
 import { loadEnv } from '@enosis/config'
 import { collections } from './collections'
 import { impactEndpoint } from './impact/endpoint'
+import { workflowEndpoints } from './workflow/endpoints'
 import { migrations } from './migrations'
 
 // The only place the environment is read (AGENTS.md). Fails fast naming any invalid variable.
@@ -32,6 +33,6 @@ export default buildConfig({
   },
   editor: lexicalEditor(),
   collections,
-  endpoints: [impactEndpoint],
+  endpoints: [impactEndpoint, ...workflowEndpoints],
   typescript: { autoGenerate: false },
 })

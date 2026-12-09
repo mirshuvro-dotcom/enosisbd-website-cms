@@ -1,0 +1,232 @@
+import { randomUUID } from 'node:crypto'
+import { PRESETS, SECTIONS } from '@enosis/sections'
+import { loadEnv } from '@enosis/config'
+import type { Endpoint, PayloadRequest } from 'payload'
+import { z } from 'zod'
+import { canWithMfa } from '../access/payload'
+import { pageSource } from '../publish/pageSource'
+import {
+  PublishError,
+  publishBatch,
+  rollbackBatch,
+  type Actor,
+  type Database,
+  type PublishSource,
+} from '../publish/publish'
+import { schedulePublish } from '../publish/schedule'
+import {
+  HttpError,
+  assertPublishable,
+  markPublished,
+  recordDecision,
+  sqlOf,
+  submitForReview,
+  toReport,
+} from './service'
+
+const UUID = z.uuid()
+const problem = (status: number, title: string, req: PayloadRequest, extra: Record<string, unknown> = {}) =>
+  Response.json(
+    { type: 'about:blank', title, status, requestId: req.headers.get('x-request-id') ?? randomUUID(), ...extra },
+    { status, headers: { 'content-type': 'application/problem+json' } },
+  )
+
+const param = (req: PayloadRequest, k: string): string => {
+  const v = req.routeParams?.[k]
+  return typeof v === 'string' ? v : ''
+}
+const entityTypeOf = (req: PayloadRequest): string | null => {
+  const t = param(req, 'entityType')
+  return req.payload.config.collections.some(
+    (c) => c.slug === t && (c.custom as { pageLike?: boolean } | undefined)?.pageLike === true,
+  )
+    ? t
+    : null
+}
+const body = async (req: PayloadRequest): Promise<unknown> => {
+  try {
+    return await (req as { json?: () => Promise<unknown> }).json?.()
+  } catch {
+    return undefined
+  }
+}
+
+/** The page source, built from validated settings (siteUrl) and the shipped presets; one instance per request. */
+function defaultSource(): PublishSource {
+  const env = loadEnv(process.env)
+  return pageSource({
+    registry: SECTIONS,
+    siteUrl: env.PUBLIC_SITE_URL,
+    now: () => new Date(),
+    presetFor: (key) => PRESETS.find((p) => p.key === key),
+  })
+}
+/** The database's own pool satisfies `Database` (connect → client with query/release). */
+const dbOf = (req: PayloadRequest): Database => (req.payload.db as unknown as { pool: Database }).pool
+
+const actorOf = (req: PayloadRequest): Actor | null => {
+  const u = req.user as { id?: unknown; roles?: unknown } | null
+  return u ? { id: String(u.id), roles: Array.isArray(u.roles) ? u.roles.map(String) : [] } : null
+}
+
+const guard = async (req: PayloadRequest, fn: () => Promise<Response>): Promise<Response> => {
+  if (!req.user) return problem(401, 'Unauthorized', req)
+  try {
+    return await fn()
+  } catch (e) {
+    if (e instanceof HttpError) return problem(e.status, e.message, req, e.extra)
+    if (e instanceof PublishError) {
+      const status =
+        (
+          {
+            forbidden: 403,
+            validation_failed: 422,
+            not_found: 404,
+            superseded: 409,
+            already_rolled_back: 409,
+            route_changed: 409,
+            path_conflict: 409,
+            idempotency_conflict: 409,
+            route_not_live: 409,
+          } as Record<string, number>
+        )[e.code] ?? 400
+      return problem(
+        status,
+        e.message,
+        req,
+        e.code === 'validation_failed' ? { report: toReport(Object.values(e.report).flat()) } : { code: e.code },
+      )
+    }
+    throw e
+  }
+}
+
+const decisionBody = z.object({
+  kind: z.enum(['content', 'seo', 'legal']),
+  decision: z.enum(['approved', 'rejected']),
+  contentHash: z.string().regex(/^[a-f0-9]{64}$/),
+  comment: z.string().max(2000).optional(),
+})
+const publishBody = z.object({
+  reason: z.string().trim().min(1).max(500),
+  scheduledFor: z.iso.datetime().optional(),
+  items: z
+    .array(z.object({ entityType: z.string().min(1), entityId: UUID, revisionId: UUID }))
+    .min(1)
+    .max(100),
+})
+const rollbackBodySchema = z.object({ reason: z.string().trim().min(10).max(500) })
+const idempotencyKey = (req: PayloadRequest): string | null => {
+  const k = req.headers.get('idempotency-key')
+  return k && k.length >= 16 && k.length <= 80 ? k : null
+}
+
+/** `sourceFor` is injectable so tests run without the full environment; production uses `defaultSource`. */
+export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoint[] {
+  const submitReviewEndpoint: Endpoint = {
+    path: '/admin/v1/:entityType/:id/submit-review',
+    method: 'post',
+    handler: (req) =>
+      guard(req, async () => {
+        const entityType = entityTypeOf(req)
+        const id = param(req, 'id')
+        if (!entityType || !UUID.safeParse(id).success) return problem(404, 'Not found', req)
+        const r = await submitForReview(req, entityType, id, sourceFor())
+        return Response.json({ ...r.report, revisionId: r.revisionId, revisionNo: r.revisionNo })
+      }),
+  }
+
+  const decisionEndpoint: Endpoint = {
+    path: '/admin/v1/:entityType/:id/decisions',
+    method: 'post',
+    handler: (req) =>
+      guard(req, async () => {
+        const entityType = entityTypeOf(req)
+        const id = param(req, 'id')
+        if (!entityType || !UUID.safeParse(id).success) return problem(404, 'Not found', req)
+        const parsed = decisionBody.safeParse(await body(req))
+        if (!parsed.success)
+          return problem(400, 'Invalid request', req, {
+            errors: parsed.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })),
+          })
+        const { comment, ...rest } = parsed.data
+        const r = await recordDecision(req, entityType, id, { ...rest, ...(comment ? { comment } : {}) })
+        return Response.json(r, { status: 201 })
+      }),
+  }
+
+  const publishEndpoint: Endpoint = {
+    path: '/admin/v1/publish',
+    method: 'post',
+    handler: (req) =>
+      guard(req, async () => {
+        const actor = actorOf(req)
+        if (!actor || !canWithMfa(req.user, 'publish')) return problem(403, 'Forbidden', req)
+        const key = idempotencyKey(req)
+        if (!key) return problem(400, 'An Idempotency-Key header (16-80 characters) is required', req)
+        const parsed = publishBody.safeParse(await body(req))
+        if (!parsed.success)
+          return problem(400, 'Invalid request', req, {
+            errors: parsed.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })),
+          })
+        const known = new Set(
+          req.payload.config.collections
+            .filter((c) => (c.custom as { pageLike?: boolean } | undefined)?.pageLike === true)
+            .map((c) => c.slug),
+        )
+        if (parsed.data.items.some((i) => !known.has(i.entityType))) return problem(400, 'Unknown entity type', req)
+        const source = sourceFor()
+        const requestId = req.headers.get('x-request-id') ?? undefined
+        if (parsed.data.scheduledFor) {
+          if (parsed.data.items.length !== 1) return problem(400, 'A schedule takes exactly one item', req)
+          const item = parsed.data.items[0]
+          if (!item) return problem(400, 'Invalid request', req)
+          await assertPublishable(req, [item])
+          const scheduleId = await schedulePublish(sqlOf(req.payload), {
+            item,
+            runAt: new Date(parsed.data.scheduledFor),
+            actor,
+            now: new Date(),
+          })
+          return Response.json({ scheduleId, status: 'scheduled' }, { status: 202 })
+        }
+        await assertPublishable(req, parsed.data.items)
+        const r = await publishBatch(dbOf(req), source, {
+          items: parsed.data.items,
+          actor,
+          reason: parsed.data.reason,
+          idempotencyKey: key,
+          ...(requestId ? { requestId } : {}),
+        })
+        if (!r.replayed) await markPublished(req, parsed.data.items)
+        return Response.json({ batchId: r.batchId, seq: r.seq, status: 'committed' }, { status: 202 })
+      }),
+  }
+
+  const rollbackEndpoint: Endpoint = {
+    path: '/admin/v1/publish/:batchId/rollback',
+    method: 'post',
+    handler: (req) =>
+      guard(req, async () => {
+        const actor = actorOf(req)
+        if (!actor || !canWithMfa(req.user, 'publish')) return problem(403, 'Forbidden', req)
+        const batchId = param(req, 'batchId')
+        if (!UUID.safeParse(batchId).success) return problem(404, 'Not found', req)
+        if (!idempotencyKey(req)) return problem(400, 'An Idempotency-Key header (16-80 characters) is required', req)
+        const parsed = rollbackBodySchema.safeParse(await body(req))
+        if (!parsed.success) return problem(400, 'A reason of 10-500 characters is required', req)
+        const requestId = req.headers.get('x-request-id') ?? undefined
+        const r = await rollbackBatch(dbOf(req), {
+          batchId,
+          actor,
+          reason: parsed.data.reason,
+          ...(requestId ? { requestId } : {}),
+        })
+        return Response.json({ batchId: r.batchId, seq: r.seq, status: 'committed' }, { status: 202 })
+      }),
+  }
+
+  return [submitReviewEndpoint, decisionEndpoint, publishEndpoint, rollbackEndpoint]
+}
+
+export const workflowEndpoints: Endpoint[] = createWorkflowEndpoints(defaultSource)

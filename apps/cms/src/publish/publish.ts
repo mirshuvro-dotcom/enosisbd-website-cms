@@ -48,6 +48,7 @@ export class PublishError extends Error {
       | 'forbidden'
       | 'reason_required'
       | 'empty_batch'
+      | 'idempotency_conflict'
       | 'duplicate_item'
       | 'validation_failed'
       | 'path_conflict'
@@ -80,6 +81,37 @@ interface PublishResult {
 }
 
 const key = (i: { entityType: string; entityId: string }) => `${i.entityType}/${i.entityId}`
+
+/**
+ * The committed batch an idempotency key belongs to, if any. Reusing a key for a DIFFERENT request is a conflict, never a
+ * silent replay of the old result (the caller would believe its new request was published).
+ */
+async function replayOf(
+  q: SqlRunner,
+  idempotencyKey: string,
+  items: readonly PublishItem[],
+): Promise<PublishResult | null> {
+  const prior = (await q(`select id, seq from pub.publish_batch where idempotency_key = $1`, [idempotencyKey])).rows[0]
+  if (!prior) return null
+  const stored = (
+    await q(`select entity_type, entity_id, revision_id from pub.snapshot where batch_id = $1`, [prior['id']])
+  ).rows
+  const sig = (i: { entityType: string; entityId: string; revisionId: string }) =>
+    `${i.entityType}/${i.entityId}/${i.revisionId}`
+  const have = stored
+    .map((r) =>
+      sig({
+        entityType: String(r['entity_type']),
+        entityId: String(r['entity_id']),
+        revisionId: String(r['revision_id']),
+      }),
+    )
+    .sort()
+  const want = items.map(sig).sort()
+  if (have.length !== want.length || have.some((x, n) => x !== want[n]))
+    throw new PublishError('idempotency_conflict', 'This Idempotency-Key was already used for a different request.')
+  return { batchId: String(prior['id']), seq: Number(prior['seq']), replayed: true }
+}
 
 async function transaction<T>(db: Database, fn: (q: SqlRunner) => Promise<T>): Promise<T> {
   const c = await db.connect()
@@ -173,13 +205,9 @@ export async function publishBatch(db: Database, source: PublishSource, input: P
     throw new PublishError('duplicate_item', 'An entity appears twice in the batch.')
 
   if (input.idempotencyKey) {
-    const prior = await oneShot(db, (q) =>
-      q(`select id, seq from pub.publish_batch where idempotency_key = $1 and status in ('committed','rolled_back')`, [
-        input.idempotencyKey,
-      ]),
-    )
-    if (prior.rows[0])
-      return { batchId: String(prior.rows[0]['id']), seq: Number(prior.rows[0]['seq']), replayed: true }
+    const key_ = input.idempotencyKey
+    const replay = await oneShot(db, (q) => replayOf(q, key_, input.items))
+    if (replay) return replay
   }
 
   const report: Record<string, Finding[]> = {}
@@ -230,11 +258,9 @@ export async function publishBatch(db: Database, source: PublishSource, input: P
   } catch (e) {
     if ((e as { code?: string }).code === '23505' && input.idempotencyKey) {
       // A concurrent request with the same key won: return its batch.
-      const prior = await oneShot(db, (q) =>
-        q(`select id, seq from pub.publish_batch where idempotency_key = $1`, [input.idempotencyKey]),
-      )
-      if (prior.rows[0])
-        return { batchId: String(prior.rows[0]['id']), seq: Number(prior.rows[0]['seq']), replayed: true }
+      const key_ = input.idempotencyKey
+      const replay = await oneShot(db, (q) => replayOf(q, key_, input.items))
+      if (replay) return replay
     }
     // Record the failure outside the rolled-back transaction so the attempt stays visible. Never lets the original error vanish.
     await oneShot(db, (q) =>
