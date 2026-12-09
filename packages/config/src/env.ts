@@ -17,6 +17,9 @@ export const envSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().min(1),
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535),
+  // Only read by `pnpm db create-admin` (first-administrator bootstrap, AUTH-02). Leave unset in normal operation and remove after use.
+  ADMIN_BOOTSTRAP_EMAIL: z.email().optional(),
+  ADMIN_BOOTSTRAP_PASSWORD: z.string().min(12, 'must be at least 12 characters').optional(),
 })
 export type Env = z.infer<typeof envSchema>
 

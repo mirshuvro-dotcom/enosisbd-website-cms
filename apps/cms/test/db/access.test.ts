@@ -9,6 +9,7 @@ import { CAPABILITIES, ROLE_KEYS, type Role } from '../../src/access/permissions
 import { LOCK_MILLISECONDS, MAX_LOGIN_ATTEMPTS, SESSION_IDLE_SECONDS } from '../../src/auth/policy'
 import { base32Decode, hotp } from '../../src/auth/totp'
 import { confirm, enrol, reset } from '../../src/auth/endpoints'
+import { bootstrapAdmin } from '../../src/auth/bootstrap'
 import { Users } from '../../src/collections/Users'
 
 const admin = process.env['TEST_PG_ADMIN_URI']
@@ -261,5 +262,21 @@ describe('AUTH-02 MFA enrolment and login enforcement', () => {
     expect((await call(reset, adminUser, {}, { id: String(target.id) })).status).toBe(200)
     const row = await stored(editorId)
     expect([row['mfaEnrolled'], row['mfaSecret'], row['mfaLockUntil']]).toEqual([false, null, null])
+  })
+})
+
+describe('AUTH-02 first-administrator bootstrap (runs last: removes existing administrators)', () => {
+  it('refuses while an administrator exists (cannot be reused for escalation)', async () => {
+    await expect(bootstrapAdmin(payload, { email: 'second@example.test', password: 'Long-enough-pass-1' })).rejects.toThrow(/already exists/)
+  })
+
+  it('on a system with no administrator: rejects short passwords, creates one un-enrolled admin, then locks itself', async () => {
+    await payload.delete({ collection: 'users', where: { roles: { contains: 'administrator' } } })
+    await expect(bootstrapAdmin(payload, { email: 'first@example.test', password: 'short' })).rejects.toThrow(/12 characters/)
+    const { id } = await bootstrapAdmin(payload, { email: 'first@example.test', password: 'Long-enough-pass-1' })
+    const row = (await payload.findByID({ collection: 'users', id, depth: 0 })) as unknown as { roles: string[]; mfaEnrolled: boolean }
+    expect(row.roles).toEqual(['administrator'])
+    expect(row.mfaEnrolled).toBe(false) // powerless until MFA enrolment
+    await expect(bootstrapAdmin(payload, { email: 'again@example.test', password: 'Long-enough-pass-1' })).rejects.toThrow(/already exists/)
   })
 })

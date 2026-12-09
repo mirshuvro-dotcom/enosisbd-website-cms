@@ -15,6 +15,22 @@ const valid = {
   SMTP_PORT: '1025',
 }
 
+describe('bootstrap admin variables (AUTH-02)', () => {
+  it('are optional, but a short password is rejected without echoing it', () => {
+    expect(loadEnv(valid).ADMIN_BOOTSTRAP_EMAIL).toBeUndefined()
+    const short = 'tooshort1!'
+    let message = ''
+    try {
+      loadEnv({ ...valid, ADMIN_BOOTSTRAP_EMAIL: 'a@example.test', ADMIN_BOOTSTRAP_PASSWORD: short })
+    } catch (e) {
+      message = (e as Error).message
+    }
+    expect(message).toMatch(/ADMIN_BOOTSTRAP_PASSWORD/)
+    expect(message).not.toContain(short)
+    expect(() => loadEnv({ ...valid, ADMIN_BOOTSTRAP_EMAIL: 'not-an-email' })).toThrow(/ADMIN_BOOTSTRAP_EMAIL/)
+  })
+})
+
 describe('loadEnv (PLT-02 acceptance)', () => {
   it('accepts a complete environment and applies defaults/coercion', () => {
     const env = loadEnv(valid)
