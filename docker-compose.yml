@@ -1,0 +1,42 @@
+# Local development services only (PLT-02). Not a production definition.
+name: enosis-dev
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: enosis
+      POSTGRES_PASSWORD: enosis_dev_password
+      POSTGRES_DB: enosis
+    ports: ['5432:5432']
+    volumes: ['pgdata:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U enosis -d enosis']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: enosis_minio
+      MINIO_ROOT_PASSWORD: enosis_minio_dev_secret
+    ports: ['9000:9000', '9001:9001']
+    volumes: ['miniodata:/data']
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio: { condition: service_healthy }
+    entrypoint: >
+      /bin/sh -c "mc alias set local http://minio:9000 enosis_minio enosis_minio_dev_secret &&
+      mc mb --ignore-existing local/enosis-media && mc anonymous set none local/enosis-media"
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ['1025:1025', '8025:8025']
+volumes:
+  pgdata:
+  miniodata:

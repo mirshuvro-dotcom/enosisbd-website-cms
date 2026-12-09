@@ -24,7 +24,7 @@ pnpm install
 pnpm run ci      # lint, prettier, tsc -b, vitest, layer rules (dependency-cruiser), knip
 pnpm audit
 ```
-App run/dev commands arrive with PLT-02 / DB-01 — do not assume them before they exist.
+Local services: `docker compose up -d` (Postgres 16, MinIO, Mailpit) after `cp .env.example .env`. All runtime settings go through `loadEnv()` in `@enosis/config` — never read `process.env` elsewhere. App dev commands arrive with DB-01 — do not assume them before they exist. The compose file is syntax-checked (`docker compose config -q`) but has not been run: this sandbox has no Docker daemon.
 
 ## Skills (see `docs/phase-0/11-skills-and-tooling.md`)
 * Use `security-review` before closing any phase or auth/upload/intake/CSP change; `code-review` on branches; `simplify` after features; `run` to verify UI changes in a real browser (Chromium + Playwright are preinstalled — don't reinstall).
