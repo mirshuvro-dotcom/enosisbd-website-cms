@@ -93,3 +93,17 @@ export {
   settingsIssues,
 } from './settings-rules'
 export type { FeatureFlag, MediaRef, SettingsImpact, SettingsInput, SettingsRoute } from './settings-rules'
+export { categorySourceId, comparedFields, planSeedImport, summarizePlan } from './import-plan'
+export type {
+  ExistingDoc,
+  ImportAction,
+  ImportKind,
+  ImportPlan,
+  ImportSummary,
+  PlannedOp,
+  Seed,
+  SeedCategory,
+  SeedIndustry,
+  SeedOffer,
+  SeedService,
+} from './import-plan'
