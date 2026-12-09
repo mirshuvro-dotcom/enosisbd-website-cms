@@ -1,6 +1,7 @@
 import type { Access, CollectionConfig } from 'payload'
 import { allow, allowField } from '../access/payload'
 import { can, ROLE_KEYS } from '../access/permissions'
+import { LOCK_MILLISECONDS, MAX_LOGIN_ATTEMPTS, SESSION_IDLE_SECONDS } from '../auth/policy'
 
 export { ROLE_KEYS }
 
@@ -12,7 +13,7 @@ const selfOrAdmin: Access = ({ req }) => {
 
 export const Users: CollectionConfig = {
   slug: 'users',
-  auth: true,
+  auth: { tokenExpiration: SESSION_IDLE_SECONDS, maxLoginAttempts: MAX_LOGIN_ATTEMPTS, lockTime: LOCK_MILLISECONDS },
   admin: { useAsTitle: 'email' },
   access: { create: allow('users.manage'), delete: allow('users.manage'), read: selfOrAdmin, update: selfOrAdmin },
   fields: [

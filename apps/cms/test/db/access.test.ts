@@ -6,6 +6,7 @@ import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { allow, allowField, forbidDirectPublish, PUBLISH_CONTEXT_KEY } from '../../src/access/payload'
 import { CAPABILITIES, ROLE_KEYS, type Role } from '../../src/access/permissions'
+import { LOCK_MILLISECONDS, MAX_LOGIN_ATTEMPTS, SESSION_IDLE_SECONDS } from '../../src/auth/policy'
 import { Users } from '../../src/collections/Users'
 
 const admin = process.env['TEST_PG_ADMIN_URI']
@@ -68,6 +69,25 @@ afterAll(async () => {
   await a.connect()
   await a.query(`drop database if exists ${dbName} with (force)`)
   await a.end()
+})
+
+describe('AUTH-02 lockout and session policy', () => {
+  it('locks the account after 5 failed logins, even for the correct password; policy constants match the backlog', async () => {
+    expect([SESSION_IDLE_SECONDS, MAX_LOGIN_ATTEMPTS, LOCK_MILLISECONDS]).toEqual([1800, 5, 900_000])
+    const email = 'analyst@example.test'
+    for (let i = 0; i < MAX_LOGIN_ATTEMPTS; i++) {
+      await expect(payload.login({ collection: 'users', data: { email, password: 'wrong' } })).rejects.toBeInstanceOf(Error)
+    }
+    await expect(payload.login({ collection: 'users', data: { email, password: 'Passw0rd!-test' } })).rejects.toMatchObject({ status: 401 })
+    const row = await payload.find({ collection: 'users', where: { email: { equals: email } }, showHiddenFields: true, limit: 1 })
+    expect(new Date((row.docs[0] as unknown as { lockUntil: string }).lockUntil).getTime()).toBeGreaterThan(Date.now())
+  })
+
+  it('a successful login issues a token that expires in 30 minutes', async () => {
+    const r = await payload.login({ collection: 'users', data: { email: 'publisher@example.test', password: 'Passw0rd!-test' } })
+    const exp = (JSON.parse(Buffer.from((r.token ?? '').split('.')[1] ?? '', 'base64url').toString()) as { exp: number; iat: number })
+    expect(exp.exp - exp.iat).toBe(SESSION_IDLE_SECONDS)
+  })
 })
 
 const denied = (p: Promise<unknown>) => expect(p).rejects.toMatchObject({ status: 403 })
