@@ -1,13 +1,32 @@
 {
   "files": [],
   "references": [
-    { "path": "apps/cms" },
-    { "path": "apps/web" },
-    { "path": "packages/sections" },
-    { "path": "packages/content-rules" },
-    { "path": "packages/snapshot-builder" },
-    { "path": "packages/seo" },
-    { "path": "packages/crm" },
-    { "path": "packages/config" }
+    {
+      "path": "apps/cms"
+    },
+    {
+      "path": "apps/web"
+    },
+    {
+      "path": "packages/sections"
+    },
+    {
+      "path": "packages/content-rules"
+    },
+    {
+      "path": "packages/snapshot-builder"
+    },
+    {
+      "path": "packages/seo"
+    },
+    {
+      "path": "packages/crm"
+    },
+    {
+      "path": "packages/config"
+    },
+    {
+      "path": "packages/webhook"
+    }
   ]
 }

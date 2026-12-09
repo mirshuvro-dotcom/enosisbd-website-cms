@@ -10,6 +10,8 @@ export const envSchema = z.object({
   PREVIEW_SECRET: secret,
   WEBHOOK_SECRET: secret,
   PUBLIC_SITE_URL: z.url(),
+  // Where the CMS posts signed cache-invalidation webhooks (PUB-03). Unset = the worker reports events as undeliverable instead of dropping them.
+  WEB_WEBHOOK_URL: z.url().optional(),
   S3_ENDPOINT: z.url(),
   S3_BUCKET: z.string().min(1),
   S3_REGION: z.string().min(1).default('us-east-1'),

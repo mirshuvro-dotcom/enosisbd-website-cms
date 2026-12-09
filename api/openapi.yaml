@@ -198,8 +198,9 @@ paths:
       tags: [Workflow]
       operationId: revalidateWebhook
       summary: CMS → web signed webhook (HMAC SHA-256, timestamp ±5 min, replay-protected). Carries cache tags, never content.
+      description: 'Header `X-Enosis-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`. Tags are `page:<path>`, `entity:<type>:<id>`, `sitemap`; the single tag `*` means purge everything (more than 500 tags, or reconciliation). Delivery is at-least-once with exponential backoff (5 s doubling, capped at 60 s, 8 attempts) then dead-lettered with an alert; the receiver must be idempotent. Verify with `verifySignature` from `@enosis/webhook`.'
       security: [{hmac: []}]
-      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [batchSeq, tags], properties: {batchSeq: {type: integer}, tags: {type: array, maxItems: 500, items: {type: string, maxLength: 120}}}}}}}
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [batchSeq, tags], properties: {eventId: {type: string, format: uuid, description: 'Outbox event id; the receiver may use it to de-duplicate'}, batchSeq: {type: integer}, tags: {type: array, maxItems: 500, items: {type: string, maxLength: 120}}}}}}}
       responses:
         '204': {description: Revalidated}
         '401': {$ref: '#/components/responses/Unauthorized'}

@@ -3,6 +3,7 @@ import type { PageSnapshotBody } from '@enosis/snapshot-builder'
 import { can } from '../access/permissions'
 import { RouteError, transitionRoute, type SqlRunner } from '../routes/registry'
 import { hashOf } from '../workflow/hash'
+import { enqueueInvalidation } from './outbox'
 
 /**
  * Atomic publish (PUB-02, invariant 2). One database transaction validates every item, writes every new snapshot, flips every
@@ -253,6 +254,7 @@ export async function publishBatch(db: Database, source: PublishSource, input: P
         `update pub.publish_batch set status = 'committed', committed_at = now(), validation_report = $2::jsonb where id = $1`,
         [batchId, JSON.stringify(report)],
       )
+      await enqueueInvalidation(q, batchId, Number(batch['seq']))
       return { batchId, seq: Number(batch['seq']), replayed: false }
     })
   } catch (e) {
@@ -369,6 +371,7 @@ export async function rollbackBatch(
     )
     await q(`update pub.publish_batch set status = 'committed', committed_at = now() where id = $1`, [newId])
     await q(`update pub.publish_batch set status = 'rolled_back' where id = $1`, [input.batchId])
+    await enqueueInvalidation(q, newId, Number(batch['seq']), input.batchId)
     return { batchId: newId, seq: Number(batch['seq']), replayed: false }
   })
 }
