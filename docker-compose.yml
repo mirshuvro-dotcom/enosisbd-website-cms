@@ -1,4 +1,7 @@
 # Local development services only (PLT-02). Not a production definition.
+# Host ports default to uncommon values to avoid clashes with a locally installed Postgres (5432) or other tools on 9000.
+# Override any of POSTGRES_PORT, MINIO_PORT, MINIO_CONSOLE_PORT, MAILPIT_SMTP_PORT, MAILPIT_UI_PORT in .env.
+# If you change a port, update DATABASE_URI / S3_ENDPOINT / SMTP_PORT to match.
 name: enosis-dev
 services:
   postgres:
@@ -7,7 +10,7 @@ services:
       POSTGRES_USER: enosis
       POSTGRES_PASSWORD: enosis_dev_password
       POSTGRES_DB: enosis
-    ports: ['5432:5432']
+    ports: ['${POSTGRES_PORT:-5433}:5432']
     volumes: ['pgdata:/var/lib/postgresql/data']
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U enosis -d enosis']
@@ -20,7 +23,7 @@ services:
     environment:
       MINIO_ROOT_USER: enosis_minio
       MINIO_ROOT_PASSWORD: enosis_minio_dev_secret
-    ports: ['9000:9000', '9001:9001']
+    ports: ['${MINIO_PORT:-9100}:9000', '${MINIO_CONSOLE_PORT:-9101}:9001']
     volumes: ['miniodata:/data']
     healthcheck:
       test: ['CMD', 'mc', 'ready', 'local']
@@ -36,7 +39,7 @@ services:
       mc mb --ignore-existing local/enosis-media && mc anonymous set none local/enosis-media"
   mailpit:
     image: axllent/mailpit:latest
-    ports: ['1025:1025', '8025:8025']
+    ports: ['${MAILPIT_SMTP_PORT:-1025}:1025', '${MAILPIT_UI_PORT:-8025}:8025']
 volumes:
   pgdata:
   miniodata:
