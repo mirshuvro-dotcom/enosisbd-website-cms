@@ -1,0 +1,227 @@
+import { validatePublish, type PublishFacts } from '@enosis/content-rules'
+import { presetIssues, type Preset, type SectionRegistry } from '@enosis/sections'
+import {
+  SnapshotError,
+  buildPageSnapshot,
+  type BuildContext,
+  type EntityRef,
+  type PageInput,
+  type StoredSection,
+} from '@enosis/snapshot-builder'
+import type { SqlRunner } from '../routes/registry'
+import { revisionApproval } from '../workflow/revisions'
+import { PublishError, type Loaded, type PublishItem, type PublishSource } from './publish'
+
+/**
+ * The `PublishSource` for page-like documents (PUB-02 wiring): reads the immutable revision (`cms.revision.content` is the
+ * document as Payload stores it, depth 0), the route, shared blocks and the published targets of its links, builds the
+ * snapshot with the PUB-01 builder and assembles the facts VAL-01 judges. Everything is read through the publish
+ * transaction's `q`, so what is validated is what is published.
+ */
+interface PageSourceConfig {
+  registry: SectionRegistry
+  /** Origin for canonical URLs (settings; never hard-coded in content). */
+  siteUrl: string
+  now: () => Date
+  /** Preset for a template key, when one is defined (SCT-03). */
+  presetFor: (templateKey: string) => Preset | undefined
+  /** Template keys that show a table of contents. */
+  tocTemplates?: readonly string[]
+}
+
+type Doc = Record<string, unknown>
+const str = (v: unknown): string => (typeof v === 'string' ? v : '')
+const idOf = (v: unknown): string | null =>
+  typeof v === 'string' || typeof v === 'number'
+    ? String(v)
+    : typeof v === 'object' && v !== null && 'id' in v
+      ? idOf(v.id)
+      : null
+
+/** Section types that are not "primary content" for PUB-BODY-001 (calls to action and related-content lists). */
+const isPrimary = (type: string) => type !== 'cta_block' && !type.startsWith('related_')
+
+function storedSections(doc: Doc): StoredSection[] {
+  const rows = Array.isArray(doc['sections']) ? (doc['sections'] as Doc[]) : []
+  return rows.map((r, position) => {
+    const overrides = r['overrides']
+    return {
+      id: str(r['id']) || `s${String(position)}`,
+      type: str(r['blockType']),
+      schemaVersion: typeof r['schemaVersion'] === 'number' ? r['schemaVersion'] : 1,
+      position,
+      enabled: r['enabled'] !== false,
+      anchor: str(r['anchor']) || null,
+      variant: str(r['variant']) || null,
+      payload: r['payload'],
+      visibleFrom: str(r['visibleFrom']) || null,
+      visibleUntil: str(r['visibleUntil']) || null,
+      sharedBlockId: idOf(r['sharedBlock']),
+      overrides: typeof overrides === 'object' && overrides !== null ? (overrides as Record<string, unknown>) : {},
+    }
+  })
+}
+
+export function pageSource(cfg: PageSourceConfig): PublishSource {
+  async function load(item: PublishItem, q: SqlRunner): Promise<Loaded> {
+    const k = `${item.entityType}/${item.entityId}`
+    const rev = (
+      await q(`select content, created_at from cms.revision where id = $1 and entity_type = $2 and entity_id = $3`, [
+        item.revisionId,
+        item.entityType,
+        item.entityId,
+      ])
+    ).rows[0]
+    if (!rev) throw new PublishError('not_found', `${k}: revision ${item.revisionId} not found.`)
+    const doc = rev['content'] as Doc
+    const route = (
+      await q(
+        `select path from cms.route where entity_type = $1 and entity_id = $2 and state in ('reserved','live','withdrawn')`,
+        [item.entityType, item.entityId],
+      )
+    ).rows[0]
+    const path = route ? String(route['path']) : null
+    const seo = (typeof doc['seo'] === 'object' && doc['seo'] !== null ? doc['seo'] : {}) as Doc
+    const templateKey = str(doc['templateKey'])
+    const sections = storedSections(doc)
+
+    const sharedIds = [...new Set(sections.flatMap((s) => (s.sharedBlockId ? [s.sharedBlockId] : [])))]
+    const sharedBlocks: BuildContext['sharedBlocks'] = new Map(
+      sharedIds.length === 0
+        ? []
+        : (await q(`select id, type, payload from cms.shared_block where id = any($1::uuid[])`, [sharedIds])).rows.map(
+            (r) => [String(r['id']), { type: str(r['type']), payload: r['payload'] }] as const,
+          ),
+    )
+
+    const page: PageInput = {
+      entityType: item.entityType,
+      entityId: item.entityId,
+      path: path ?? '',
+      template: { key: templateKey },
+      h1: str(doc['h1']),
+      ...(str(doc['summary']) ? { summary: str(doc['summary']) } : {}),
+      seo: {
+        title: str(seo['metaTitle']) || str(doc['title']),
+        description: str(seo['metaDescription']),
+        canonical: str(seo['canonicalOverride']) || null,
+        indexPolicy: seo['indexPolicy'] === 'noindex' ? 'noindex' : 'index',
+      },
+      sections,
+    }
+    const base: BuildContext = {
+      registry: cfg.registry,
+      now: cfg.now(),
+      siteUrl: cfg.siteUrl,
+      toc: (cfg.tocTemplates ?? []).includes(templateKey),
+      entities: new Map(),
+      sharedBlocks,
+    }
+
+    // Two passes keep the builder pure: the first finds which entities the sections refer to, then their published routes are read.
+    const sectionFindings = (issues: SnapshotError['issues']): PublishFacts['sectionIssues'] =>
+      issues.map((i) => ({ path: i.sectionId ? `${i.sectionId}.${i.path}` : i.path, message: i.message }))
+    let first
+    try {
+      first = buildPageSnapshot(page, base)
+    } catch (e) {
+      if (!(e instanceof SnapshotError)) throw e
+      const facts = baseFacts(doc, seo, sections, cfg.registry, sectionFindings(e.issues))
+      throw new PublishError('validation_failed', `${k}: ${e.message}`, { [k]: validatePublish(facts) })
+    }
+    const wanted = [...new Set(first.unresolved.map((u) => u.entityId))]
+    const entities = new Map<string, EntityRef>()
+    if (wanted.length > 0)
+      for (const r of (
+        await q(
+          `select entity_id, path, payload->>'h1' as title from pub.snapshot where is_current and path is not null and entity_id = any($1::uuid[])`,
+          [wanted.filter((w) => /^[0-9a-f-]{36}$/i.test(w))],
+        )
+      ).rows)
+        entities.set(String(r['entity_id']), { path: String(r['path']), title: str(r['title']), published: true })
+    const built = buildPageSnapshot(page, { ...base, entities })
+
+    const prior = (
+      await q(
+        `select r.content from pub.snapshot s join cms.revision r on r.id = s.revision_id where s.entity_type=$1 and s.entity_id=$2 and s.is_current`,
+        [item.entityType, item.entityId],
+      )
+    ).rows[0]
+    const before = (prior?.['content'] ?? null) as Doc | null
+    const seoChanged =
+      !before ||
+      JSON.stringify(before['seo'] ?? null) !== JSON.stringify(doc['seo'] ?? null) ||
+      before['slug'] !== doc['slug']
+    const approvals = await revisionApproval(q, item.revisionId, { seoChanged })
+
+    const preset = cfg.presetFor(templateKey)
+    const live = built.snapshot.sections
+    const facts: PublishFacts = {
+      ...baseFacts(doc, seo, sections, cfg.registry, []),
+      sections: live.map((s) => ({ id: s.id, type: s.type, primary: isPrimary(s.type) })),
+      templateIssues: preset
+        ? presetIssues(
+            preset,
+            live.map((s, position) => ({ id: s.id, type: s.type, position, enabled: true })),
+            cfg.registry,
+          )
+        : [],
+      links: built.unresolved.map((u) => ({
+        path: `sections.${u.sectionId}`,
+        kind: 'entity' as const,
+        targetPublished: false,
+        label: u.entityId,
+      })),
+      route: { path },
+      approvals,
+    }
+    return {
+      snapshot: built.snapshot,
+      facts,
+      indexable: page.seo.indexPolicy === 'index',
+      lastmod: new Date(String(rev['created_at'])),
+    }
+  }
+  return { load }
+}
+
+function baseFacts(
+  doc: Doc,
+  seo: Doc,
+  sections: readonly StoredSection[],
+  registry: SectionRegistry,
+  sectionIssues: PublishFacts['sectionIssues'],
+): PublishFacts {
+  const tier = str(doc['tier'])
+  const evidence = str(doc['evidenceState'])
+  return {
+    indexable: seo['indexPolicy'] !== 'noindex',
+    h1: str(doc['h1']),
+    metaTitle: str(seo['metaTitle']),
+    metaDescription: str(seo['metaDescription']),
+    title: str(doc['title']),
+    sections: sections
+      .filter((s) => s.enabled && registry.get(s.type))
+      .map((s) => ({ id: s.id, type: s.type, primary: isPrimary(s.type) })),
+    ...(sectionIssues ? { sectionIssues } : {}),
+    ...(tier === 'core' || tier === 'conditional' || tier === 'validate'
+      ? {
+          industry: {
+            tier,
+            evidenceState: (evidence || 'unverified') as 'unverified' | 'in_validation' | 'approved' | 'rejected',
+          },
+        }
+      : {}),
+    // The approved-proof count needs the proof relations (not wired yet): report 0 rather than assume proof exists (invariant 7); waivable.
+    ...(doc['proofRequired'] === true ? { proofRequired: true, approvedProofCount: 0 } : {}),
+    copy: (
+      [
+        ['h1', str(doc['h1'])],
+        ['title', str(doc['title'])],
+        ['summary', str(doc['summary'])],
+      ] as const
+    )
+      .filter(([, text]) => text !== '')
+      .map(([path, text]) => ({ path, text })),
+  }
+}
