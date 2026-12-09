@@ -26,7 +26,7 @@ describe('TOTP (RFC 6238 / RFC 4226)', () => {
       '399871',
       '520489',
     ]
-    expected.forEach((code, counter) => expect(hotp(RFC_SECRET, counter, 6)).toBe(code))
+    for (const [counter, code] of expected.entries()) expect(hotp(RFC_SECRET, counter, 6)).toBe(code)
   })
 
   it('TOTP matches RFC 6238 SHA-1 vectors (8 digits)', () => {

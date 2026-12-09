@@ -28,11 +28,11 @@ export function base32Encode(buf: Buffer): string {
     value = (value << 8) | byte
     bits += 8
     while (bits >= 5) {
-      out += ALPHABET[(value >>> (bits - 5)) & 31]
+      out += ALPHABET.charAt((value >>> (bits - 5)) & 31)
       bits -= 5
     }
   }
-  if (bits > 0) out += ALPHABET[(value << (5 - bits)) & 31]
+  if (bits > 0) out += ALPHABET.charAt((value << (5 - bits)) & 31)
   return out
 }
 
@@ -71,7 +71,7 @@ export function verifyTotp(secret: Buffer, code: string, nowMs: number, lastCoun
 
 export function otpauthUri(secret: Buffer, account: string, issuer: string): string {
   const i = encodeURIComponent(issuer)
-  return `otpauth://totp/${i}:${encodeURIComponent(account)}?secret=${base32Encode(secret)}&issuer=${i}&algorithm=SHA1&digits=${DIGITS}&period=${STEP_SECONDS}`
+  return `otpauth://totp/${i}:${encodeURIComponent(account)}?secret=${base32Encode(secret)}&issuer=${i}&algorithm=SHA1&digits=${String(DIGITS)}&period=${String(STEP_SECONDS)}`
 }
 
 /** AES-256-GCM at rest; the key is derived (HKDF) from the app secret, so rotating PAYLOAD_SECRET invalidates enrolments (documented). */
