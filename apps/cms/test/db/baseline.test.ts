@@ -6,7 +6,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ROLE_KEYS } from '../../src/collections/Users'
 
 const admin = process.env['TEST_PG_ADMIN_URI']
-if (!admin) throw new Error('TEST_PG_ADMIN_URI is required (a superuser connection URI to the `postgres` database). Example: postgresql://postgres@localhost:5432/postgres')
+if (!admin)
+  throw new Error(
+    'TEST_PG_ADMIN_URI is required (a superuser connection URI to the `postgres` database). Example: postgresql://postgres@localhost:5432/postgres',
+  )
 
 const dbName = `enosis_dbtest_${randomBytes(4).toString('hex')}`
 const withDb = (uri: string, db: string) => {
@@ -40,13 +43,20 @@ const runner = (command: string) =>
 const U1 = '00000000-0000-0000-0000-0000000000a1'
 const E1 = '00000000-0000-0000-0000-0000000000d1'
 let db = new pg.Client({ connectionString: testUri })
-const rowsOf = async <T extends pg.QueryResultRow>(sql: string, params: unknown[] = []) => (await db.query<T>(sql, params)).rows
+const rowsOf = async <T extends pg.QueryResultRow>(sql: string, params: unknown[] = []) =>
+  (await db.query<T>(sql, params)).rows
 
 const rejects = async (sql: string, params: unknown[] = []) => {
   await expect(db.query(sql, params)).rejects.toBeInstanceOf(Error)
 }
 const tableCount = async () =>
-  Number((await rowsOf<{ c: string }>(`select count(*) c from information_schema.tables where table_schema in ('cms','pub','ops')`))[0]?.c)
+  Number(
+    (
+      await rowsOf<{ c: string }>(
+        `select count(*) c from information_schema.tables where table_schema in ('cms','pub','ops')`,
+      )
+    )[0]?.c,
+  )
 
 beforeAll(async () => {
   const a = new pg.Client({ connectionString: admin })
@@ -73,23 +83,48 @@ describe('DB-01 baseline migration', () => {
 
   it('keeps the role vocabulary identical in Payload and in cms.role_key', async () => {
     const own = (await rowsOf<{ v: string }>(`select unnest(enum_range(null::cms.role_key))::text v`)).map((r) => r.v)
-    const payloadEnum = (await rowsOf<{ v: string }>(`select unnest(enum_range(null::cms.enum_users_roles))::text v`)).map((r) => r.v)
+    const payloadEnum = (
+      await rowsOf<{ v: string }>(`select unnest(enum_range(null::cms.enum_users_roles))::text v`)
+    ).map((r) => r.v)
     expect(own).toEqual([...ROLE_KEYS])
     expect(payloadEnum).toEqual([...ROLE_KEYS])
   })
 
   it('enforces route and redirect integrity', async () => {
     await db.query(`insert into cms.users(id,email) values ($1,'pub@example.test')`, [U1])
-    await db.query(`insert into cms.route(path,entity_type,entity_id,state) values ('/services/ai-readiness-assessment','service',$1,'live')`, [E1])
-    await rejects(`insert into cms.route(path,entity_type,entity_id) values ('/services/ai-readiness-assessment','service',gen_random_uuid())`) // collision
-    await rejects(`insert into cms.route(path,entity_type,entity_id) values ('/Services/Upper','service',gen_random_uuid())`)
-    await rejects(`insert into cms.route(path,entity_type,entity_id) values ('/services/trailing/','service',gen_random_uuid())`)
+    await db.query(
+      `insert into cms.route(path,entity_type,entity_id,state) values ('/services/ai-readiness-assessment','service',$1,'live')`,
+      [E1],
+    )
+    await rejects(
+      `insert into cms.route(path,entity_type,entity_id) values ('/services/ai-readiness-assessment','service',gen_random_uuid())`,
+    ) // collision
+    await rejects(
+      `insert into cms.route(path,entity_type,entity_id) values ('/Services/Upper','service',gen_random_uuid())`,
+    )
+    await rejects(
+      `insert into cms.route(path,entity_type,entity_id) values ('/services/trailing/','service',gen_random_uuid())`,
+    )
     await rejects(`insert into cms.route(path,entity_type,entity_id) values ('/services/second','service',$1)`, [E1]) // 2nd active route
-    await db.query(`insert into cms.redirect(from_path,to_path,status_code,reason,approved_by) values ('/old','/services/ai-readiness-assessment',301,'slug change',$1)`, [U1])
-    await db.query(`insert into cms.redirect(from_path,status_code,reason,approved_by) values ('/gone',410,'retired',$1)`, [U1])
-    await rejects(`insert into cms.redirect(from_path,to_path,status_code,reason,approved_by) values ('/self','/self',301,'x',$1)`, [U1])
-    await rejects(`insert into cms.redirect(from_path,to_path,status_code,reason,approved_by) values ('/g2','/x',410,'x',$1)`, [U1])
-    await rejects(`insert into cms.redirect(from_path,to_path,status_code,reason,approved_by) values ('/nouser','/x',301,'x',gen_random_uuid())`) // FK to users
+    await db.query(
+      `insert into cms.redirect(from_path,to_path,status_code,reason,approved_by) values ('/old','/services/ai-readiness-assessment',301,'slug change',$1)`,
+      [U1],
+    )
+    await db.query(
+      `insert into cms.redirect(from_path,status_code,reason,approved_by) values ('/gone',410,'retired',$1)`,
+      [U1],
+    )
+    await rejects(
+      `insert into cms.redirect(from_path,to_path,status_code,reason,approved_by) values ('/self','/self',301,'x',$1)`,
+      [U1],
+    )
+    await rejects(
+      `insert into cms.redirect(from_path,to_path,status_code,reason,approved_by) values ('/g2','/x',410,'x',$1)`,
+      [U1],
+    )
+    await rejects(
+      `insert into cms.redirect(from_path,to_path,status_code,reason,approved_by) values ('/nouser','/x',301,'x',gen_random_uuid())`,
+    ) // FK to users
   })
 
   it('binds approvals to a revision and keeps one decision per reviewer and kind', async () => {
@@ -100,9 +135,18 @@ describe('DB-01 baseline migration', () => {
     )
     const id = rev.rows[0]?.id
     expect(id).toBeTruthy()
-    await db.query(`insert into cms.approval(revision_id,kind,decision,reviewer_id,content_hash) values ($1,'content','approved',$2,repeat('a',64))`, [id, U1])
-    await rejects(`insert into cms.approval(revision_id,kind,decision,reviewer_id,content_hash) values ($1,'content','rejected',$2,repeat('a',64))`, [id, U1])
-    await rejects(`insert into cms.revision(entity_type,entity_id,revision_no,content,content_hash,reviewed_fields_hash) values ('service',$1,1,'{}',repeat('a',64),repeat('b',64))`, [E1])
+    await db.query(
+      `insert into cms.approval(revision_id,kind,decision,reviewer_id,content_hash) values ($1,'content','approved',$2,repeat('a',64))`,
+      [id, U1],
+    )
+    await rejects(
+      `insert into cms.approval(revision_id,kind,decision,reviewer_id,content_hash) values ($1,'content','rejected',$2,repeat('a',64))`,
+      [id, U1],
+    )
+    await rejects(
+      `insert into cms.revision(entity_type,entity_id,revision_no,content,content_hash,reviewed_fields_hash) values ('service',$1,1,'{}',repeat('a',64),repeat('b',64))`,
+      [E1],
+    )
   })
 
   it('makes the audit log append-only and the outbox idempotent', async () => {
@@ -130,7 +174,9 @@ describe('DB-01 baseline migration', () => {
     await rejects(`select * from cms.revision`)
     await rejects(`select * from cms.users`)
     await rejects(`select * from ops.form_submission`)
-    await rejects(`insert into pub.snapshot(batch_id,entity_type,entity_id,revision_id,payload,content_hash) values (gen_random_uuid(),'page',gen_random_uuid(),gen_random_uuid(),'{}',repeat('a',64))`)
+    await rejects(
+      `insert into pub.snapshot(batch_id,entity_type,entity_id,revision_id,payload,content_hash) values (gen_random_uuid(),'page',gen_random_uuid(),gen_random_uuid(),'{}',repeat('a',64))`,
+    )
     await db.query('reset role')
     await db.query('set role enosis_intake')
     await db.query(`insert into ops.outbox_event(topic,idempotency_key,payload) values ('notify','intake-1','{}')`)

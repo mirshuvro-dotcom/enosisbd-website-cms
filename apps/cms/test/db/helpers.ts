@@ -17,7 +17,7 @@ type AuthUser = NonNullable<Parameters<Payload['create']>[0]['user']>
  * Throwaway database for collection tests: Payload `push` creates the collection tables, then the REAL baseline + audit SQL
  * adds ops.audit_log (every collection audits). One user per role, all MFA-enrolled so the RBAC matrix is what is under test.
  */
-export async function startTestDb(prefix: string, extra: CollectionConfig[]) {
+export async function startTestDb(prefix: string, extra: CollectionConfig[], constraintFiles: string[] = []) {
   const dbName = `${prefix}_${randomBytes(4).toString('hex')}`
   const withDb = (db: string) => {
     const u = new URL(admin ?? '')
@@ -45,16 +45,22 @@ export async function startTestDb(prefix: string, extra: CollectionConfig[]) {
   await c.query('create schema if not exists pub; create schema if not exists ops;')
   await c.query(readFileSync(resolve(sqlDir, 'baseline.up.sql'), 'utf8'))
   await c.query(readFileSync(resolve(sqlDir, 'audit_hardening.up.sql'), 'utf8'))
+  // Collection constraint migrations (ADR-008 §3) are the real SQL files, so tests prove what production runs.
+  for (const f of constraintFiles) await c.query(readFileSync(resolve(sqlDir, f), 'utf8'))
 
   const ids = {} as Record<Role, string>
   for (const role of ROLE_KEYS) {
-    const u = await payload.create({ collection: 'users', data: { email: `${role}@example.test`, password: 'Passw0rd!-test', roles: [role] } })
+    const u = await payload.create({
+      collection: 'users',
+      data: { email: `${role}@example.test`, password: 'Passw0rd!-test', roles: [role] },
+    })
     ids[role] = String(u.id)
     if (role !== 'analyst') await payload.update({ collection: 'users', id: u.id, data: { mfaEnrolled: true } })
   }
 
   // Payload's untyped user contains `any`; confined to this test helper.
-  const userById = async (id: string): Promise<AuthUser> => ({ ...(await payload.findByID({ collection: 'users', id, depth: 0 })), collection: 'users' }) as AuthUser
+  const userById = async (id: string): Promise<AuthUser> =>
+    ({ ...(await payload.findByID({ collection: 'users', id, depth: 0 })), collection: 'users' }) as AuthUser
   /** Local API options that act as `role` with access control ON. */
   // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
   const as = async (role: Role) => ({ user: await userById(ids[role]), overrideAccess: false as const })

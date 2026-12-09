@@ -18,8 +18,14 @@ const base = { internalName: 'Internal', title: 'A title', templateKey: 'standar
 let n = 0
 const slug = () => `page-${String(++n)}`
 const create = async (role: Parameters<typeof t.as>[0], data: Record<string, unknown> = {}) =>
-  t.payload.create({ collection: 'article', ...(await t.as(role)), draft: true, data: { ...base, slug: slug(), ...data } })
-const stored = async (id: string | number) => (await t.payload.findByID({ collection: 'article', id, draft: true, depth: 0 })) as unknown as Record<string, unknown>
+  t.payload.create({
+    collection: 'article',
+    ...(await t.as(role)),
+    draft: true,
+    data: { ...base, slug: slug(), ...data },
+  })
+const stored = async (id: string | number) =>
+  (await t.payload.findByID({ collection: 'article', id, draft: true, depth: 0 })) as unknown as Record<string, unknown>
 const seo = (d: Record<string, unknown>) => (d['seo'] ?? {}) as Record<string, unknown>
 
 describe('MOD-01 page base: who may write what (Local API, access control on)', () => {
@@ -33,7 +39,10 @@ describe('MOD-01 page base: who may write what (Local API, access control on)', 
 
   it('server-only fields cannot be set by any API caller (status, import key)', async () => {
     for (const role of ['editor', 'administrator', 'publisher'] as const) {
-      const doc = await create(role === 'editor' ? 'editor' : 'editor', { workflowStatus: 'published', sourceId: 'SVC-99' })
+      const doc = await create(role === 'editor' ? 'editor' : 'editor', {
+        workflowStatus: 'published',
+        sourceId: 'SVC-99',
+      })
       const row = await stored(doc.id)
       expect([row['workflowStatus'], row['sourceId'] ?? null], role).toEqual(['draft', null])
     }
@@ -41,7 +50,12 @@ describe('MOD-01 page base: who may write what (Local API, access control on)', 
 
   it('editors write metadata but canonical, robots and index policy are silently dropped', async () => {
     const doc = await create('editor', {
-      seo: { metaTitle: 'Meta', canonicalOverride: 'https://evil.example/', robotsDirectives: ['nofollow'], indexPolicy: 'noindex' },
+      seo: {
+        metaTitle: 'Meta',
+        canonicalOverride: 'https://evil.example/',
+        robotsDirectives: ['nofollow'],
+        indexPolicy: 'noindex',
+      },
     })
     const s = seo(await stored(doc.id))
     expect(s['metaTitle']).toBe('Meta')
@@ -57,11 +71,22 @@ describe('MOD-01 page base: who may write what (Local API, access control on)', 
       id: doc.id,
       ...(await t.as('seo_reviewer')),
       draft: true,
-      data: { title: 'Hijacked', seo: { canonicalOverride: 'https://enosisbd.com/services/x', robotsDirectives: ['noarchive'], indexPolicy: 'noindex' } },
+      data: {
+        title: 'Hijacked',
+        seo: {
+          canonicalOverride: 'https://enosisbd.com/services/x',
+          robotsDirectives: ['noarchive'],
+          indexPolicy: 'noindex',
+        },
+      },
     })
     const row = await stored(doc.id)
     expect(row['title']).toBe('A title') // content stays editor-only
-    expect(seo(row)).toMatchObject({ canonicalOverride: 'https://enosisbd.com/services/x', robotsDirectives: ['noarchive'], indexPolicy: 'noindex' })
+    expect(seo(row)).toMatchObject({
+      canonicalOverride: 'https://enosisbd.com/services/x',
+      robotsDirectives: ['noarchive'],
+      indexPolicy: 'noindex',
+    })
     await expect(create('seo_reviewer')).rejects.toMatchObject({ status: 403 })
   })
 
@@ -72,11 +97,16 @@ describe('MOD-01 page base: who may write what (Local API, access control on)', 
       await t.payload.find({ collection: 'article', ...(await t.as(role)) }) // read allowed for all six
     }
     for (const role of ['analyst', 'subject_reviewer', 'publisher'] as const) {
-      const r = await t.payload.update({ collection: 'article', id: doc.id, ...(await t.as(role)), draft: true, data: { title: 'x' } }).catch((e: unknown) => e)
+      const r = await t.payload
+        .update({ collection: 'article', id: doc.id, ...(await t.as(role)), draft: true, data: { title: 'x' } })
+        .catch((e: unknown) => e)
       expect(r, `update ${role}`).toBeInstanceOf(Error)
     }
     for (const role of ROLE_KEYS) {
-      await expect(t.payload.delete({ collection: 'article', id: doc.id, ...(await t.as(role)) }), `delete ${role}`).rejects.toMatchObject({ status: 403 })
+      await expect(
+        t.payload.delete({ collection: 'article', id: doc.id, ...(await t.as(role)) }),
+        `delete ${role}`,
+      ).rejects.toMatchObject({ status: 403 })
     }
   })
 
@@ -86,10 +116,18 @@ describe('MOD-01 page base: who may write what (Local API, access control on)', 
     expect((await stored(asDraft.id))['_status']).toBe('draft')
     // The real attempt: a non-draft write asking for published.
     await expect(
-      t.payload.create({ collection: 'article', ...(await t.as('editor')), data: { ...base, slug: slug(), _status: 'published' } }),
+      t.payload.create({
+        collection: 'article',
+        ...(await t.as('editor')),
+        data: { ...base, slug: slug(), _status: 'published' },
+      }),
     ).rejects.toMatchObject({ status: 403 })
     await expect(
-      t.payload.create({ collection: 'article', ...(await t.as('publisher')), data: { ...base, slug: slug(), _status: 'published' } }),
+      t.payload.create({
+        collection: 'article',
+        ...(await t.as('publisher')),
+        data: { ...base, slug: slug(), _status: 'published' },
+      }),
     ).rejects.toBeInstanceOf(Error)
   })
 })
@@ -105,7 +143,13 @@ describe('MOD-01 page base: validation and the live-slug rule', () => {
     const doc = await create('editor')
     for (const bad of ['http://enosisbd.com/x', '/relative', 'https://u:p@enosisbd.com/']) {
       await expect(
-        t.payload.update({ collection: 'article', id: doc.id, ...(await t.as('seo_reviewer')), draft: true, data: { seo: { canonicalOverride: bad } } }),
+        t.payload.update({
+          collection: 'article',
+          id: doc.id,
+          ...(await t.as('seo_reviewer')),
+          draft: true,
+          data: { seo: { canonicalOverride: bad } },
+        }),
         bad,
       ).rejects.toMatchObject({ status: 400 })
     }
@@ -120,15 +164,33 @@ describe('MOD-01 page base: validation and the live-slug rule', () => {
   it('slug: editors may change it while the page has never been live; once live only the SEO reviewer may', async () => {
     const doc = await create('editor')
     const first = slug()
-    await t.payload.update({ collection: 'article', id: doc.id, ...(await t.as('editor')), draft: true, data: { slug: first } })
+    await t.payload.update({
+      collection: 'article',
+      id: doc.id,
+      ...(await t.as('editor')),
+      draft: true,
+      data: { slug: first },
+    })
     expect((await stored(doc.id))['slug']).toBe(first)
 
     await t.payload.update({ collection: 'article', id: doc.id, draft: true, data: { workflowStatus: 'published' } }) // server-side (workflow) write
-    await t.payload.update({ collection: 'article', id: doc.id, ...(await t.as('editor')), draft: true, data: { slug: slug() } })
+    await t.payload.update({
+      collection: 'article',
+      id: doc.id,
+      ...(await t.as('editor')),
+      draft: true,
+      data: { slug: slug() },
+    })
     expect((await stored(doc.id))['slug']).toBe(first) // dropped
 
     const reviewed = slug()
-    await t.payload.update({ collection: 'article', id: doc.id, ...(await t.as('seo_reviewer')), draft: true, data: { slug: reviewed } })
+    await t.payload.update({
+      collection: 'article',
+      id: doc.id,
+      ...(await t.as('seo_reviewer')),
+      draft: true,
+      data: { slug: reviewed },
+    })
     expect((await stored(doc.id))['slug']).toBe(reviewed)
   })
 })
@@ -136,9 +198,15 @@ describe('MOD-01 page base: validation and the live-slug rule', () => {
 describe('MOD-01 page base: audit', () => {
   it('page mutations and field denials are audited with the real entity type and actor', async () => {
     const doc = await create('editor')
-    const created = await t.sql.query(`select actor_id, entity_type::text, action from ops.audit_log where action = 'article.create' and entity_id = $1`, [doc.id])
+    const created = await t.sql.query(
+      `select actor_id, entity_type::text, action from ops.audit_log where action = 'article.create' and entity_id = $1`,
+      [doc.id],
+    )
     expect(created.rows[0]).toMatchObject({ actor_id: t.ids.editor, entity_type: 'article' })
-    const denied = await t.sql.query(`select after from ops.audit_log where action = 'access.denied' and actor_id = $1 and after->>'capability' = 'seo.canonical.edit'`, [t.ids.editor])
+    const denied = await t.sql.query(
+      `select after from ops.audit_log where action = 'access.denied' and actor_id = $1 and after->>'capability' = 'seo.canonical.edit'`,
+      [t.ids.editor],
+    )
     expect(denied.rows.length).toBeGreaterThan(0)
   })
 })

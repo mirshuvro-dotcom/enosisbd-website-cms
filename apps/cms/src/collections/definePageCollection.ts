@@ -1,4 +1,4 @@
-import type { CollectionBeforeChangeHook, CollectionConfig, Field } from 'payload'
+import type { CollectionBeforeChangeHook, CollectionBeforeValidateHook, CollectionConfig, Field } from 'payload'
 import { allow, allowAny, forbidDirectPublish } from '../access/payload'
 import { auditHooks } from '../audit/hooks'
 import { pageBase } from '../fields/pageBase'
@@ -19,6 +19,8 @@ interface PageCollectionOptions {
   /** Collection-specific identity fields only (e.g. a service's category and variant). Narrative content belongs in sections (invariant 4). */
   fields?: Field[]
   labels?: CollectionConfig['labels']
+  /** Server-side derivations that must run before validation (e.g. a service's templateKey from its variant). */
+  beforeValidate?: CollectionBeforeValidateHook[]
 }
 
 /**
@@ -41,6 +43,7 @@ export function definePageCollection(opts: PageCollectionOptions): CollectionCon
       delete: allow('delete.referenced'), // nobody: archive instead (ADM-04)
     },
     hooks: {
+      ...(opts.beforeValidate ? { beforeValidate: opts.beforeValidate } : {}),
       beforeChange: [forbidDirectPublish, stampActors],
       afterChange: auditHooks.afterChange,
       afterDelete: auditHooks.afterDelete,

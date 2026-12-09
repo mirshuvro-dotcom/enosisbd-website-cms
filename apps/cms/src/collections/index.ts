@@ -1,4 +1,7 @@
+import { Service } from './Service'
+import { ServiceCategory } from './ServiceCategory'
+import { ServiceOffer } from './ServiceOffer'
 import { Users } from './Users'
 
 /** Every collection registered with Payload. The audit-coverage test iterates this list: a collection without audit hooks fails CI. */
-export const collections = [Users]
+export const collections = [Users, ServiceCategory, Service, ServiceOffer]

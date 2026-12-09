@@ -22,7 +22,12 @@ try {
     case 'reset': {
       // NOT payload.db.migrateReset(): in 3.95.0 it reverses an already newest-first list and rolls back OLDEST first,
       // which breaks any `down` that depends on an earlier table. migrateDown() orders correctly (newest first).
-      const latest = await payload.find({ collection: 'payload-migrations', limit: 1, sort: '-batch', where: { batch: { not_equals: -1 } } })
+      const latest = await payload.find({
+        collection: 'payload-migrations',
+        limit: 1,
+        sort: '-batch',
+        where: { batch: { not_equals: -1 } },
+      })
       const batches = Number(latest.docs[0]?.batch ?? 0)
       for (let i = 0; i < batches; i++) await payload.db.migrateDown()
       break
@@ -42,17 +47,30 @@ try {
           .at(-1)
         if (newest) {
           const file = dir + newest
-          writeFileSync(file, readFileSync(file, 'utf8').replace(/import \{ MigrateUpArgs, MigrateDownArgs, sql \}/, 'import { type MigrateUpArgs, type MigrateDownArgs, sql }'))
+          writeFileSync(
+            file,
+            readFileSync(file, 'utf8').replace(
+              /import \{ MigrateUpArgs, MigrateDownArgs, sql \}/,
+              'import { type MigrateUpArgs, type MigrateDownArgs, sql }',
+            ),
+          )
         }
       }
       break
     case 'create-admin': {
       const env = loadEnv(process.env)
       if (!env.ADMIN_BOOTSTRAP_EMAIL || !env.ADMIN_BOOTSTRAP_PASSWORD) {
-        throw new Error('Set ADMIN_BOOTSTRAP_EMAIL and ADMIN_BOOTSTRAP_PASSWORD (12+ chars) for this one command, then remove them.')
+        throw new Error(
+          'Set ADMIN_BOOTSTRAP_EMAIL and ADMIN_BOOTSTRAP_PASSWORD (12+ chars) for this one command, then remove them.',
+        )
       }
-      const { id } = await bootstrapAdmin(payload, { email: env.ADMIN_BOOTSTRAP_EMAIL, password: env.ADMIN_BOOTSTRAP_PASSWORD })
-      console.log(`Created administrator ${id}. Sign in and enrol MFA (mandatory); then remove the ADMIN_BOOTSTRAP_* variables.`)
+      const { id } = await bootstrapAdmin(payload, {
+        email: env.ADMIN_BOOTSTRAP_EMAIL,
+        password: env.ADMIN_BOOTSTRAP_PASSWORD,
+      })
+      console.log(
+        `Created administrator ${id}. Sign in and enrol MFA (mandatory); then remove the ADMIN_BOOTSTRAP_* variables.`,
+      )
       break
     }
     default:

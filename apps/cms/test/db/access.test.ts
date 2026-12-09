@@ -28,11 +28,20 @@ const uri = (() => {
 const Probe: CollectionConfig = {
   slug: 'probes',
   versions: { drafts: true },
-  access: { read: allow('read.content'), create: allow('content.edit'), update: allow('content.edit'), delete: allow('delete.referenced') },
+  access: {
+    read: allow('read.content'),
+    create: allow('content.edit'),
+    update: allow('content.edit'),
+    delete: allow('delete.referenced'),
+  },
   hooks: { beforeChange: [forbidDirectPublish], ...auditHooks },
   fields: [
     { name: 'title', type: 'text' },
-    { name: 'canonical', type: 'text', access: { create: allowField('seo.canonical.edit'), update: allowField('seo.canonical.edit') } },
+    {
+      name: 'canonical',
+      type: 'text',
+      access: { create: allowField('seo.canonical.edit'), update: allowField('seo.canonical.edit') },
+    },
   ],
 }
 
@@ -73,7 +82,10 @@ beforeAll(async () => {
   await c2.query(readFileSync(resolve(sqlDir, 'audit_hardening.up.sql'), 'utf8'))
   await c2.end()
   for (const role of ROLE_KEYS) {
-    const u = await payload.create({ collection: 'users', data: { email: `${role}@example.test`, password: 'Passw0rd!-test', roles: [role] } })
+    const u = await payload.create({
+      collection: 'users',
+      data: { email: `${role}@example.test`, password: 'Passw0rd!-test', roles: [role] },
+    })
     ids[role] = String(u.id)
     if (role !== 'analyst') await payload.update({ collection: 'users', id: u.id, data: { mfaEnrolled: true } })
   }
@@ -92,17 +104,35 @@ describe('AUTH-02 lockout and session policy', () => {
     expect([SESSION_IDLE_SECONDS, MAX_LOGIN_ATTEMPTS, LOCK_MILLISECONDS]).toEqual([1800, 5, 900_000])
     const email = 'analyst@example.test'
     for (let i = 0; i < MAX_LOGIN_ATTEMPTS; i++) {
-      await expect(payload.login({ collection: 'users', data: { email, password: 'wrong' } })).rejects.toBeInstanceOf(Error)
+      await expect(payload.login({ collection: 'users', data: { email, password: 'wrong' } })).rejects.toBeInstanceOf(
+        Error,
+      )
     }
-    await expect(payload.login({ collection: 'users', data: { email, password: 'Passw0rd!-test' } })).rejects.toMatchObject({ status: 401 })
-    const row = await payload.find({ collection: 'users', where: { email: { equals: email } }, showHiddenFields: true, limit: 1 })
+    await expect(
+      payload.login({ collection: 'users', data: { email, password: 'Passw0rd!-test' } }),
+    ).rejects.toMatchObject({ status: 401 })
+    const row = await payload.find({
+      collection: 'users',
+      where: { email: { equals: email } },
+      showHiddenFields: true,
+      limit: 1,
+    })
     expect(new Date((row.docs[0] as unknown as { lockUntil: string }).lockUntil).getTime()).toBeGreaterThan(Date.now())
   })
 
   it('a successful login issues a token that expires in 30 minutes', async () => {
-    await payload.create({ collection: 'users', data: { email: 'token@example.test', password: 'Passw0rd!-test', roles: ['analyst'] } })
-    const r = await payload.login({ collection: 'users', data: { email: 'token@example.test', password: 'Passw0rd!-test' } })
-    const exp = (JSON.parse(Buffer.from((r.token ?? '').split('.')[1] ?? '', 'base64url').toString()) as { exp: number; iat: number })
+    await payload.create({
+      collection: 'users',
+      data: { email: 'token@example.test', password: 'Passw0rd!-test', roles: ['analyst'] },
+    })
+    const r = await payload.login({
+      collection: 'users',
+      data: { email: 'token@example.test', password: 'Passw0rd!-test' },
+    })
+    const exp = JSON.parse(Buffer.from((r.token ?? '').split('.')[1] ?? '', 'base64url').toString()) as {
+      exp: number
+      iat: number
+    }
     expect(exp.exp - exp.iat).toBe(SESSION_IDLE_SECONDS)
   })
 })
@@ -112,7 +142,11 @@ const denied = (p: Promise<unknown>) => expect(p).rejects.toMatchObject({ status
 describe('AUTH-01 server-side RBAC (Local API, overrideAccess:false)', () => {
   it('only administrators create/delete users', async () => {
     for (const role of ROLE_KEYS) {
-      const attempt = payload.create({ collection: 'users', ...(await as(role)), data: { email: `n-${role}@example.test`, password: 'Passw0rd!-test', roles: ['analyst'] } })
+      const attempt = payload.create({
+        collection: 'users',
+        ...(await as(role)),
+        data: { email: `n-${role}@example.test`, password: 'Passw0rd!-test', roles: ['analyst'] },
+      })
       if (CAPABILITIES['users.manage'].includes(role as never)) await expect(attempt).resolves.toBeTruthy()
       else await denied(attempt)
     }
@@ -126,45 +160,82 @@ describe('AUTH-01 server-side RBAC (Local API, overrideAccess:false)', () => {
   it('non-admins see only themselves; admin sees all', async () => {
     const own = await payload.find({ collection: 'users', ...(await as('editor')), depth: 0 })
     expect(own.docs.map((d) => String(d.id))).toEqual([ids.editor])
-    expect((await payload.find({ collection: 'users', ...(await as('administrator')), depth: 0 })).totalDocs).toBeGreaterThanOrEqual(ROLE_KEYS.length)
+    expect(
+      (await payload.find({ collection: 'users', ...(await as('administrator')), depth: 0 })).totalDocs,
+    ).toBeGreaterThanOrEqual(ROLE_KEYS.length)
   })
 
   it('no self-escalation: an editor cannot grant themselves roles (value silently dropped)', async () => {
-    await payload.update({ collection: 'users', id: ids.editor, ...(await as('editor')), data: { roles: ['administrator', 'publisher'] } })
-    const after = (await payload.findByID({ collection: 'users', id: ids.editor, depth: 0 })) as unknown as { roles: string[] }
+    await payload.update({
+      collection: 'users',
+      id: ids.editor,
+      ...(await as('editor')),
+      data: { roles: ['administrator', 'publisher'] },
+    })
+    const after = (await payload.findByID({ collection: 'users', id: ids.editor, depth: 0 })) as unknown as {
+      roles: string[]
+    }
     expect(after.roles).toEqual(['editor'])
   })
 
   it('cannot update another user', async () => {
-    const r = await payload.update({ collection: 'users', id: ids.analyst, ...(await as('editor')), data: { email: 'hijack@example.test' } }).catch((e: unknown) => e)
+    const r = await payload
+      .update({ collection: 'users', id: ids.analyst, ...(await as('editor')), data: { email: 'hijack@example.test' } })
+      .catch((e: unknown) => e)
     expect(r).toBeInstanceOf(Error)
-    expect(((await payload.findByID({ collection: 'users', id: ids.analyst, depth: 0 })) as unknown as { email: string }).email).toBe('analyst@example.test')
+    expect(
+      ((await payload.findByID({ collection: 'users', id: ids.analyst, depth: 0 })) as unknown as { email: string })
+        .email,
+    ).toBe('analyst@example.test')
   })
 
   it('content: editor creates drafts; analyst/reviewers/publisher cannot (doc 06 matrix)', async () => {
-    await expect(payload.create({ collection: 'probes', ...(await as('editor')), data: { title: 'ok' }, draft: true })).resolves.toBeTruthy()
+    await expect(
+      payload.create({ collection: 'probes', ...(await as('editor')), data: { title: 'ok' }, draft: true }),
+    ).resolves.toBeTruthy()
     for (const role of ROLE_KEYS.filter((r) => r !== 'editor')) {
       await denied(payload.create({ collection: 'probes', ...(await as(role)), data: { title: 'no' }, draft: true }))
     }
   })
 
   it('field-level: only SEO reviewer may set canonical; others are silently dropped, not persisted', async () => {
-    const editorDoc = await payload.create({ collection: 'probes', ...(await as('editor')), data: { title: 't', canonical: 'https://x.test/evil' }, draft: true })
-    const stored = (await payload.findByID({ collection: 'probes', id: editorDoc.id, draft: true })) as unknown as { canonical?: string | null }
+    const editorDoc = await payload.create({
+      collection: 'probes',
+      ...(await as('editor')),
+      data: { title: 't', canonical: 'https://x.test/evil' },
+      draft: true,
+    })
+    const stored = (await payload.findByID({ collection: 'probes', id: editorDoc.id, draft: true })) as unknown as {
+      canonical?: string | null
+    }
     expect(stored.canonical ?? null).toBeNull()
   })
 
   it('delete of referenced entity is denied for every role', async () => {
-    const doc = await payload.create({ collection: 'probes', ...(await as('editor')), data: { title: 'd' }, draft: true })
-    for (const role of ROLE_KEYS) await denied(payload.delete({ collection: 'probes', id: doc.id, ...(await as(role)) }))
+    const doc = await payload.create({
+      collection: 'probes',
+      ...(await as('editor')),
+      data: { title: 'd' },
+      draft: true,
+    })
+    for (const role of ROLE_KEYS)
+      await denied(payload.delete({ collection: 'probes', id: doc.id, ...(await as(role)) }))
   })
 
   it('native publish is blocked for every role, even Publisher; the workflow flag allows it', async () => {
     for (const role of ROLE_KEYS) {
-      const attempt = payload.create({ collection: 'probes', ...(await as(role)), data: { title: 'p', _status: 'published' } })
+      const attempt = payload.create({
+        collection: 'probes',
+        ...(await as(role)),
+        data: { title: 'p', _status: 'published' },
+      })
       await expect(attempt).rejects.toBeInstanceOf(Error)
     }
-    const ok = await payload.create({ collection: 'probes', data: { title: 'wf', _status: 'published' }, context: { [PUBLISH_CONTEXT_KEY]: true } })
+    const ok = await payload.create({
+      collection: 'probes',
+      data: { title: 'wf', _status: 'published' },
+      context: { [PUBLISH_CONTEXT_KEY]: true },
+    })
     expect((ok as unknown as { _status: string })._status).toBe('published')
   })
 })
@@ -188,7 +259,10 @@ describe('AUTH-02 MFA enrolment and login enforcement', () => {
   const login = (email: string, totp?: string) =>
     payload.login({ collection: 'users', data: { email, password: pw, ...(totp ? { totp } : {}) } })
   const stored = async (id: string) =>
-    (await payload.findByID({ collection: 'users', id, depth: 0, showHiddenFields: true })) as unknown as Record<string, unknown>
+    (await payload.findByID({ collection: 'users', id, depth: 0, showHiddenFields: true })) as unknown as Record<
+      string,
+      unknown
+    >
 
   let secret: Buffer = Buffer.alloc(0)
   let editorId = ''
@@ -201,7 +275,9 @@ describe('AUTH-02 MFA enrolment and login enforcement', () => {
     expect(session.token).toBeTruthy()
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Payload's untyped user contains `any`; test-only
     const user = await userById(editorId)
-    await denied(payload.create({ collection: 'probes', user, overrideAccess: false, data: { title: 'x' }, draft: true }))
+    await denied(
+      payload.create({ collection: 'probes', user, overrideAccess: false, data: { title: 'x' }, draft: true }),
+    )
   })
 
   it('enrol returns a secret; a wrong confirmation code is refused and changes nothing', async () => {
@@ -220,8 +296,15 @@ describe('AUTH-02 MFA enrolment and login enforcement', () => {
   it('the sealed secret is never stored in clear and is never readable through the API', async () => {
     const row = await stored(editorId)
     expect(String(row['mfaPendingSecret'])).not.toContain(body32())
-    const api = (await payload.findByID({ collection: 'users', id: editorId, depth: 0, overrideAccess: false, user: await userOf('administrator') })) as unknown as Record<string, unknown>
-    for (const k of ['mfaSecret', 'mfaPendingSecret', 'mfaLastCounter', 'mfaFailedAttempts', 'mfaLockUntil']) expect(api[k], k).toBeUndefined()
+    const api = (await payload.findByID({
+      collection: 'users',
+      id: editorId,
+      depth: 0,
+      overrideAccess: false,
+      user: await userOf('administrator'),
+    })) as unknown as Record<string, unknown>
+    for (const k of ['mfaSecret', 'mfaPendingSecret', 'mfaLastCounter', 'mfaFailedAttempts', 'mfaLockUntil'])
+      expect(api[k], k).toBeUndefined()
   })
   const body32 = () => Buffer.from(secret).toString('base64url')
 
@@ -231,11 +314,16 @@ describe('AUTH-02 MFA enrolment and login enforcement', () => {
     expect(ok.status).toBe(200)
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Payload's untyped user contains `any`; test-only
     const fresh = await userById(editorId)
-    await expect(payload.create({ collection: 'probes', user: fresh, overrideAccess: false, data: { title: 'x' }, draft: true })).resolves.toBeTruthy()
+    await expect(
+      payload.create({ collection: 'probes', user: fresh, overrideAccess: false, data: { title: 'x' }, draft: true }),
+    ).resolves.toBeTruthy()
   })
 
   it('login now requires the code: none, wrong, and the already-used code are all refused with the generic error', async () => {
-    await expect(login(E)).rejects.toMatchObject({ status: 401, message: 'The email or password provided is incorrect.' })
+    await expect(login(E)).rejects.toMatchObject({
+      status: 401,
+      message: 'The email or password provided is incorrect.',
+    })
     await expect(login(E, '123456')).rejects.toMatchObject({ status: 401 })
     await expect(login(E, hotp(secret, step()))).rejects.toMatchObject({ status: 401 }) // replay of the enrolment code
   })
@@ -254,8 +342,16 @@ describe('AUTH-02 MFA enrolment and login enforcement', () => {
   })
 
   it('password reset by email is disabled (it would mint a session around the gate)', async () => {
-    await expect(payload.forgotPassword({ collection: 'users', data: { email: E }, disableEmail: true })).rejects.toMatchObject({ status: 403 })
-    await expect(payload.resetPassword({ collection: 'users', data: { token: 'x', password: 'N3w-Passw0rd!' }, overrideAccess: true })).rejects.toMatchObject({ status: 403 })
+    await expect(
+      payload.forgotPassword({ collection: 'users', data: { email: E }, disableEmail: true }),
+    ).rejects.toMatchObject({ status: 403 })
+    await expect(
+      payload.resetPassword({
+        collection: 'users',
+        data: { token: 'x', password: 'N3w-Passw0rd!' },
+        overrideAccess: true,
+      }),
+    ).rejects.toMatchObject({ status: 403 })
   })
 
   it('MFA state cannot be set through the API, not even by an administrator', async () => {
@@ -264,7 +360,7 @@ describe('AUTH-02 MFA enrolment and login enforcement', () => {
     expect((await stored(String(t.id)))['mfaEnrolled']).toBe(false)
   })
 
-  it('only an enrolled administrator can reset another user\'s MFA; the target must then re-enrol', async () => {
+  it("only an enrolled administrator can reset another user's MFA; the target must then re-enrol", async () => {
     const target = await payload.findByID({ collection: 'users', id: editorId, depth: 0 })
     const editorUser = await payload.findByID({ collection: 'users', id: ids.editor, depth: 0 })
     expect((await call(reset, editorUser, {}, { id: editorId })).status).toBe(403)
@@ -277,18 +373,28 @@ describe('AUTH-02 MFA enrolment and login enforcement', () => {
 })
 
 describe('AUTH-02 session invalidation on MFA reset', () => {
-  it('an MFA reset ends the target user\'s existing sessions immediately', async () => {
+  it("an MFA reset ends the target user's existing sessions immediately", async () => {
     const email = 'sess-target@example.test'
-    const t = await payload.create({ collection: 'users', data: { email, password: 'Passw0rd!-test', roles: ['analyst'] } })
+    const t = await payload.create({
+      collection: 'users',
+      data: { email, password: 'Passw0rd!-test', roles: ['analyst'] },
+    })
     const { token } = await payload.login({ collection: 'users', data: { email, password: 'Passw0rd!-test' } })
     const headers = new Headers({ authorization: `JWT ${token ?? ''}` })
     expect((await payload.auth({ headers })).user?.email).toBe(email)
-    const req = Object.assign(new Request('http://localhost/x', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } }), {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Payload's untyped user contains `any`; test-only
-      user: await userOf('administrator'),
-      payload,
-      routeParams: { id: String(t.id) },
-    })
+    const req = Object.assign(
+      new Request('http://localhost/x', {
+        method: 'POST',
+        body: '{}',
+        headers: { 'content-type': 'application/json' },
+      }),
+      {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Payload's untyped user contains `any`; test-only
+        user: await userOf('administrator'),
+        payload,
+        routeParams: { id: String(t.id) },
+      },
+    )
     expect((await (reset.handler(req as never) as Promise<Response>)).status).toBe(200)
     expect((await payload.auth({ headers })).user).toBeNull()
   })
@@ -296,16 +402,25 @@ describe('AUTH-02 session invalidation on MFA reset', () => {
 
 describe('AUTH-02 first-administrator bootstrap (runs last: removes existing administrators)', () => {
   it('refuses while an administrator exists (cannot be reused for escalation)', async () => {
-    await expect(bootstrapAdmin(payload, { email: 'second@example.test', password: 'Long-enough-pass-1' })).rejects.toThrow(/already exists/)
+    await expect(
+      bootstrapAdmin(payload, { email: 'second@example.test', password: 'Long-enough-pass-1' }),
+    ).rejects.toThrow(/already exists/)
   })
 
   it('on a system with no administrator: rejects short passwords, creates one un-enrolled admin, then locks itself', async () => {
     await payload.delete({ collection: 'users', where: { roles: { contains: 'administrator' } } })
-    await expect(bootstrapAdmin(payload, { email: 'first@example.test', password: 'short' })).rejects.toThrow(/12 characters/)
+    await expect(bootstrapAdmin(payload, { email: 'first@example.test', password: 'short' })).rejects.toThrow(
+      /12 characters/,
+    )
     const { id } = await bootstrapAdmin(payload, { email: 'first@example.test', password: 'Long-enough-pass-1' })
-    const row = (await payload.findByID({ collection: 'users', id, depth: 0 })) as unknown as { roles: string[]; mfaEnrolled: boolean }
+    const row = (await payload.findByID({ collection: 'users', id, depth: 0 })) as unknown as {
+      roles: string[]
+      mfaEnrolled: boolean
+    }
     expect(row.roles).toEqual(['administrator'])
     expect(row.mfaEnrolled).toBe(false) // powerless until MFA enrolment
-    await expect(bootstrapAdmin(payload, { email: 'again@example.test', password: 'Long-enough-pass-1' })).rejects.toThrow(/already exists/)
+    await expect(
+      bootstrapAdmin(payload, { email: 'again@example.test', password: 'Long-enough-pass-1' }),
+    ).rejects.toThrow(/already exists/)
   })
 })

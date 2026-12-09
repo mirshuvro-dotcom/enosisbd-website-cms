@@ -36,8 +36,14 @@ interface Row {
   request_id: string | null
 }
 const rows = async (where = 'true', params: unknown[] = []) =>
-  (await db.query<Row>(`select id, actor_id, actor_roles::text[] as actor_roles, action, entity_type, entity_id, reason, before, after, request_id from ops.audit_log where ${where} order by id`, params)).rows
-const userOf = async (key: string) => ({ ...(await payload.findByID({ collection: 'users', id: ids[key] ?? '', depth: 0 })), collection: 'users' }) as never
+  (
+    await db.query<Row>(
+      `select id, actor_id, actor_roles::text[] as actor_roles, action, entity_type, entity_id, reason, before, after, request_id from ops.audit_log where ${where} order by id`,
+      params,
+    )
+  ).rows
+const userOf = async (key: string) =>
+  ({ ...(await payload.findByID({ collection: 'users', id: ids[key] ?? '', depth: 0 })), collection: 'users' }) as never
 
 beforeAll(async () => {
   const a = new pg.Client({ connectionString: admin })
@@ -49,15 +55,27 @@ beforeAll(async () => {
   payload = await getPayload({
     config: buildConfig({
       secret: 'a'.repeat(32),
-      db: postgresAdapter({ pool: { connectionString: uri }, schemaName: 'cms', idType: 'uuid', push: false, prodMigrations: migrations }),
+      db: postgresAdapter({
+        pool: { connectionString: uri },
+        schemaName: 'cms',
+        idType: 'uuid',
+        push: false,
+        prodMigrations: migrations,
+      }),
       editor: lexicalEditor(),
       collections,
       typescript: { autoGenerate: false },
     }),
   })
   await payload.db.migrate() // the REAL migrations, not push: exercises the audit table, triggers and indexes
-  for (const [key, role] of [['admin', 'administrator'], ['editor', 'editor']] as const) {
-    const u = await payload.create({ collection: 'users', data: { email: `${key}@example.test`, password: pw, roles: [role] } })
+  for (const [key, role] of [
+    ['admin', 'administrator'],
+    ['editor', 'editor'],
+  ] as const) {
+    const u = await payload.create({
+      collection: 'users',
+      data: { email: `${key}@example.test`, password: pw, roles: [role] },
+    })
     ids[key] = String(u.id)
     await payload.update({ collection: 'users', id: u.id, data: { mfaEnrolled: true } })
   }
@@ -91,9 +109,22 @@ describe('AUD-01 mutations', () => {
       data: { email: 'target@example.test', password: pw, roles: ['analyst'] },
     })
     const [created] = await rows(`action = 'users.create' and entity_id = $1`, [t.id])
-    expect(created).toMatchObject({ actor_id: ids['admin'], actor_roles: ['administrator'], entity_type: null, before: null, request_id: 'req-abcdef123' })
+    expect(created).toMatchObject({
+      actor_id: ids['admin'],
+      actor_roles: ['administrator'],
+      entity_type: null,
+      before: null,
+      request_id: 'req-abcdef123',
+    })
 
-    await payload.update({ collection: 'users', id: t.id, user: await userOf('admin'), overrideAccess: false, data: { roles: ['editor'] }, context: { auditReason: 'role change for rota' } })
+    await payload.update({
+      collection: 'users',
+      id: t.id,
+      user: await userOf('admin'),
+      overrideAccess: false,
+      data: { roles: ['editor'] },
+      context: { auditReason: 'role change for rota' },
+    })
     const [updated] = await rows(`action = 'users.update' and entity_id = $1`, [t.id])
     expect(updated?.before).toEqual({ roles: ['analyst'] })
     expect(updated?.after).toEqual({ roles: ['editor'] })
@@ -107,14 +138,22 @@ describe('AUD-01 mutations', () => {
 
   it('audit row and mutation are atomic: a rolled-back mutation leaves no audit row', async () => {
     const txId = await payload.db.beginTransaction()
-    await payload.create({ collection: 'users', req: { transactionID: txId } as never, data: { email: 'ghost@example.test', password: pw, roles: ['analyst'] } })
+    await payload.create({
+      collection: 'users',
+      req: { transactionID: txId } as never,
+      data: { email: 'ghost@example.test', password: pw, roles: ['analyst'] },
+    })
     await payload.db.rollbackTransaction(txId ?? '')
-    expect((await payload.find({ collection: 'users', where: { email: { equals: 'ghost@example.test' } } })).totalDocs).toBe(0)
+    expect(
+      (await payload.find({ collection: 'users', where: { email: { equals: 'ghost@example.test' } } })).totalDocs,
+    ).toBe(0)
     expect((await rows(`after->>'email' = 'ghost@example.test'`)).length).toBe(0)
   })
 
   it('never stores credentials: no password, hash, salt, session or secret value appears in any row', async () => {
-    const stored = (await db.query<{ hash: string; salt: string }>(`select hash, salt from cms.users where id = $1`, [ids['admin']])).rows[0]
+    const stored = (
+      await db.query<{ hash: string; salt: string }>(`select hash, salt from cms.users where id = $1`, [ids['admin']])
+    ).rows[0]
     const all = JSON.stringify(await rows())
     for (const secret of [pw, stored?.hash ?? 'x', stored?.salt ?? 'x']) expect(all).not.toContain(secret)
     expect(all).toContain('[redacted]')
@@ -125,18 +164,38 @@ describe('AUD-01 denials and authentication events', () => {
   it('an authenticated denial is audited with the capability; an anonymous one is not (no unauthenticated write amplification)', async () => {
     const before = (await rows(`action = 'access.denied'`)).length
     await expect(
-      payload.create({ collection: 'users', user: await userOf('editor'), overrideAccess: false, data: { email: 'x@example.test', password: pw, roles: ['analyst'] } }),
+      payload.create({
+        collection: 'users',
+        user: await userOf('editor'),
+        overrideAccess: false,
+        data: { email: 'x@example.test', password: pw, roles: ['analyst'] },
+      }),
     ).rejects.toMatchObject({ status: 403 })
-    await expect(payload.create({ collection: 'users', overrideAccess: false, data: { email: 'y@example.test', password: pw, roles: ['analyst'] } })).rejects.toBeInstanceOf(Error)
+    await expect(
+      payload.create({
+        collection: 'users',
+        overrideAccess: false,
+        data: { email: 'y@example.test', password: pw, roles: ['analyst'] },
+      }),
+    ).rejects.toBeInstanceOf(Error)
     const after = await rows(`action = 'access.denied'`)
     expect(after.length).toBe(before + 1)
-    expect(after.at(-1)).toMatchObject({ actor_id: ids['editor'], actor_roles: ['editor'], after: { capability: 'users.manage', kind: 'collection' } })
+    expect(after.at(-1)).toMatchObject({
+      actor_id: ids['editor'],
+      actor_roles: ['editor'],
+      after: { capability: 'users.manage', kind: 'collection' },
+    })
   })
 
   it('successful login, wrong password (hash of the identity only), and a failed second factor are all recorded', async () => {
-    await payload.login({ collection: 'users', data: { email: 'editor@example.test'.replace('editor', 'admin'), password: pw } }).catch(() => undefined)
+    await payload
+      .login({ collection: 'users', data: { email: 'editor@example.test'.replace('editor', 'admin'), password: pw } })
+      .catch(() => undefined)
     // admin is "enrolled" without a secret in this fixture, so that login is refused by the gate; use an unenrolled analyst for the success path
-    await payload.create({ collection: 'users', data: { email: 'plain@example.test', password: pw, roles: ['analyst'] } })
+    await payload.create({
+      collection: 'users',
+      data: { email: 'plain@example.test', password: pw, roles: ['analyst'] },
+    })
     await payload.login({ collection: 'users', data: { email: 'plain@example.test', password: pw } })
     expect((await rows(`action = 'auth.login'`)).length).toBeGreaterThanOrEqual(1)
 
@@ -148,7 +207,12 @@ describe('AUD-01 denials and authentication events', () => {
       context: { [LOGIN_EMAIL_HASH_KEY]: emailHash('plain@example.test') },
     })
     const afterError = collections[0]?.hooks?.afterError?.[0]
-    await afterError?.({ error: new AuthenticationError(t), req, context: req.context, collection: collections[0] } as never)
+    await afterError?.({
+      error: new AuthenticationError(t),
+      req,
+      context: req.context,
+      collection: collections[0],
+    } as never)
     const failed = await rows(`action = 'auth.login_failed'`)
     expect(failed.at(-1)?.after).toEqual({ emailHash: emailHash('plain@example.test') })
     expect(failed.at(-1)?.actor_id).toBeNull()
@@ -156,8 +220,17 @@ describe('AUD-01 denials and authentication events', () => {
 
     const secret = generateSecret()
     expect(openSecret(sealSecret(secret, payload.secret), payload.secret).equals(secret)).toBe(true)
-    await payload.update({ collection: 'users', id: ids['editor'] ?? '', data: { mfaSecret: sealSecret(secret, payload.secret) } })
-    await expect(payload.login({ collection: 'users', data: { email: 'editor@example.test', password: pw, totp: '000000' } as never })).rejects.toMatchObject({ status: 401 })
+    await payload.update({
+      collection: 'users',
+      id: ids['editor'] ?? '',
+      data: { mfaSecret: sealSecret(secret, payload.secret) },
+    })
+    await expect(
+      payload.login({
+        collection: 'users',
+        data: { email: 'editor@example.test', password: pw, totp: '000000' } as never,
+      }),
+    ).rejects.toMatchObject({ status: 401 })
     expect((await rows(`action = 'auth.mfa_failed' and actor_id = $1`, [ids['editor']])).length).toBe(1)
   })
 

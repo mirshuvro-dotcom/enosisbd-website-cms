@@ -1,0 +1,53 @@
+import type { CollectionConfig, Field } from 'payload'
+import { describe, expect, it } from 'vitest'
+import { Service } from '../../src/collections/Service'
+import { ServiceCategory } from '../../src/collections/ServiceCategory'
+import { ServiceOffer } from '../../src/collections/ServiceOffer'
+import { collections } from '../../src/collections'
+
+const own = (c: CollectionConfig, skipBase = 0): string[] =>
+  c.fields
+    .slice(skipBase)
+    .flatMap((f: Field) =>
+      'name' in f ? [`${f.name}:${f.type}${'required' in f && f.required === true ? '*' : ''}`] : [],
+    )
+const baseCount = ServiceCategory.fields.length - 3
+
+describe('MOD-02 collection schemas', () => {
+  it('service category: identity fields only', () => {
+    expect(own(ServiceCategory, baseCount)).toEqual([
+      'displayOrder:number*',
+      'hasLandingPage:checkbox',
+      'businessObjective:text',
+    ])
+  })
+  it('service: category, variant and reference fields', () => {
+    expect(own(Service, baseCount)).toEqual([
+      'category:relationship*',
+      'variant:select*',
+      'displayOrder:number*',
+      'primaryKeyword:text',
+      'usMonthlySv:number',
+      'launchTier:select',
+      'proofRequired:checkbox',
+    ])
+    expect(Service.hooks?.beforeValidate?.length).toBe(1) // templateKey derivation
+  })
+  it('service offer: parent, name and flags, no page identity', () => {
+    expect(own(ServiceOffer)).toEqual([
+      'parentService:relationship*',
+      'name:text*',
+      'summary:textarea',
+      'engagementNote:text',
+      'displayOrder:number*',
+      'enabled:checkbox*',
+      'sourceId:text',
+    ])
+  })
+  it('all three are registered and audited', () => {
+    for (const c of [ServiceCategory, Service, ServiceOffer]) {
+      expect(collections).toContain(c)
+      expect(c.hooks?.afterChange?.length).toBeGreaterThan(0)
+    }
+  })
+})
