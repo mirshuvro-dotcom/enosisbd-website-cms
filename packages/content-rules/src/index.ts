@@ -59,3 +59,5 @@ export {
 export type { NavItemLike, NavTargetType } from './nav-rules'
 export { WAIVABLE_RULES, canPublish, validatePublish } from './publish-rules'
 export type { Finding, PublishFacts, Severity, Waiver } from './publish-rules'
+export { checkIfMatch, diffDocuments, statusAfterEdit } from './concurrency'
+export type { FieldChange, IfMatchResult } from './concurrency'

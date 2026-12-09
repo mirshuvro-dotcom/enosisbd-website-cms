@@ -3,6 +3,7 @@ import { allow, allowAny, forbidDirectPublish } from '../access/payload'
 import type { Capability } from '../access/permissions'
 import { auditHooks } from '../audit/hooks'
 import { pageBase } from '../fields/pageBase'
+import { trackVersionAndStatus } from '../workflow/edit-hooks'
 import { sectionsField } from '../fields/sectionBlocks'
 
 /** createdBy on create; updatedBy on every change. Written with the server's authority, never taken from the request body. */
@@ -41,7 +42,7 @@ export function definePageCollection(opts: PageCollectionOptions): CollectionCon
     custom: { pageLike: true },
     admin: { useAsTitle: 'internalName' },
     // validate: drafts still enforce slug/canonical rules and identity fields (the SQL contract has them NOT NULL/CHECKed); only publish-readiness is relaxed.
-    versions: { drafts: { validate: true }, maxPerDoc: 50 },
+    versions: { drafts: { validate: true, autosave: { interval: 2000 } }, maxPerDoc: 50 },
     access: {
       read: allow('read.content'),
       create: allow('content.edit'),
@@ -50,7 +51,7 @@ export function definePageCollection(opts: PageCollectionOptions): CollectionCon
     },
     hooks: {
       ...(opts.beforeValidate ? { beforeValidate: opts.beforeValidate } : {}),
-      beforeChange: [forbidDirectPublish, stampActors],
+      beforeChange: [forbidDirectPublish, stampActors, trackVersionAndStatus],
       afterChange: auditHooks.afterChange,
       afterDelete: auditHooks.afterDelete,
     },

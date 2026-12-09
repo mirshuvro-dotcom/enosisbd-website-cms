@@ -89,6 +89,8 @@ export const REVIEW_EXCLUDED_FIELDS = [
   'updatedAt',
   'createdBy',
   'updatedBy',
+  'versionNo',
+  '_status',
 ] as const
 
 export function reviewedView(doc: Record<string, unknown>): Record<string, unknown> {

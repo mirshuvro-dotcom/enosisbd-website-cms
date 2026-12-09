@@ -33,6 +33,7 @@ describe('pageBase + seoRecord schema snapshot (MOD-01)', () => {
       ['slug', 'text', 'true', 'content.edit', 'content.edit|seo.canonical.edit'],
       ['templateKey', 'select', 'true', 'content.edit', 'content.edit'],
       ['workflowStatus', 'select', 'true', 'server-only', 'server-only'],
+      ['versionNo', 'number', 'true', 'server-only', 'server-only'],
       ['owner', 'relationship', 'false', 'content.edit', 'content.edit'],
       ['reviewer', 'relationship', 'false', 'content.edit', 'content.edit'],
       ['sourceId', 'text', 'false', 'server-only', 'server-only'],
@@ -66,7 +67,7 @@ describe('pageBase + seoRecord schema snapshot (MOD-01)', () => {
 
   it('is draft-capable, audited, and blocks native publish', () => {
     expect(sample.versions).toMatchObject({ drafts: { validate: true } }) // drafts still enforce slug/canonical rules
-    expect(sample.hooks?.beforeChange?.length).toBe(2) // forbidDirectPublish + stampActors
+    expect(sample.hooks?.beforeChange?.length).toBe(3) // forbidDirectPublish + stampActors + trackVersionAndStatus (WFL-03)
     expect(sample.hooks?.afterChange?.length).toBeGreaterThan(0)
     expect(sample.hooks?.afterDelete?.length).toBeGreaterThan(0)
   })

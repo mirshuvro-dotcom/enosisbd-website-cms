@@ -60,6 +60,14 @@ export const pageBase = (opts: { templateKeys: readonly [string, ...string[]] })
     access: { create: serverOnly, update: serverOnly },
     admin: { readOnly: true },
   },
+  {
+    name: 'versionNo',
+    type: 'number',
+    defaultValue: 1,
+    required: true,
+    access: { create: serverOnly, update: serverOnly },
+    admin: { readOnly: true, description: 'Optimistic concurrency token (WFL-03): send it as If-Match when saving.' },
+  },
   { name: 'owner', type: 'relationship', relationTo: 'users', access: editorWrites },
   { name: 'reviewer', type: 'relationship', relationTo: 'users', access: editorWrites },
   {
