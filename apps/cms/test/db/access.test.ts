@@ -268,11 +268,12 @@ describe('AUTH-02 MFA enrolment and login enforcement', () => {
 describe('AUTH-02 session invalidation on MFA reset', () => {
   it('an MFA reset ends the target user\'s existing sessions immediately', async () => {
     const email = 'sess-target@example.test'
-    const t = await payload.create({ collection: 'users', data: { email, password: 'Passw0rd!-test', roles: ['analyst'] } as never })
+    const t = await payload.create({ collection: 'users', data: { email, password: 'Passw0rd!-test', roles: ['analyst'] } })
     const { token } = await payload.login({ collection: 'users', data: { email, password: 'Passw0rd!-test' } })
     const headers = new Headers({ authorization: `JWT ${token ?? ''}` })
     expect((await payload.auth({ headers })).user?.email).toBe(email)
     const req = Object.assign(new Request('http://localhost/x', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } }), {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Payload's untyped user contains `any`; test-only
       user: await userOf('administrator'),
       payload,
       routeParams: { id: String(t.id) },
