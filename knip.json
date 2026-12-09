@@ -9,6 +9,7 @@
         "src/db/cli.ts",
         "src/migrations/index.ts",
         "test/db/*.test.ts",
+        "test/unit/*.test.ts",
         "vitest.db.config.ts"
       ]
     }
