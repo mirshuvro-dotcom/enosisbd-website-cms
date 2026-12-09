@@ -58,3 +58,17 @@ Environments: CI per PR (ephemeral Postgres, MinIO, mock CRM server with fault i
 
 ## Gates
 PR: lint, types, unit, integration, X-suites touched, axe on changed templates, bundle budget. Main: full E2E T01–T09 subset, visual diff. Nightly: crawl, Lighthouse, load. Release: T01–T10 + manual a11y + restore drill.
+
+## QA-01 lifecycle suite (implemented: `apps/cms/test/db/lifecycle.test.ts`, run by `pnpm --filter @enosis/cms test:db`)
+One scenario file drives the editorial lifecycle through the real surface: Payload Local API with access control ON, the HTTP endpoint handlers (workflow, publish, path, navigation, preview), the pure builders, the outbox, and the public Content API connected as `enosis_public_ro`. Test names carry the doc 10 ids.
+
+| Covered | Notes |
+|---|---|
+| T01-a/b/c | Header item disabled → published menu lacks it, footer link intact, page hash/canonical unchanged, sitemap diff empty; re-enable restores the identical row; disabled parent hides descendants only in that menu. |
+| T02-a/c | Disabled section absent from stored sections, TOC, JSON-LD inputs and related; re-enabling restores an identical sections payload. T02-a's DOM/bounding-box half needs the web app. T02-b (`PUB-TPL-001`) is a validator unit test (`content-rules`), not repeated here. |
+| T03-a/b/c/d/e | Draft edit leaves the public hash unchanged; publish serves the new snapshot and a fake purge delivers; a failing item in a 3-item batch changes nothing; receiver outage retries with backoff then converges; concurrent publish of one revision: one wins, the other gets 409 (found and fixed by this suite: the precondition was read outside the publish lock, so the loser wrote a duplicate batch; `already_current` is now checked under the lock). |
+| T04-a/b/c | Slug change → one 301, new path 200 and in the sitemap, old absent; collision and move-back refused; retire without successor → 410, gone from the sitemap, never a redirect. |
+| T05-b | DB down → 503 + `Retry-After` on resolve/navigation/sitemap/site-settings, never 404. T05-a (stale 200 from an edge cache) needs WEB-01. |
+| T06-a/b/d | Editor refused on publish/navigation/settings publish (403) and SEO-only fields dropped, denials audited; preview token missing/forged/expired → 401, valid → noindex + no-store + not in the sitemap; public role denied `cms`/`ops`. T06-c (XSS corpus, CSP) needs the web app and HRD-01. |
+
+Not run in a browser and not in a CI service: the suite runs against a scratch Postgres via `TEST_PG_ADMIN_URI`, as the rest of the DB tests do.

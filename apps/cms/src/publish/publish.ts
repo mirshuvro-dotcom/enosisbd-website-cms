@@ -60,7 +60,8 @@ export class PublishError extends Error {
       | 'route_changed'
       | 'invalid_path'
       | 'path_taken'
-      | 'unchanged_path',
+      | 'unchanged_path'
+      | 'already_current',
     message: string,
     readonly report: Record<string, Finding[]> = {},
   ) {
@@ -247,6 +248,23 @@ export async function publishBatch(db: Database, source: PublishSource, input: P
     return await transaction(db, async (q) => {
       // Serialise publishes: one batch at a time keeps `seq` order equal to commit order (PUB-03 relies on it).
       await q('select pg_advisory_xact_lock(hashtext($1))', ['pub.publish'])
+      // A concurrent request with the same idempotency key may have committed while this one waited for the lock: replay it.
+      if (input.idempotencyKey) {
+        const replay = await replayOf(q, input.idempotencyKey, input.items)
+        if (replay) return replay
+      }
+      // Re-checked UNDER the lock (the endpoint's precondition read is not): two concurrent publishes of the same revision
+      // serialise here, and the loser is refused instead of writing a duplicate batch (T03-e).
+      for (const i of input.items) {
+        const live = (
+          await q(
+            `select 1 from pub.snapshot where entity_type = $1 and entity_id = $2 and revision_id = $3 and is_current`,
+            [i.entityType, i.entityId, i.revisionId],
+          )
+        ).rows[0]
+        if (live)
+          throw new PublishError('already_current', `${key(i)} is already live at this revision; nothing to publish.`)
+      }
       const batch = (
         await q(
           `insert into pub.publish_batch(initiated_by, reason, idempotency_key) values ($1,$2,$3) returning id, seq`,

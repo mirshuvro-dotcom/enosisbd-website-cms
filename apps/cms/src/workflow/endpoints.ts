@@ -110,6 +110,7 @@ const guard = async (req: PayloadRequest, fn: () => Promise<Response>): Promise<
             route_not_live: 409,
             path_taken: 409,
             unchanged_path: 409,
+            already_current: 409,
           } as Record<string, number>
         )[e.code] ?? 400
       return problem(
