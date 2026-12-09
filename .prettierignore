@@ -6,3 +6,5 @@ api
 spikes
 packages/config/fixtures
 *.md
+design/prototypes
+packages/tokens/tokens.css

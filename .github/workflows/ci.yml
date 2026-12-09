@@ -41,6 +41,9 @@ jobs:
       - run: pip install openpyxl
       - run: python3 -I scripts/phase0/build_seed.py && git diff --exit-code data/seed
       - run: python3 -I scripts/phase0/check_tokens.py
+      - run: python3 -I scripts/design/build_tokens_css.py --check
+      - run: python3 -I scripts/design/build_service_prototypes.py && git diff --exit-code design
+      - run: python3 -I scripts/design/check_prototypes.py
       - run: python3 -I scripts/phase0/build_backlog.py && git diff --exit-code docs/phase-0
       - run: npx --yes @redocly/cli@latest lint api/openapi.yaml
       - run: sudo apt-get install -y postgresql && sudo scripts/phase0/validate_ddl.sh

@@ -1,5 +1,7 @@
 # 07 · Design system, reusable components, responsive layouts, UX standards (DES-01)
 
+> **Update 2026-12-09 (owner decision):** the visual direction now follows the sibling Enosis Outsourcing site — Outfit/Poppins, blue `#24339B` + red `#AC000A` family, pill buttons, rounded containers, soft shadows, light blue wash. This supersedes the palette/fonts/shape defaults and the anti-default items about gradients, rounded cards and centred hero below (kept as readability/a11y guidance only). Still a PROPOSAL pending design-lead sign-off (DES-01/FND-04); logo and imagery are not copied. Prototypes: `design/prototypes/service-templates/`.
+
 > **Everything visual here is a proposal for the design lead to approve.** Brand assets were not supplied and the live site was not reachable from the build environment, so colours and fonts are placeholders chosen for a coherent direction and tested for contrast (`scripts/phase0/check_tokens.py`, 18/18 pass). Nothing is coded into templates until Gate G3 (approved wireframes + hi-fi desktop/mobile + component sheet).
 
 ## 1. Direction: "engineering journal"
