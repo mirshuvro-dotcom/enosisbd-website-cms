@@ -5,6 +5,7 @@ import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig, getPayload, type CollectionConfig, type Payload } from 'payload'
 import pg from 'pg'
+import sharp from 'sharp'
 import { ROLE_KEYS, type Role } from '../../src/access/permissions'
 import { SharedBlock } from '../../src/collections/SharedBlock'
 import { Users } from '../../src/collections/Users'
@@ -38,6 +39,7 @@ export async function startTestDb(prefix: string, extra: CollectionConfig[], con
       secret: 'a'.repeat(32),
       db: postgresAdapter({ pool: { connectionString: uri }, schemaName: 'cms', idType: 'uuid', push: true }),
       editor: lexicalEditor(),
+      sharp, // image derivatives (MED-01)
       // Every page-like collection has a `sections` field whose blocks link to shared blocks.
       collections: [
         Users,

@@ -2,6 +2,7 @@ import { resolve } from 'node:path'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
+import sharp from 'sharp'
 import { loadEnv } from '@enosis/config'
 import { collections } from './collections'
 import { impactEndpoint } from './impact/endpoint'
@@ -33,6 +34,7 @@ export default buildConfig({
     },
   },
   editor: lexicalEditor(),
+  sharp, // image derivatives for the media collection (MED-01)
   collections,
   endpoints: [impactEndpoint, ...workflowEndpoints, ...previewEndpoints],
   typescript: { autoGenerate: false },

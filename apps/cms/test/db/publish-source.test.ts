@@ -13,7 +13,11 @@ let t: Awaited<ReturnType<typeof startTestDb>>
 let pool: pg.Pool
 let q: SqlRunner
 beforeAll(async () => {
-  t = await startTestDb('enosis_pubsrc', [SharedBlock], ['wfl01_revisions.up.sql', 'rte01_route_rules.up.sql', 'pub02_publish.up.sql'])
+  t = await startTestDb(
+    'enosis_pubsrc',
+    [SharedBlock],
+    ['wfl01_revisions.up.sql', 'rte01_route_rules.up.sql', 'pub02_publish.up.sql'],
+  )
   pool = new pg.Pool({ connectionString: t.uri })
   q = (text, params) => pool.query(text, params) as never
 })
@@ -25,13 +29,36 @@ afterAll(async () => {
 const publisher: Actor = { id: '', roles: ['publisher'] }
 let preset: Preset | undefined
 const source = () =>
-  pageSource({ registry: SECTIONS, siteUrl: 'https://www.example.test', now: () => new Date('2026-06-01T00:00:00Z'), presetFor: () => preset, tocTemplates: ['page-company'] })
+  pageSource({
+    registry: SECTIONS,
+    siteUrl: 'https://www.example.test',
+    now: () => new Date('2026-06-01T00:00:00Z'),
+    presetFor: () => preset,
+    tocTemplates: ['page-company'],
+  })
 const typical = (type: string) => SECTIONS.get(type)?.fixtures['typical']
-const block = (type: string, o: Record<string, unknown> = {}) => ({ id: randomUUID(), blockType: type, variant: SECTIONS.get(type)?.variants[0], enabled: true, schemaVersion: 1, payload: typical(type), ...o })
+const block = (type: string, o: Record<string, unknown> = {}) => ({
+  id: randomUUID(),
+  blockType: type,
+  variant: SECTIONS.get(type)?.variants[0],
+  enabled: true,
+  schemaVersion: 1,
+  payload: typical(type),
+  ...o,
+})
 const doc = (o: Record<string, unknown> = {}) => ({
-  title: 'Cloud engineering', h1: 'Cloud engineering for product teams', slug: 's', templateKey: 'page-company',
-  seo: { metaTitle: 'Cloud engineering for product teams', metaDescription: 'We design, build and run cloud platforms for product teams that want dependable delivery without a platform team.', indexPolicy: 'index' },
-  sections: [block('direct_summary'), block('challenges')], ...o,
+  title: 'Cloud engineering',
+  h1: 'Cloud engineering for product teams',
+  slug: 's',
+  templateKey: 'page-company',
+  seo: {
+    metaTitle: 'Cloud engineering for product teams',
+    metaDescription:
+      'We design, build and run cloud platforms for product teams that want dependable delivery without a platform team.',
+    indexPolicy: 'index',
+  },
+  sections: [block('direct_summary'), block('challenges')],
+  ...o,
 })
 let n = 0
 async function page(content: Record<string, unknown>, approve = true) {
@@ -40,28 +67,54 @@ async function page(content: Record<string, unknown>, approve = true) {
   await reserveRoute(q, { path, entityType: 'page', entityId })
   return { entityId, path, ...(await revise(entityId, content, approve)) }
 }
-async function revise(entityId: string, content: Record<string, unknown>, approve = true): Promise<{ item: PublishItem }> {
+async function revise(
+  entityId: string,
+  content: Record<string, unknown>,
+  approve = true,
+): Promise<{ item: PublishItem }> {
   const r = await createRevision(q, { entityType: 'page', entityId, content, authorId: t.ids.editor })
   if (approve) {
-    await recordApproval(q, { revisionId: r.id, kind: 'content', decision: 'approved', reviewer: { id: t.ids.subject_reviewer, roles: ['subject_reviewer'] } })
-    await recordApproval(q, { revisionId: r.id, kind: 'seo', decision: 'approved', reviewer: { id: t.ids.seo_reviewer, roles: ['seo_reviewer'] } })
+    await recordApproval(q, {
+      revisionId: r.id,
+      kind: 'content',
+      decision: 'approved',
+      reviewer: { id: t.ids.subject_reviewer, roles: ['subject_reviewer'] },
+    })
+    await recordApproval(q, {
+      revisionId: r.id,
+      kind: 'seo',
+      decision: 'approved',
+      reviewer: { id: t.ids.seo_reviewer, roles: ['seo_reviewer'] },
+    })
   }
   return { item: { entityType: 'page', entityId, revisionId: r.id } }
 }
-const pub = (items: PublishItem[]) => publishBatch(pool, source(), { items, actor: { ...publisher, id: t.ids.publisher }, reason: 'Go live' })
+const pub = (items: PublishItem[]) =>
+  publishBatch(pool, source(), { items, actor: { ...publisher, id: t.ids.publisher }, reason: 'Go live' })
 const failed = async (p: Promise<unknown>) => {
-  const e = await p.then(() => null, (x: unknown) => x)
+  const e = await p.then(
+    () => null,
+    (x: unknown) => x,
+  )
   expect(e).toBeInstanceOf(PublishError)
-  return Object.values((e as PublishError).report).flat().filter((f) => f.severity === 'block' && !f.waived).map((f) => f.rule)
+  return Object.values((e as PublishError).report)
+    .flat()
+    .filter((f) => f.severity === 'block' && !f.waived)
+    .map((f) => f.rule)
 }
-const snap = async (entityId: string) => (await q(`select payload, path, indexable from pub.snapshot where entity_id=$1 and is_current`, [entityId])).rows[0]
+const snap = async (entityId: string) =>
+  (await q(`select payload, path, indexable from pub.snapshot where entity_id=$1 and is_current`, [entityId])).rows[0]
 
 describe('page publish source (PUB-02 wiring)', () => {
   it('publishes an approved revision end to end: snapshot, canonical, route live', async () => {
     const p = await page(doc())
     await pub([p.item])
     const s = await snap(p.entityId)
-    const body = s?.['payload'] as { sections: { type: string; anchor: string }[]; seo: { canonical: string; robots: string }; toc: unknown[] }
+    const body = s?.['payload'] as {
+      sections: { type: string; anchor: string }[]
+      seo: { canonical: string; robots: string }
+      toc: unknown[]
+    }
     expect(body.sections.map((x) => x.type)).toEqual(['direct_summary', 'challenges'])
     expect(body.seo).toMatchObject({ canonical: `https://www.example.test${p.path}`, robots: 'index,follow' })
     expect(body.toc.map((x) => (x as { anchor: string }).anchor)).toEqual(['direct-summary', 'challenges']) // page-company shows a TOC
@@ -94,7 +147,16 @@ describe('page publish source (PUB-02 wiring)', () => {
 
   it('PUB-LINK-001: a link to an unpublished page blocks; once the target is live it resolves into `links`', async () => {
     const target = await page(doc())
-    const linking = await page(doc({ sections: [block('direct_summary'), block('use_cases', { payload: { items: ['a', 'b', 'c'].map((x) => ({ title: x, text: x, serviceRef: target.entityId })) } })] }))
+    const linking = await page(
+      doc({
+        sections: [
+          block('direct_summary'),
+          block('use_cases', {
+            payload: { items: ['a', 'b', 'c'].map((x) => ({ title: x, text: x, serviceRef: target.entityId })) },
+          }),
+        ],
+      }),
+    )
     expect(await failed(pub([linking.item]))).toContain('PUB-LINK-001')
     await pub([target.item])
     await pub([linking.item])
@@ -103,7 +165,15 @@ describe('page publish source (PUB-02 wiring)', () => {
   })
 
   it('PUB-TPL-001: a template preset with a missing required section blocks', async () => {
-    preset = { key: 'x', label: 'Test template', entries: [{ type: 'direct_summary', rule: 'required' }, { type: 'challenges', rule: 'required' }, { type: 'use_cases', rule: 'required' }] }
+    preset = {
+      key: 'x',
+      label: 'Test template',
+      entries: [
+        { type: 'direct_summary', rule: 'required' },
+        { type: 'challenges', rule: 'required' },
+        { type: 'use_cases', rule: 'required' },
+      ],
+    }
     try {
       const p = await page(doc())
       expect(await failed(pub([p.item]))).toContain('PUB-TPL-001')
@@ -123,11 +193,43 @@ describe('page publish source (PUB-02 wiring)', () => {
   })
 
   it('a shared block is resolved into the snapshot; a missing one blocks', async () => {
-    const s = await t.payload.create({ collection: 'shared_block', ...(await t.as('editor')), data: { name: `SB ${String(++n)}`, type: 'challenges', variant: 'pairs', payload: typical('challenges') } })
-    const ok = await page(doc({ sections: [block('direct_summary'), { id: randomUUID(), blockType: 'challenges', variant: 'pairs', enabled: true, schemaVersion: 1, sharedBlock: (s as { id: string }).id }] }))
+    const s = await t.payload.create({
+      collection: 'shared_block',
+      ...(await t.as('editor')),
+      data: { name: `SB ${String(++n)}`, type: 'challenges', variant: 'pairs', payload: typical('challenges') },
+    })
+    const ok = await page(
+      doc({
+        sections: [
+          block('direct_summary'),
+          {
+            id: randomUUID(),
+            blockType: 'challenges',
+            variant: 'pairs',
+            enabled: true,
+            schemaVersion: 1,
+            sharedBlock: (s as { id: string }).id,
+          },
+        ],
+      }),
+    )
     await pub([ok.item])
     expect(((await snap(ok.entityId))?.['payload'] as { sections: { type: string }[] }).sections).toHaveLength(2)
-    const missing = await page(doc({ sections: [block('direct_summary'), { id: randomUUID(), blockType: 'challenges', variant: 'pairs', enabled: true, schemaVersion: 1, sharedBlock: randomUUID() }] }))
+    const missing = await page(
+      doc({
+        sections: [
+          block('direct_summary'),
+          {
+            id: randomUUID(),
+            blockType: 'challenges',
+            variant: 'pairs',
+            enabled: true,
+            schemaVersion: 1,
+            sharedBlock: randomUUID(),
+          },
+        ],
+      }),
+    )
     expect(await failed(pub([missing.item]))).toContain('PUB-SEC-001')
   })
 })

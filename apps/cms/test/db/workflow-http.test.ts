@@ -12,7 +12,12 @@ import { startTestDb } from './helpers'
 let t: Awaited<ReturnType<typeof startTestDb>>
 let q: SqlRunner
 const source = () =>
-  pageSource({ registry: SECTIONS, siteUrl: 'https://www.example.test', now: () => new Date(), presetFor: () => undefined })
+  pageSource({
+    registry: SECTIONS,
+    siteUrl: 'https://www.example.test',
+    now: () => new Date(),
+    presetFor: () => undefined,
+  })
 const endpoints = createWorkflowEndpoints(source)
 const find = (path: string, method = 'post') => {
   const e = endpoints.find((x) => x.path === path && x.method === method)
@@ -20,7 +25,11 @@ const find = (path: string, method = 'post') => {
   return e
 }
 beforeAll(async () => {
-  t = await startTestDb('enosis_wfhttp', [Page], ['wfl01_revisions.up.sql', 'rte01_route_rules.up.sql', 'pub02_publish.up.sql'])
+  t = await startTestDb(
+    'enosis_wfhttp',
+    [Page],
+    ['wfl01_revisions.up.sql', 'rte01_route_rules.up.sql', 'pub02_publish.up.sql'],
+  )
   q = sqlOf(t.payload)
 })
 afterAll(async () => {
@@ -28,12 +37,20 @@ afterAll(async () => {
 })
 
 type Role = Parameters<typeof t.as>[0]
-async function call(role: Role | null, path: string, o: { params?: Record<string, string>; body?: unknown; headers?: Record<string, string> } = {}) {
+async function call(
+  role: Role | null,
+  path: string,
+  o: { params?: Record<string, string>; body?: unknown; headers?: Record<string, string> } = {},
+) {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Payload's user type contains `any`
   const user = role ? (await t.as(role)).user : null
   const req = {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-    user, payload: t.payload, routeParams: o.params ?? {}, headers: new Headers(o.headers ?? {}), json: () => Promise.resolve(o.body),
+    user,
+    payload: t.payload,
+    routeParams: o.params ?? {},
+    headers: new Headers(o.headers ?? {}),
+    json: () => Promise.resolve(o.body),
   } as unknown as PayloadRequest
   const res = await find(path).handler(req)
   return { status: res.status, body: (await res.json()) as Record<string, any> } // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -42,11 +59,29 @@ let n = 0
 async function newPage(o: Record<string, unknown> = {}) {
   const slug = `wf-page-${String(++n)}`
   const doc = (await t.payload.create({
-    collection: 'page', ...(await t.as('editor')), draft: true,
+    collection: 'page',
+    ...(await t.as('editor')),
+    draft: true,
     data: {
-      internalName: slug, title: 'Cloud engineering', h1: 'Cloud engineering for product teams', slug, pageKind: 'company',
-      seo: { metaTitle: 'Cloud engineering for product teams', metaDescription: 'We design, build and run cloud platforms for product teams that want dependable delivery without a platform team.', indexPolicy: 'index' },
-      sections: [{ blockType: 'direct_summary', variant: 'standard', enabled: true, payload: SECTIONS.get('direct_summary')?.fixtures['typical'] }],
+      internalName: slug,
+      title: 'Cloud engineering',
+      h1: 'Cloud engineering for product teams',
+      slug,
+      pageKind: 'company',
+      seo: {
+        metaTitle: 'Cloud engineering for product teams',
+        metaDescription:
+          'We design, build and run cloud platforms for product teams that want dependable delivery without a platform team.',
+        indexPolicy: 'index',
+      },
+      sections: [
+        {
+          blockType: 'direct_summary',
+          variant: 'standard',
+          enabled: true,
+          payload: SECTIONS.get('direct_summary')?.fixtures['typical'],
+        },
+      ],
       ...o,
     },
   })) as unknown as { id: string }
@@ -54,17 +89,39 @@ async function newPage(o: Record<string, unknown> = {}) {
   return { id: doc.id, path: `/wf/${slug}` }
 }
 const status = async (id: string) =>
-  ((await t.payload.findByID({ collection: 'page', id, depth: 0, draft: true })) as unknown as { workflowStatus: string }).workflowStatus
+  (
+    (await t.payload.findByID({ collection: 'page', id, depth: 0, draft: true })) as unknown as {
+      workflowStatus: string
+    }
+  ).workflowStatus
 const SUBMIT = '/admin/v1/:entityType/:id/submit-review'
 const DECIDE = '/admin/v1/:entityType/:id/decisions'
-const hash = async (id: string) => String((await q('select content_hash from cms.revision where entity_id=$1 order by revision_no desc limit 1', [id])).rows[0]?.['content_hash']).trim()
+const hash = async (id: string) =>
+  String(
+    (await q('select content_hash from cms.revision where entity_id=$1 order by revision_no desc limit 1', [id]))
+      .rows[0]?.['content_hash'],
+  ).trim()
 let keyN = 0
-const KEY = { get 'idempotency-key'() { return `key-${String(++keyN).padStart(16, '0')}` } }
+const KEY = {
+  get 'idempotency-key'() {
+    return `key-${String(++keyN).padStart(16, '0')}`
+  },
+}
 async function approved(id: string) {
   expect((await call('editor', SUBMIT, { params: { entityType: 'page', id } })).status).toBe(200)
   const h = await hash(id)
-  expect((await call('subject_reviewer', DECIDE, { params: { entityType: 'page', id }, body: { kind: 'content', decision: 'approved', contentHash: h } })).status).toBe(201)
-  const last = await call('seo_reviewer', DECIDE, { params: { entityType: 'page', id }, body: { kind: 'seo', decision: 'approved', contentHash: h } })
+  expect(
+    (
+      await call('subject_reviewer', DECIDE, {
+        params: { entityType: 'page', id },
+        body: { kind: 'content', decision: 'approved', contentHash: h },
+      })
+    ).status,
+  ).toBe(201)
+  const last = await call('seo_reviewer', DECIDE, {
+    params: { entityType: 'page', id },
+    body: { kind: 'seo', decision: 'approved', contentHash: h },
+  })
   expect(last.body['status']).toBe('approved')
 }
 
@@ -77,9 +134,15 @@ describe('workflow and publish endpoints (WFL-01/PUB-02 wiring)', () => {
     expect(sub.body).toMatchObject({ ok: true, revisionNo: 1 })
     expect(await status(p.id)).toBe('in_review')
     const h = await hash(p.id)
-    const c = await call('subject_reviewer', DECIDE, { params: { entityType: 'page', id: p.id }, body: { kind: 'content', decision: 'approved', contentHash: h } })
+    const c = await call('subject_reviewer', DECIDE, {
+      params: { entityType: 'page', id: p.id },
+      body: { kind: 'content', decision: 'approved', contentHash: h },
+    })
     expect([c.status, c.body['status']]).toEqual([201, 'in_review']) // SEO approval still missing (first publish)
-    const s = await call('seo_reviewer', DECIDE, { params: { entityType: 'page', id: p.id }, body: { kind: 'seo', decision: 'approved', contentHash: h } })
+    const s = await call('seo_reviewer', DECIDE, {
+      params: { entityType: 'page', id: p.id },
+      body: { kind: 'seo', decision: 'approved', contentHash: h },
+    })
     expect([s.status, s.body['status']]).toEqual([201, 'approved'])
     const revisionId = String((await q('select id from cms.revision where entity_id=$1', [p.id])).rows[0]?.['id'])
     const body = { reason: 'Launch', items: [{ entityType: 'page', entityId: p.id, revisionId }] }
@@ -87,7 +150,9 @@ describe('workflow and publish endpoints (WFL-01/PUB-02 wiring)', () => {
     expect(pub.status).toBe(202)
     expect(pub.body['status']).toBe('committed')
     expect(await status(p.id)).toBe('published')
-    expect((await q('select path from pub.snapshot where entity_id=$1 and is_current', [p.id])).rows[0]?.['path']).toBe(p.path)
+    expect((await q('select path from pub.snapshot where entity_id=$1 and is_current', [p.id])).rows[0]?.['path']).toBe(
+      p.path,
+    )
     const again = await call('publisher', '/admin/v1/publish', { body, headers: KEY })
     expect([again.status, again.body['batchId']]).toEqual([409, undefined]) // published documents are not publishable again without a new approved revision
   })
@@ -98,7 +163,11 @@ describe('workflow and publish endpoints (WFL-01/PUB-02 wiring)', () => {
     expect((await call(null, SUBMIT, { params: { entityType: 'page', id: p.id } })).status).toBe(401)
     expect((await call('editor', SUBMIT, { params: { entityType: 'page', id: p.id } })).status).toBe(200)
     const h = await hash(p.id)
-    const d = (role: Role, kind: string) => call(role, DECIDE, { params: { entityType: 'page', id: p.id }, body: { kind, decision: 'approved', contentHash: h } })
+    const d = (role: Role, kind: string) =>
+      call(role, DECIDE, {
+        params: { entityType: 'page', id: p.id },
+        body: { kind, decision: 'approved', contentHash: h },
+      })
     expect((await d('editor', 'content')).status).toBe(403)
     expect((await d('subject_reviewer', 'seo')).status).toBe(403)
     expect((await d('seo_reviewer', 'content')).status).toBe(403)
@@ -111,7 +180,10 @@ describe('workflow and publish endpoints (WFL-01/PUB-02 wiring)', () => {
   it('a decision on stale content is a 409; a revision cannot be reviewed by its author', async () => {
     const p = await newPage()
     await call('editor', SUBMIT, { params: { entityType: 'page', id: p.id } })
-    const stale = await call('subject_reviewer', DECIDE, { params: { entityType: 'page', id: p.id }, body: { kind: 'content', decision: 'approved', contentHash: 'a'.repeat(64) } })
+    const stale = await call('subject_reviewer', DECIDE, {
+      params: { entityType: 'page', id: p.id },
+      body: { kind: 'content', decision: 'approved', contentHash: 'a'.repeat(64) },
+    })
     expect(stale.status).toBe(409)
     expect(await status(p.id)).toBe('in_review')
   })
@@ -123,17 +195,45 @@ describe('workflow and publish endpoints (WFL-01/PUB-02 wiring)', () => {
     expect((await call('editor', SUBMIT, { params: { entityType: 'page', id: randomUUID() } })).status).toBe(404)
     await call('editor', SUBMIT, { params: { entityType: 'page', id: p.id } })
     expect((await call('editor', SUBMIT, { params: { entityType: 'page', id: p.id } })).status).toBe(409) // already in review
-    expect((await call('subject_reviewer', DECIDE, { params: { entityType: 'page', id: p.id }, body: { kind: 'nope' } })).status).toBe(400)
-    expect((await call('publisher', '/admin/v1/publish', { body: { reason: 'x', items: [] }, headers: KEY })).status).toBe(400)
-    expect((await call('publisher', '/admin/v1/publish', { body: { reason: 'x', items: [{ entityType: 'page', entityId: p.id, revisionId: randomUUID() }] } })).status).toBe(400) // no key
-    expect((await call('publisher', '/admin/v1/publish', { body: { reason: 'x', items: [{ entityType: 'users', entityId: p.id, revisionId: randomUUID() }] }, headers: KEY })).status).toBe(400)
-    expect((await call('publisher', '/admin/v1/publish', { body: { reason: 'x', items: [{ entityType: 'page', entityId: p.id, revisionId: randomUUID() }] }, headers: KEY })).status).toBe(409) // in review, not approved
+    expect(
+      (await call('subject_reviewer', DECIDE, { params: { entityType: 'page', id: p.id }, body: { kind: 'nope' } }))
+        .status,
+    ).toBe(400)
+    expect(
+      (await call('publisher', '/admin/v1/publish', { body: { reason: 'x', items: [] }, headers: KEY })).status,
+    ).toBe(400)
+    expect(
+      (
+        await call('publisher', '/admin/v1/publish', {
+          body: { reason: 'x', items: [{ entityType: 'page', entityId: p.id, revisionId: randomUUID() }] },
+        })
+      ).status,
+    ).toBe(400) // no key
+    expect(
+      (
+        await call('publisher', '/admin/v1/publish', {
+          body: { reason: 'x', items: [{ entityType: 'users', entityId: p.id, revisionId: randomUUID() }] },
+          headers: KEY,
+        })
+      ).status,
+    ).toBe(400)
+    expect(
+      (
+        await call('publisher', '/admin/v1/publish', {
+          body: { reason: 'x', items: [{ entityType: 'page', entityId: p.id, revisionId: randomUUID() }] },
+          headers: KEY,
+        })
+      ).status,
+    ).toBe(409) // in review, not approved
   })
 
   it('a rejection sends the document to changes_requested', async () => {
     const p = await newPage()
     await call('editor', SUBMIT, { params: { entityType: 'page', id: p.id } })
-    const r = await call('subject_reviewer', DECIDE, { params: { entityType: 'page', id: p.id }, body: { kind: 'content', decision: 'rejected', contentHash: await hash(p.id), comment: 'Needs sources' } })
+    const r = await call('subject_reviewer', DECIDE, {
+      params: { entityType: 'page', id: p.id },
+      body: { kind: 'content', decision: 'rejected', contentHash: await hash(p.id), comment: 'Needs sources' },
+    })
     expect([r.status, r.body['status']]).toEqual([201, 'changes_requested'])
   })
 
@@ -141,7 +241,10 @@ describe('workflow and publish endpoints (WFL-01/PUB-02 wiring)', () => {
     const p = await newPage({ seo: { indexPolicy: 'index' } }) // no meta title or description
     await approved(p.id)
     const revisionId = String((await q('select id from cms.revision where entity_id=$1', [p.id])).rows[0]?.['id'])
-    const r = await call('publisher', '/admin/v1/publish', { body: { reason: 'Launch', items: [{ entityType: 'page', entityId: p.id, revisionId }] }, headers: KEY })
+    const r = await call('publisher', '/admin/v1/publish', {
+      body: { reason: 'Launch', items: [{ entityType: 'page', entityId: p.id, revisionId }] },
+      headers: KEY,
+    })
     expect(r.status).toBe(422)
     expect((r.body['report'] as { blocking: { rule: string }[] }).blocking.map((b) => b.rule)).toContain('PUB-META-001')
     expect(await status(p.id)).toBe('approved')
@@ -153,14 +256,22 @@ describe('workflow and publish endpoints (WFL-01/PUB-02 wiring)', () => {
     await approved(p.id)
     const revisionId = String((await q('select id from cms.revision where entity_id=$1', [p.id])).rows[0]?.['id'])
     const items = [{ entityType: 'page', entityId: p.id, revisionId }]
-    const sch = await call('publisher', '/admin/v1/publish', { body: { reason: 'Later', items, scheduledFor: new Date(Date.now() + 3_600_000).toISOString() }, headers: KEY })
+    const sch = await call('publisher', '/admin/v1/publish', {
+      body: { reason: 'Later', items, scheduledFor: new Date(Date.now() + 3_600_000).toISOString() },
+      headers: KEY,
+    })
     expect([sch.status, sch.body['status']]).toEqual([202, 'scheduled'])
-    expect((await q('select state from cms.scheduled_publish where entity_id=$1', [p.id])).rows[0]?.['state']).toBe('pending')
+    expect((await q('select state from cms.scheduled_publish where entity_id=$1', [p.id])).rows[0]?.['state']).toBe(
+      'pending',
+    )
 
     const q2 = await newPage()
     await approved(q2.id)
     const rev2 = String((await q('select id from cms.revision where entity_id=$1', [q2.id])).rows[0]?.['id'])
-    const pub = await call('publisher', '/admin/v1/publish', { body: { reason: 'Launch', items: [{ entityType: 'page', entityId: q2.id, revisionId: rev2 }] }, headers: { 'idempotency-key': 'z'.repeat(20) } })
+    const pub = await call('publisher', '/admin/v1/publish', {
+      body: { reason: 'Launch', items: [{ entityType: 'page', entityId: q2.id, revisionId: rev2 }] },
+      headers: { 'idempotency-key': 'z'.repeat(20) },
+    })
     const RB = '/admin/v1/publish/:batchId/rollback'
     const params = { batchId: String(pub.body['batchId']) }
     expect((await call('editor', RB, { params, body: { reason: 'Bad release found' }, headers: KEY })).status).toBe(403)
@@ -168,6 +279,8 @@ describe('workflow and publish endpoints (WFL-01/PUB-02 wiring)', () => {
     const ok = await call('publisher', RB, { params, body: { reason: 'Bad release found' }, headers: KEY })
     expect(ok.status).toBe(202)
     expect((await q('select 1 from pub.snapshot where entity_id=$1 and is_current', [q2.id])).rows).toHaveLength(0)
-    expect((await call('publisher', RB, { params, body: { reason: 'Bad release found' }, headers: KEY })).status).toBe(409)
+    expect((await call('publisher', RB, { params, body: { reason: 'Bad release found' }, headers: KEY })).status).toBe(
+      409,
+    )
   })
 })

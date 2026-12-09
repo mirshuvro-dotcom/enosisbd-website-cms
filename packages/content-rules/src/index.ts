@@ -63,3 +63,16 @@ export { checkIfMatch, diffDocuments, statusAfterEdit } from './concurrency'
 export type { FieldChange, IfMatchResult } from './concurrency'
 export { REDIRECT_MAX_ROWS, REDIRECT_STATUSES, parseRedirectCsv, validateRedirects } from './redirect-rules'
 export type { RedirectContext, RedirectIssue, RedirectRow, RedirectStatus } from './redirect-rules'
+export {
+  MEDIA_KINDS,
+  MEDIA_MAX_BYTES,
+  MEDIA_MAX_PIXELS,
+  MEDIA_MIME,
+  USAGE_RIGHTS,
+  checkUpload,
+  mediaMetadataIssues,
+  pdfActiveContent,
+  safeFilename,
+  sniffMedia,
+} from './media-rules'
+export type { MediaIssue, MediaKind, MediaMetaLike, MediaUpload } from './media-rules'

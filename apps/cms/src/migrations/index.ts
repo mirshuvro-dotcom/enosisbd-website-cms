@@ -22,6 +22,8 @@ import * as migration_20261209_150000_pub02_publish from './20261209_150000_pub0
 import * as migration_20261209_180149_wfl_03_version_no from './20261209_180149_wfl_03_version_no'
 import * as migration_20261209_190000_rte03_redirect_draft from './20261209_190000_rte03_redirect_draft'
 import * as migration_20261209_200000_api01_public_views from './20261209_200000_api01_public_views'
+import * as migration_20261209_205451_media_01_media_collection from './20261209_205451_media_01_media_collection'
+import * as migration_20261209_210000_med01_constraints from './20261209_210000_med01_constraints'
 
 export const migrations = [
   {
@@ -143,5 +145,15 @@ export const migrations = [
     up: migration_20261209_200000_api01_public_views.up,
     down: migration_20261209_200000_api01_public_views.down,
     name: '20261209_200000_api01_public_views',
+  },
+  {
+    up: migration_20261209_205451_media_01_media_collection.up,
+    down: migration_20261209_205451_media_01_media_collection.down,
+    name: '20261209_205451_media_01_media_collection',
+  },
+  {
+    up: migration_20261209_210000_med01_constraints.up,
+    down: migration_20261209_210000_med01_constraints.down,
+    name: '20261209_210000_med01_constraints',
   },
 ]

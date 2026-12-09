@@ -3,6 +3,7 @@ import { Author } from './Author'
 import { CaseStudy } from './CaseStudy'
 import { Client } from './Client'
 import { Industry } from './Industry'
+import { Media } from './Media'
 import { NavItem } from './NavItem'
 import { Page } from './Page'
 import { Service } from './Service'
@@ -29,4 +30,5 @@ export const collections = [
   Page,
   NavItem,
   SharedBlock,
+  Media,
 ]

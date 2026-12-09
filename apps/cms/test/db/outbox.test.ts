@@ -247,7 +247,16 @@ describe('PUB-03 outbox', () => {
     expect(row?.['last_error']).toBe('down')
     const s = await outboxStats(q, after(clock))
     expect(s.dead).toBe(1)
-    expect(evaluateAlerts({ outboxDead: s.dead, outboxLagSeconds: s.lagSeconds, publishFailures: 0, http: { total: 0, serverErrors: 0 }, snapshotStaleSeconds: null, uptimeOk: null }).map((a) => a.rule)).toContain('outbox.dead')
+    expect(
+      evaluateAlerts({
+        outboxDead: s.dead,
+        outboxLagSeconds: s.lagSeconds,
+        publishFailures: 0,
+        http: { total: 0, serverErrors: 0 },
+        snapshotStaleSeconds: null,
+        uptimeOk: null,
+      }).map((a) => a.rule),
+    ).toContain('outbox.dead')
     expect(await requeueDead(pool, after(clock))).toBe(1)
     const r = await deliverDue(pool, { send: ok, now: after(clock + 1), limit: 100 })
     expect(r.delivered).toBe(1)
@@ -323,11 +332,21 @@ describe('OPS-01 drill: a synthetic failure raises an alert within 5 minutes', (
     await q(`update ops.outbox_event set status='delivered' where status <> 'delivered'`)
     const p = await publishPage()
     const lines: Record<string, unknown>[] = []
-    const log = createLogger({ service: 'cms-worker', write: (l) => lines.push(JSON.parse(l) as Record<string, unknown>) })
+    const log = createLogger({
+      service: 'cms-worker',
+      write: (l) => lines.push(JSON.parse(l) as Record<string, unknown>),
+    })
     const metrics = createMetrics()
     const routed: Alert[] = []
     let clock = 0
-    const route = createAlertRouter([(a) => { routed.push(...a) }], { now: () => after(clock) })
+    const route = createAlertRouter(
+      [
+        (a) => {
+          routed.push(...a)
+        },
+      ],
+      { now: () => after(clock) },
+    )
     const down = () => Promise.reject(new Error('receiver answered 503'))
     let firstAlertAt: number | null = null
     // The worker ticks every 5 s; the receiver never answers.
@@ -353,9 +372,26 @@ describe('OPS-01 drill: a synthetic failure raises an alert within 5 minutes', (
 
   it('a failed publish batch alerts', async () => {
     await q(`update ops.outbox_event set status='delivered' where status <> 'delivered'`)
-    await expect(publishBatch(pool, source, { items: [], actor: { ...publisher, id: t.ids.publisher }, reason: 'x' })).rejects.toThrow()
-    await expect(publishBatch(pool, { load: () => Promise.reject(new Error('boom')) }, { items: [{ entityType: 'page', entityId: randomUUID(), revisionId: randomUUID() }], actor: { ...publisher, id: t.ids.publisher }, reason: 'x' })).rejects.toThrow('boom')
-    const r = await opsTick({ db: pool, metrics: createMetrics(), log: createLogger({ service: 's', write: () => undefined }), route: createAlertRouter([]) })
+    await expect(
+      publishBatch(pool, source, { items: [], actor: { ...publisher, id: t.ids.publisher }, reason: 'x' }),
+    ).rejects.toThrow()
+    await expect(
+      publishBatch(
+        pool,
+        { load: () => Promise.reject(new Error('boom')) },
+        {
+          items: [{ entityType: 'page', entityId: randomUUID(), revisionId: randomUUID() }],
+          actor: { ...publisher, id: t.ids.publisher },
+          reason: 'x',
+        },
+      ),
+    ).rejects.toThrow('boom')
+    const r = await opsTick({
+      db: pool,
+      metrics: createMetrics(),
+      log: createLogger({ service: 's', write: () => undefined }),
+      route: createAlertRouter([]),
+    })
     expect(r.alerts.map((a) => a.rule)).toContain('publish.failed')
   })
 })

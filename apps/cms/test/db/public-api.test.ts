@@ -18,14 +18,19 @@ let ro: pg.Client
 let api: ReturnType<typeof createPublicApi>
 let broken = false
 beforeAll(async () => {
-  t = await startTestDb('enosis_api01', [], ['wfl01_revisions.up.sql', 'rte01_route_rules.up.sql', 'pub02_publish.up.sql', 'api01_public_views.up.sql'])
+  t = await startTestDb(
+    'enosis_api01',
+    [],
+    ['wfl01_revisions.up.sql', 'rte01_route_rules.up.sql', 'pub02_publish.up.sql', 'api01_public_views.up.sql'],
+  )
   pool = new pg.Pool({ connectionString: t.uri })
   q = (text, params) => pool.query(text, params) as never
   // The API only ever sees the database through the read-only public role.
   ro = new pg.Client({ connectionString: t.uri })
   await ro.connect()
   await ro.query('set role enosis_public_ro')
-  const query: Query = (text, params) => (broken ? Promise.reject(new Error('db down')) : (ro.query(text, params) as never))
+  const query: Query = (text, params) =>
+    broken ? Promise.reject(new Error('db down')) : (ro.query(text, params) as never)
   api = createPublicApi({ query, requestId: () => 'req-1' })
 })
 afterAll(async () => {
@@ -36,16 +41,38 @@ afterAll(async () => {
 
 const pubActor = (): Actor => ({ id: t.ids.publisher, roles: ['publisher'] })
 const GOOD: PublishFacts = {
-  indexable: true, h1: 'A page title', metaTitle: 'A page title for the test suite', sections: [{ id: 's', type: 'offering', primary: true }],
-  metaDescription: 'A meta description that is long enough to avoid the length warning in the validator for this test page.',
+  indexable: true,
+  h1: 'A page title',
+  metaTitle: 'A page title for the test suite',
+  sections: [{ id: 's', type: 'offering', primary: true }],
+  metaDescription:
+    'A meta description that is long enough to avoid the length warning in the validator for this test page.',
 }
 const meta = new Map<string, { title: string; indexable: boolean; type: string }>()
 const source: PublishSource = {
   async load(item: PublishItem, run: SqlRunner): Promise<Loaded> {
-    const route = (await run(`select path from cms.route where entity_type=$1 and entity_id=$2 and state in ('reserved','live','withdrawn')`, [item.entityType, item.entityId])).rows[0]
+    const route = (
+      await run(
+        `select path from cms.route where entity_type=$1 and entity_id=$2 and state in ('reserved','live','withdrawn')`,
+        [item.entityType, item.entityId],
+      )
+    ).rows[0]
     const p = String(route?.['path'])
     const m = meta.get(item.revisionId)
-    const snapshot = { entityType: item.entityType, entityId: item.entityId, path: p, template: { key: 'page-company' }, h1: m?.title ?? 'h', summary: 'S', seo: { title: 't', description: 'd', canonical: `https://x.test${p}`, robots: 'index,follow', breadcrumbs: [] }, toc: [], sections: [], links: {}, related: {}, jsonLdInputs: { name: 'n', description: 'd', url: p, sections: [] } } as PageSnapshotBody
+    const snapshot = {
+      entityType: item.entityType,
+      entityId: item.entityId,
+      path: p,
+      template: { key: 'page-company' },
+      h1: m?.title ?? 'h',
+      summary: 'S',
+      seo: { title: 't', description: 'd', canonical: `https://x.test${p}`, robots: 'index,follow', breadcrumbs: [] },
+      toc: [],
+      sections: [],
+      links: {},
+      related: {},
+      jsonLdInputs: { name: 'n', description: 'd', url: p, sections: [] },
+    } as PageSnapshotBody
     return { snapshot, facts: GOOD, indexable: m?.indexable ?? true, lastmod: new Date('2026-06-01T00:00:00Z') }
   },
 }
@@ -57,10 +84,15 @@ async function live(o: { type?: string; title?: string; indexable?: boolean; pat
   await reserveRoute(q, { path, entityType: type, entityId })
   const r = await createRevision(q, { entityType: type, entityId, content: { n }, authorId: t.ids.editor })
   meta.set(r.id, { title: o.title ?? `Title ${String(n)}`, indexable: o.indexable ?? true, type })
-  await publishBatch(pool, source, { items: [{ entityType: type, entityId, revisionId: r.id }], actor: pubActor(), reason: 'Go live' })
+  await publishBatch(pool, source, {
+    items: [{ entityType: type, entityId, revisionId: r.id }],
+    actor: pubActor(),
+    reason: 'Go live',
+  })
   return { entityId, path }
 }
-const get = (path: string, init: RequestInit = {}) => api.handle(new Request(`https://api.test/api/public/v1${path}`, init))
+const get = (path: string, init: RequestInit = {}) =>
+  api.handle(new Request(`https://api.test/api/public/v1${path}`, init))
 const resolve = (p: string, init?: RequestInit) => get(`/routes/resolve?path=${encodeURIComponent(p)}`, init)
 
 describe('API-01 public content API (connected as enosis_public_ro)', () => {
@@ -95,13 +127,21 @@ describe('API-01 public content API (connected as enosis_public_ro)', () => {
 
   it('resolve: old → one-hop 301 → new 200 after a path change (RTE-02), 410 for a gone redirect, retired route follows its status', async () => {
     const p = await live()
-    await changeRoutePath(pool, source, { entityType: 'page', entityId: p.entityId, newPath: '/api/renamed', actor: pubActor(), reason: 'Rename' })
+    await changeRoutePath(pool, source, {
+      entityType: 'page',
+      entityId: p.entityId,
+      newPath: '/api/renamed',
+      actor: pubActor(),
+      reason: 'Rename',
+    })
     const r = await resolve(p.path)
     expect(r.status).toBe(301)
     expect(r.headers.get('location')).toBe('/api/renamed')
     expect(await r.json()).toEqual({ status: 301, location: '/api/renamed' })
     expect((await resolve('/api/renamed')).status).toBe(200)
-    await q(`insert into cms.redirect(from_path, status_code, reason, approved_by) values ('/api/gone',410,'x',$1)`, [t.ids.publisher])
+    await q(`insert into cms.redirect(from_path, status_code, reason, approved_by) values ('/api/gone',410,'x',$1)`, [
+      t.ids.publisher,
+    ])
     expect((await resolve('/api/gone')).status).toBe(410)
     const e = await reserveRoute(q, { path: '/api/retired', entityType: 'page', entityId: randomUUID() })
     await transitionRoute(q, e.id, 'retired', { retiredStatus: 410 })
@@ -142,12 +182,18 @@ describe('API-01 public content API (connected as enosis_public_ro)', () => {
   })
 
   it('lists: cards for a collection with limit and cursor; unsupported filters and bad limits are 400', async () => {
-    for (let i = 0; i < 3; i++) await live({ type: 'article', title: `Art ${String(i)}`, path: `/api/insights/a-${String(i)}` })
-    const first = (await (await get('/lists/articles?limit=2')).json()) as { items: { id: string; title: string; href: string; summary?: string }[]; nextCursor: string | null }
+    for (let i = 0; i < 3; i++)
+      await live({ type: 'article', title: `Art ${String(i)}`, path: `/api/insights/a-${String(i)}` })
+    const first = (await (await get('/lists/articles?limit=2')).json()) as {
+      items: { id: string; title: string; href: string; summary?: string }[]
+      nextCursor: string | null
+    }
     expect(first.items.map((i) => i.href)).toEqual(['/api/insights/a-0', '/api/insights/a-1'])
     expect(first.items[0]).toMatchObject({ title: 'Art 0', summary: 'S' })
     expect(first.nextCursor).toBe('/api/insights/a-1')
-    const second = (await (await get(`/lists/articles?limit=2&cursor=${encodeURIComponent(first.nextCursor ?? '')}`)).json()) as { items: unknown[]; nextCursor: string | null }
+    const second = (await (
+      await get(`/lists/articles?limit=2&cursor=${encodeURIComponent(first.nextCursor ?? '')}`)
+    ).json()) as { items: unknown[]; nextCursor: string | null }
     expect(second.items).toHaveLength(1)
     expect(second.nextCursor).toBeNull()
     expect((await get('/lists/articles?limit=51')).status).toBe(400)

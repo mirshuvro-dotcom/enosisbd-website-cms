@@ -19,15 +19,35 @@ const create = async () =>
     ...(await t.as('editor')),
     draft: true,
     data: {
-      internalName: `c${String(++n)}`, title: 'Title', h1: 'H1', slug: `conc-${String(n)}`, pageKind: 'company',
-      sections: [{ blockType: 'direct_summary', variant: 'standard', enabled: true, payload: SECTIONS.get('direct_summary')?.fixtures['typical'] }],
+      internalName: `c${String(++n)}`,
+      title: 'Title',
+      h1: 'H1',
+      slug: `conc-${String(n)}`,
+      pageKind: 'company',
+      sections: [
+        {
+          blockType: 'direct_summary',
+          variant: 'standard',
+          enabled: true,
+          payload: SECTIONS.get('direct_summary')?.fixtures['typical'],
+        },
+      ],
     },
   })) as unknown as { id: string; versionNo: number }
 const get = async (id: string) =>
-  (await t.payload.findByID({ collection: 'page', id, depth: 0, draft: true })) as unknown as { versionNo: number; workflowStatus: string; title: string; internalName: string }
+  (await t.payload.findByID({ collection: 'page', id, depth: 0, draft: true })) as unknown as {
+    versionNo: number
+    workflowStatus: string
+    title: string
+    internalName: string
+  }
 async function update(id: string, data: Record<string, unknown>, o: Opts = {}) {
   return t.payload.update({
-    collection: 'page', id, draft: true, data, ...(await t.as(o.asRole ?? 'editor')),
+    collection: 'page',
+    id,
+    draft: true,
+    data,
+    ...(await t.as(o.asRole ?? 'editor')),
     ...(o.ifMatch ? { context: { ifMatch: o.ifMatch } } : {}),
     ...(o.method ? { req: { method: o.method, headers: new Headers(o.header ? { 'if-match': o.header } : {}) } } : {}),
   } as never) as unknown as Promise<{ versionNo: number; workflowStatus: string }>
