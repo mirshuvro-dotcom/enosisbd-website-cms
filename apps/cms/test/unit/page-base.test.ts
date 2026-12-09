@@ -86,7 +86,8 @@ describe('pageBase + seoRecord schema snapshot (MOD-01)', () => {
 })
 
 describe('no copy-paste of the page base (MOD-01 acceptance: one shared definition)', () => {
-  const identity = ['slug', 'templateKey', 'internalName', 'workflowStatus']
+  // A bare `slug`/`workflowStatus` is allowed on plain entities (technology, author); templateKey, internalName and an SEO record mean a routable page.
+  const identity = ['templateKey', 'internalName']
   const names = (c: CollectionConfig) => c.fields.flatMap((f) => ('name' in f ? [f.name] : []))
 
   it('every collection that has page identity fields was built by definePageCollection', () => {
@@ -107,7 +108,7 @@ describe('no copy-paste of the page base (MOD-01 acceptance: one shared definiti
   })
 
   it('the detector itself works: a hand-rolled collection would be flagged', () => {
-    const rogue: CollectionConfig = { slug: 'rogue', fields: [{ name: 'slug', type: 'text' }] }
+    const rogue: CollectionConfig = { slug: 'rogue', fields: [{ name: 'templateKey', type: 'text' }] }
     expect(identity.some((n) => names(rogue).includes(n))).toBe(true)
     expect((rogue.custom as { pageLike?: boolean } | undefined)?.pageLike).toBeUndefined()
   })

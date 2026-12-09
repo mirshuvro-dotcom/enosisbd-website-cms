@@ -57,6 +57,14 @@ export const allowField = (capability: Capability): Tagged<FieldAccess> =>
     [capability],
   )
 
+/** Field access satisfied by ANY of the capabilities (e.g. an array both editors and reviewers may touch; its sub-fields narrow who changes what). */
+export const allowFieldAny = (...capabilities: Capability[]): Tagged<FieldAccess> =>
+  tag(async ({ req }) => {
+    if (capabilities.some((c) => canWithMfa(req.user, c))) return true
+    await auditDenial(req, { capability: capabilities.join('|'), kind: 'field' })
+    return false
+  }, capabilities)
+
 /** Context flag only the (future, WFL-*) publish workflow may set. Native `_status: 'published'` is workflow bypass (ADR-005). */
 export const PUBLISH_CONTEXT_KEY = 'enosisPublishWorkflow'
 

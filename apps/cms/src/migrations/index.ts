@@ -4,6 +4,8 @@ import * as migration_20261209_103922_mfa from './20261209_103922_mfa'
 import * as migration_20261209_110000_audit_hardening from './20261209_110000_audit_hardening'
 import * as migration_20261209_120919_mod_02_services from './20261209_120919_mod_02_services'
 import * as migration_20261209_121500_mod02_constraints from './20261209_121500_mod02_constraints'
+import * as migration_20261209_122212_mod_03_proof_entities from './20261209_122212_mod_03_proof_entities'
+import * as migration_20261209_123000_mod03_constraints from './20261209_123000_mod03_constraints'
 
 export const migrations = [
   {
@@ -35,5 +37,15 @@ export const migrations = [
     up: migration_20261209_121500_mod02_constraints.up,
     down: migration_20261209_121500_mod02_constraints.down,
     name: '20261209_121500_mod02_constraints',
+  },
+  {
+    up: migration_20261209_122212_mod_03_proof_entities.up,
+    down: migration_20261209_122212_mod_03_proof_entities.down,
+    name: '20261209_122212_mod_03_proof_entities',
+  },
+  {
+    up: migration_20261209_123000_mod03_constraints.up,
+    down: migration_20261209_123000_mod03_constraints.down,
+    name: '20261209_123000_mod03_constraints',
   },
 ]

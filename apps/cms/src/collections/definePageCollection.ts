@@ -1,5 +1,6 @@
 import type { CollectionBeforeChangeHook, CollectionBeforeValidateHook, CollectionConfig, Field } from 'payload'
 import { allow, allowAny, forbidDirectPublish } from '../access/payload'
+import type { Capability } from '../access/permissions'
 import { auditHooks } from '../audit/hooks'
 import { pageBase } from '../fields/pageBase'
 
@@ -21,6 +22,8 @@ interface PageCollectionOptions {
   labels?: CollectionConfig['labels']
   /** Server-side derivations that must run before validation (e.g. a service's templateKey from its variant). */
   beforeValidate?: CollectionBeforeValidateHook[]
+  /** Extra capabilities that may update (their field-level rules still narrow what they can change), e.g. `review.content` for evidence fields. */
+  alsoUpdatableBy?: Capability[]
 }
 
 /**
@@ -28,7 +31,9 @@ interface PageCollectionOptions {
  * shared base + SEO fields, drafts, RBAC from the permission matrix, audit hooks, native-publish block, no API delete.
  */
 export function definePageCollection(opts: PageCollectionOptions): CollectionConfig {
-  const update: CollectionConfig['access'] = { update: allowAny('content.edit', 'seo.canonical.edit') }
+  const update: CollectionConfig['access'] = {
+    update: allowAny('content.edit', 'seo.canonical.edit', ...(opts.alsoUpdatableBy ?? [])),
+  }
   return {
     slug: opts.slug,
     ...(opts.labels ? { labels: opts.labels } : {}),

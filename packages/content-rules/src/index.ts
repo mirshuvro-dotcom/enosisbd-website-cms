@@ -2,3 +2,12 @@
 export { SLUG_MAX_LENGTH, isValidCanonicalOverride, isValidSlug } from './page-rules'
 export { SERVICE_VARIANTS, isServiceVariant, serviceTemplateKey, visibleOffers } from './service-rules'
 export type { OfferLike, ServiceVariant } from './service-rules'
+export {
+  EVIDENCE_STATES,
+  INDUSTRY_TIERS,
+  PERMISSION_STATES,
+  clientVisibility,
+  industryPublishBlockers,
+  renderableCredentials,
+} from './proof-rules'
+export type { ClientVisibility, CredentialLike, EvidenceState, IndustryTier, PermissionState } from './proof-rules'

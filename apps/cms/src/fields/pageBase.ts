@@ -4,7 +4,7 @@ import { allowField, allowFieldBy, serverOnly } from '../access/payload'
 import { seoRecord } from './seoRecord'
 
 /** Mirrors cms.content_status. Owned by the workflow (WFL-01); never writable through the API. */
-const CONTENT_STATUSES = [
+export const CONTENT_STATUSES = [
   'draft',
   'in_review',
   'changes_requested',
