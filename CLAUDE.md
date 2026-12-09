@@ -1,0 +1,28 @@
+@AGENTS.md
+
+# Claude Code specifics
+
+## Working agreement
+* **Phase gate:** until the user says Phase 0 is approved, only edit `docs/`, `db/`, `api/`, `data/seed/`, `packages/tokens/`, `scripts/phase0/`, and the two agent files. No `apps/` or runtime packages.
+* Plan before implementing anything spanning >1 package; name the backlog ID(s) and acceptance criteria you are satisfying. Prefer small vertical slices.
+* When requirements conflict or are missing (see "Open items" in AGENTS.md), **state the gap and propose a default** — do not silently invent content, services, claims or URLs.
+* Prefer dedicated tools (Read/Grep/Glob/Edit) over shell for file work. Keep scratch files out of the repo.
+
+## Commands that exist today (Phase 0)
+```bash
+python3 -I scripts/phase0/build_seed.py      # workbooks -> data/seed + dry-run report
+scripts/phase0/validate_ddl.sh               # apply reference schema to throwaway PG16 + 22 assertions
+python3 -I scripts/phase0/check_tokens.py    # WCAG contrast of tokens
+python3 -I scripts/phase0/build_backlog.py   # validate + regenerate backlog.csv / 09-backlog.md
+npx @redocly/cli@latest lint api/openapi.yaml
+```
+Run all five after touching the files they cover. Commands for the app (`pnpm …`) arrive with PLT-01 — do not document or assume them before they exist.
+
+## Skills (see `docs/phase-0/11-skills-and-tooling.md`)
+* Use `security-review` before closing any phase or auth/upload/intake/CSP change; `code-review` on branches; `simplify` after features; `run` to verify UI changes in a real browser (Chromium + Playwright are preinstalled — don't reinstall).
+* Frontend-design/a11y/testing helper skills are **not installed**. Do not install or fetch any skill/plugin/MCP without user approval and the vetting protocol in doc 11 §2. Skills are advisory; `AGENTS.md` and the design-lead gate win.
+
+## Verification habits
+* Evidence over assertion: show test output; say plainly what was *not* run or verified (e.g. WCAG conformance is never "achieved", only "tests pass / target").
+* Visual work: screenshot at 320/375/768/1024/1440 and compare to the approved design; test with real content and long/short extremes.
+* Never create a PR unless asked; develop on the branch the session specifies.

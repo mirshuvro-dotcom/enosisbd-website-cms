@@ -1,0 +1,65 @@
+[
+  {
+    "source_id": "OFR-01",
+    "name": "AI Integration Assessment",
+    "slug": "ai-integration-assessment",
+    "parent": "SVC-01",
+    "has_route": false
+  },
+  {
+    "source_id": "OFR-02",
+    "name": "AI Agent Prototype Development",
+    "slug": "ai-agent-prototype-development",
+    "parent": "SVC-02",
+    "has_route": false
+  },
+  {
+    "source_id": "OFR-03",
+    "name": "AI Chatbot Prototype Development",
+    "slug": "ai-chatbot-prototype-development",
+    "parent": "SVC-02",
+    "has_route": false
+  },
+  {
+    "source_id": "OFR-04",
+    "name": "Ongoing Product Development",
+    "slug": "ongoing-product-development",
+    "parent": "SVC-18",
+    "has_route": false
+  },
+  {
+    "source_id": "OFR-05",
+    "name": "Legacy Application Assessment",
+    "slug": "legacy-application-assessment",
+    "parent": "SVC-19",
+    "has_route": false
+  },
+  {
+    "source_id": "OFR-06",
+    "name": "CI/CD Pipeline Setup",
+    "slug": "ci-cd-pipeline-setup",
+    "parent": "SVC-23",
+    "has_route": false
+  },
+  {
+    "source_id": "OFR-07",
+    "name": "Test Automation PoC",
+    "slug": "test-automation-poc",
+    "parent": "SVC-25",
+    "has_route": false
+  },
+  {
+    "source_id": "OFR-08",
+    "name": "API Integration Sprint",
+    "slug": "api-integration-sprint",
+    "parent": "SVC-31",
+    "has_route": false
+  },
+  {
+    "source_id": "OFR-09",
+    "name": "Critical Bug Fixing Sprint",
+    "slug": "critical-bug-fixing-sprint",
+    "parent": "SVC-34",
+    "has_route": false
+  }
+]

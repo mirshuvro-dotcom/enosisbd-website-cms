@@ -1,0 +1,373 @@
+openapi: 3.1.0
+info:
+  title: Enosis Website Content & Workflow API
+  version: 1.0.0-phase0
+  description: |
+    Three surfaces, three trust levels:
+    1. **Public Content API** (`/api/public/v1`) — read-only, serves *published snapshots only*. Used by the Next.js site.
+       Backed by the `pub` schema and the `enosis_public_ro` DB role; it cannot see drafts.
+    2. **Workflow API** (`/api/admin/v1`) — authenticated, RBAC-enforced server-side. Custom actions only;
+       plain CRUD on collections is Payload's native REST/Local API and is not re-specified here.
+    3. **Intake API** (`/api/intake/v1`) — public write for forms and consent. Validated, rate-limited, spam-checked.
+    Rules: versioned path; bounded fields; cursor pagination; every error is RFC 9457 problem+json with a `requestId`.
+servers:
+  - url: https://www.enosisbd.com
+    description: production
+  - url: https://staging.enosisbd.com
+    description: staging (protected; noindex)
+tags:
+  - {name: Public, description: Published snapshots}
+  - {name: Workflow, description: 'Review, publish, preview, impact'}
+  - {name: Intake, description: 'Forms and consent'}
+paths:
+  /api/public/v1/routes/resolve:
+    get:
+      tags: [Public]
+      operationId: resolveRoute
+      security: []
+      summary: Resolve a request path to a snapshot, redirect, or terminal status
+      description: Single entry point for the frontend router. Never returns 404 for a backend failure (see 503).
+      parameters:
+        - {name: path, in: query, required: true, schema: {type: string, pattern: '^/', maxLength: 300}}
+      responses:
+        '200': {description: Page snapshot, content: {application/json: {schema: {$ref: '#/components/schemas/PageSnapshot'}}}}
+        '301': {description: Permanent redirect (one hop), content: {application/json: {schema: {$ref: '#/components/schemas/RedirectResult'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '410': {$ref: '#/components/responses/Gone'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/public/v1/navigation:
+    get:
+      tags: [Public]
+      operationId: getNavigation
+      security: []
+      summary: Resolved menus (header, footer, utility); disabled, scheduled-out, draft, archived and invalid targets already removed
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/NavigationSnapshot'}}}}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/public/v1/site-settings:
+    get:
+      tags: [Public]
+      operationId: getSiteSettings
+      security: []
+      summary: Global settings (logo variants, contacts, social, notices, feature flags)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SiteSettingsSnapshot'}}}}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/public/v1/lists/{collection}:
+    get:
+      tags: [Public]
+      operationId: listPublished
+      security: []
+      summary: Card lists for hubs and search (bounded fields, cursor pagination)
+      parameters:
+        - {name: collection, in: path, required: true, schema: {type: string, enum: [services, industries, case-studies, articles]}}
+        - {name: category, in: query, schema: {type: string, maxLength: 80}}
+        - {name: industry, in: query, schema: {type: string, maxLength: 80}}
+        - {name: service, in: query, schema: {type: string, maxLength: 80}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 24}}
+        - {name: cursor, in: query, schema: {type: string, maxLength: 200}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/CardPage'}}}}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/public/v1/sitemap:
+    get:
+      tags: [Public]
+      operationId: getSitemapEntries
+      security: []
+      summary: Canonical, indexable, 200 pages only; lastmod only for meaningful changes
+      parameters: [{name: cursor, in: query, schema: {type: string}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, required: [entries], properties: {entries: {type: array, maxItems: 5000, items: {type: object, required: [path], properties: {path: {type: string}, lastmod: {type: string, format: date-time}}}}, nextCursor: {type: [string, 'null']}}}}}}
+  /api/public/v1/preview/{token}:
+    get:
+      tags: [Public]
+      operationId: getPreview
+      security: []
+      summary: Draft render payload for a signed, expiring preview token (noindex, no-store)
+      description: 'Token = HMAC-signed payload (entityType, entityId, revisionId, exp <= 30 min, actorId). Responses carry X-Robots-Tag noindex,nofollow and Cache-Control no-store.'
+      parameters: [{name: token, in: path, required: true, schema: {type: string, maxLength: 1024}}]
+      responses:
+        '200': {description: Draft snapshot, content: {application/json: {schema: {$ref: '#/components/schemas/PageSnapshot'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/admin/v1/{entityType}/{id}/submit-review:
+    post:
+      tags: [Workflow]
+      operationId: submitForReview
+      summary: Draft → In review (Editor). Runs non-blocking validation and returns warnings.
+      security: [{session: []}]
+      parameters: [{$ref: '#/components/parameters/EntityType'}, {$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/IfMatchVersion'}]
+      responses:
+        '200': {description: Submitted, content: {application/json: {schema: {$ref: '#/components/schemas/ValidationReport'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/admin/v1/{entityType}/{id}/decisions:
+    post:
+      tags: [Workflow]
+      operationId: recordDecision
+      summary: Subject-matter / SEO / legal reviewer approves or requests changes. Bound to revision content hash.
+      security: [{session: []}]
+      parameters: [{$ref: '#/components/parameters/EntityType'}, {$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/DecisionRequest'}}}
+      responses:
+        '201': {description: Recorded}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {description: Revision hash changed since review began, content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+  /api/admin/v1/publish:
+    post:
+      tags: [Workflow]
+      operationId: publish
+      summary: Validate and atomically publish a batch (Publisher only). Failed validation leaves the live snapshot untouched.
+      security: [{session: []}]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PublishRequest'}}}
+      responses:
+        '202': {description: Batch committed; cache invalidation queued, content: {application/json: {schema: {$ref: '#/components/schemas/PublishResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {description: Validation failed; nothing published, content: {application/json: {schema: {$ref: '#/components/schemas/ValidationReport'}}}}
+  /api/admin/v1/publish/{batchId}/rollback:
+    post:
+      tags: [Workflow]
+      operationId: rollback
+      summary: Create a NEW audited batch that re-publishes a prior revision after validation
+      security: [{session: []}]
+      parameters: [{name: batchId, in: path, required: true, schema: {type: string, format: uuid}}, {$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [reason], properties: {reason: {type: string, minLength: 10, maxLength: 500}}}}}}
+      responses:
+        '202': {description: Accepted, content: {application/json: {schema: {$ref: '#/components/schemas/PublishResult'}}}}
+        '422': {description: Rollback target no longer valid, content: {application/json: {schema: {$ref: '#/components/schemas/ValidationReport'}}}}
+  /api/admin/v1/{entityType}/{id}/preview-token:
+    post:
+      tags: [Workflow]
+      operationId: createPreviewToken
+      summary: Mint a signed, expiring preview token
+      security: [{session: []}]
+      parameters: [{$ref: '#/components/parameters/EntityType'}, {$ref: '#/components/parameters/Id'}]
+      requestBody: {content: {application/json: {schema: {type: object, properties: {revisionId: {type: string, format: uuid}, asOf: {type: string, format: date-time, description: Preview scheduled visibility at a future instant}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, required: [url, expiresAt], properties: {url: {type: string, format: uri}, expiresAt: {type: string, format: date-time}}}}}}
+  /api/admin/v1/{entityType}/{id}/impact:
+    get:
+      tags: [Workflow]
+      operationId: getImpactReport
+      summary: Routes, menus, related blocks, redirects and shared blocks affected by a change or deletion
+      security: [{session: []}]
+      parameters: [{$ref: '#/components/parameters/EntityType'}, {$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ImpactReport'}}}}
+  /api/admin/v1/import/dry-run:
+    post:
+      tags: [Workflow]
+      operationId: importDryRun
+      summary: Validate a workbook against the mapper rules; writes ops.import_log only. Administrator only.
+      security: [{session: []}]
+      requestBody: {required: true, content: {multipart/form-data: {schema: {type: object, required: [file, kind], properties: {kind: {type: string, enum: [services, industries]}, file: {type: string, format: binary}}}}}}
+      responses:
+        '200': {description: Report, content: {application/json: {schema: {$ref: '#/components/schemas/ValidationReport'}}}}
+  /api/intake/v1/forms/{formKey}/submissions:
+    post:
+      tags: [Intake]
+      operationId: submitForm
+      security: []
+      summary: Validate, rate-limit, spam-check, persist and enqueue CRM delivery
+      description: |
+        Response confirms **acceptance**, never CRM delivery (CRM-04). Fields are server-validated against the form definition;
+        unknown fields are rejected. Response bodies never echo submitted PII.
+      parameters: [{name: formKey, in: path, required: true, schema: {type: string, pattern: '^[a-z0-9-]{1,60}$'}}, {$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/FormSubmission'}}}}
+      responses:
+        '202': {description: Accepted, content: {application/json: {schema: {type: object, required: [submissionId], properties: {submissionId: {type: string, format: uuid}}}}}}
+        '422': {description: 'Field errors (accessible and per-field)', content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+        '429': {description: Rate limited, headers: {Retry-After: {schema: {type: integer}}}, content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+  /api/intake/v1/consent:
+    post:
+      tags: [Intake]
+      operationId: recordConsent
+      security: []
+      summary: Record a consent choice (necessary, analytics, marketing)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ConsentChoice'}}}}
+      responses:
+        '204': {description: Recorded}
+  /api/hooks/v1/cache-revalidate:
+    post:
+      tags: [Workflow]
+      operationId: revalidateWebhook
+      summary: CMS → web signed webhook (HMAC SHA-256, timestamp ±5 min, replay-protected). Carries cache tags, never content.
+      security: [{hmac: []}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [batchSeq, tags], properties: {batchSeq: {type: integer}, tags: {type: array, maxItems: 500, items: {type: string, maxLength: 120}}}}}}}
+      responses:
+        '204': {description: Revalidated}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: payload-token, description: 'HttpOnly, Secure, SameSite=Lax session. MFA enforced for non-analyst roles.'}
+    hmac: {type: apiKey, in: header, name: X-Enosis-Signature}
+  parameters:
+    EntityType: {name: entityType, in: path, required: true, schema: {type: string, enum: [service-categories, services, industries, case-studies, articles, pages, shared-blocks, navigation, site-settings]}}
+    Id: {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    IfMatchVersion: {name: If-Match, in: header, required: true, description: 'Entity version_no (optimistic concurrency)', schema: {type: string, pattern: '^[0-9]+$'}}
+    IdempotencyKey: {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 16, maxLength: 80}}
+  responses:
+    NotFound: {description: Unknown path, content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+    Gone: {description: Authorized permanent retirement, content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+    Unavailable: {description: No last-known-good snapshot available, headers: {Retry-After: {schema: {type: integer}}}, content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+    Unauthorized: {description: Missing/invalid credential, content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+    Forbidden: {description: Role lacks permission (enforced server-side), content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+    Conflict: {description: Stale version_no, content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, requestId]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        requestId: {type: string}
+        errors: {type: array, items: {type: object, required: [field, message], properties: {field: {type: string}, message: {type: string}}}}
+    RedirectResult:
+      type: object
+      required: [status, location]
+      properties: {status: {type: integer, enum: [301, 308]}, location: {type: string}}
+    SeoSnapshot:
+      type: object
+      required: [title, description, canonical, robots]
+      properties:
+        title: {type: string}
+        description: {type: string}
+        canonical: {type: string, format: uri}
+        robots: {type: string, examples: ['index,follow']}
+        openGraph: {type: object, properties: {title: {type: string}, description: {type: string}, image: {$ref: '#/components/schemas/MediaRef'}}}
+        jsonLd: {type: array, description: Pre-built from visible approved facts only, items: {type: object}}
+        breadcrumbs: {type: array, items: {type: object, required: [label, path], properties: {label: {type: string}, path: {type: string}}}}
+    MediaRef:
+      type: object
+      required: [url, width, height]
+      properties: {url: {type: string, format: uri}, width: {type: integer}, height: {type: integer}, alt: {type: string}, decorative: {type: boolean}, blurhash: {type: string}}
+    SectionSnapshot:
+      type: object
+      description: Only enabled, currently-visible sections are present. `data` is validated against the registry schema for (type, schemaVersion).
+      required: [id, type, schemaVersion, data]
+      properties:
+        id: {type: string, format: uuid}
+        type: {type: string}
+        schemaVersion: {type: integer, minimum: 1}
+        variant: {type: string}
+        anchor: {type: string}
+        data: {type: object}
+    PageSnapshot:
+      type: object
+      required: [entityType, entityId, path, template, h1, seo, sections, publishedAt, contentHash]
+      properties:
+        entityType: {type: string}
+        entityId: {type: string, format: uuid}
+        path: {type: string}
+        template: {type: object, required: [key], properties: {key: {type: string}, variant: {type: string}}}
+        h1: {type: string}
+        summary: {type: string}
+        hero: {$ref: '#/components/schemas/MediaRef'}
+        seo: {$ref: '#/components/schemas/SeoSnapshot'}
+        toc: {type: array, items: {type: object, required: [anchor, label], properties: {anchor: {type: string}, label: {type: string}}}}
+        sections: {type: array, items: {$ref: '#/components/schemas/SectionSnapshot'}}
+        publishedAt: {type: string, format: date-time}
+        contentHash: {type: string}
+    NavNode:
+      type: object
+      required: [id, label]
+      properties:
+        id: {type: string, format: uuid}
+        label: {type: string}
+        href: {type: string}
+        external: {type: boolean}
+        children: {type: array, items: {$ref: '#/components/schemas/NavNode'}}
+    NavigationSnapshot:
+      type: object
+      required: [header, footer, utility]
+      properties:
+        header: {type: array, items: {$ref: '#/components/schemas/NavNode'}}
+        footer: {type: array, items: {$ref: '#/components/schemas/NavNode'}}
+        utility: {type: array, items: {$ref: '#/components/schemas/NavNode'}}
+    SiteSettingsSnapshot:
+      type: object
+      required: [organization, features]
+      properties:
+        organization: {type: object}
+        contacts: {type: object}
+        social: {type: array, items: {type: object}}
+        notices: {type: array, items: {type: object}}
+        features: {type: object, properties: {search: {type: boolean}, chatbot: {type: boolean}, resourceGating: {type: boolean}, campaignBanner: {type: boolean}}}
+    Card:
+      type: object
+      required: [id, title, href]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        summary: {type: string}
+        href: {type: string}
+        category: {type: string}
+        image: {$ref: '#/components/schemas/MediaRef'}
+    CardPage:
+      type: object
+      required: [items]
+      properties: {items: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/Card'}}, nextCursor: {type: [string, 'null']}}
+    DecisionRequest:
+      type: object
+      required: [kind, decision, contentHash]
+      properties:
+        kind: {type: string, enum: [content, seo, legal]}
+        decision: {type: string, enum: [approved, rejected]}
+        contentHash: {type: string, pattern: '^[a-f0-9]{64}$'}
+        comment: {type: string, maxLength: 2000}
+    PublishRequest:
+      type: object
+      required: [items]
+      properties:
+        reason: {type: string, maxLength: 500}
+        scheduledFor: {type: string, format: date-time, description: Stored UTC}
+        items: {type: array, minItems: 1, maxItems: 100, items: {type: object, required: [entityType, entityId, revisionId], properties: {entityType: {type: string}, entityId: {type: string, format: uuid}, revisionId: {type: string, format: uuid}}}}
+    PublishResult:
+      type: object
+      required: [batchId, seq, status]
+      properties: {batchId: {type: string, format: uuid}, seq: {type: integer}, status: {type: string, enum: [committed, scheduled]}, invalidatedTags: {type: array, items: {type: string}}}
+    ValidationReport:
+      type: object
+      required: [ok, blocking, warnings]
+      properties:
+        ok: {type: boolean}
+        blocking: {type: array, items: {$ref: '#/components/schemas/Finding'}}
+        warnings: {type: array, items: {$ref: '#/components/schemas/Finding'}}
+    Finding:
+      type: object
+      required: [rule, message]
+      properties:
+        rule: {type: string, description: 'Stable rule id, e.g. PUB-H1-001, PUB-PROOF-003, SEO-DUP-TITLE'}
+        message: {type: string}
+        entityId: {type: string, format: uuid}
+        sectionId: {type: string, format: uuid}
+        field: {type: string}
+    ImpactReport:
+      type: object
+      required: [routes, menus, inboundLinks, sharedBlocks]
+      properties:
+        routes: {type: array, items: {type: string}}
+        menus: {type: array, items: {type: string}}
+        inboundLinks: {type: array, items: {type: object, required: [entityType, entityId], properties: {entityType: {type: string}, entityId: {type: string, format: uuid}}}}
+        sharedBlocks: {type: array, items: {type: string}}
+        redirectsToCreate: {type: array, items: {type: object, properties: {from: {type: string}, to: {type: string}}}}
+    FormSubmission:
+      type: object
+      required: [fields, consent]
+      additionalProperties: false
+      properties:
+        fields: {type: object, description: Validated against the form definition; no unknown keys, additionalProperties: {type: string, maxLength: 5000}}
+        consent: {type: object, required: [noticeVersion, accepted], properties: {noticeVersion: {type: string}, accepted: {type: boolean, const: true}}}
+        attribution: {type: object, description: Client-supplied hints; server re-derives referrer and landing URL, properties: {landingPath: {type: string, maxLength: 300}, utm: {type: object, additionalProperties: {type: string, maxLength: 200}}}}
+        source: {type: object, properties: {entityType: {type: string}, entityId: {type: string, format: uuid}}}
+        challenge: {type: string, maxLength: 4096, description: Bot-challenge token verified server-side}
+    ConsentChoice:
+      type: object
+      required: [noticeVersion, analytics, marketing]
+      properties: {noticeVersion: {type: string}, analytics: {type: boolean}, marketing: {type: boolean}, region: {type: string, maxLength: 8}}

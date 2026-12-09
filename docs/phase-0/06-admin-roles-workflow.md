@@ -1,0 +1,77 @@
+# 06 · CMS administration: screens, permissions, workflow, navigation, section customisation
+
+## 1. Role × capability matrix (server-enforced; single source `apps/cms/src/access/permissions.ts`)
+
+`✔` allowed · `own` own drafts only · `—` denied. Spec §8. No role is "super"; Administrator cannot bypass approval.
+
+| Capability | Admin | Editor | SME reviewer | SEO reviewer | Publisher | Analyst |
+|---|---|---|---|---|---|---|
+| Users, roles, MFA reset | ✔ | — | — | — | — | — |
+| System/integration settings (CRM, webhooks, feature flags) | ✔ | — | — | — | — | — |
+| Create/edit drafts (content, sections, media) | — | ✔ | — | — | — | — |
+| Reorder/hide/restore sections, reset to preset (with preview) | — | ✔ | — | — | — | — |
+| Edit navigation drafts | — | ✔ | — | — | — | — |
+| Submit for review | — | ✔ | — | — | — | — |
+| Approve/reject **content & claims** (bound to hash) | — | — | ✔ | — | — | — |
+| Approve/reject **SEO** (URL, intent, metadata, redirects, internal links) | — | — | — | ✔ | — | — |
+| Edit `canonical_override`, `robots` directives, slug of live page | — | — | — | ✔ | — | — |
+| Create redirect (draft) / activate redirect | — | — | — | ✔ / — | — / ✔ | — |
+| Publish, schedule, unpublish, rollback | — | — | — | — | ✔ | — |
+| Publish nav / global settings / shared blocks | — | — | — | — | ✔ | — |
+| Retire permanently (410) | — | — | — | — | ✔ (+SEO approval) | — |
+| Waive a waivable finding | — | — | — | — | ✔ with reason | — |
+| Delete referenced entity | — | — | — | — | — (impact report; archive instead) | — |
+| Read content, reports, audit log | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ (no PII) |
+| Read lead data (`ops.*`) | ✔ (restricted) | — | — | — | — | aggregate only |
+
+Rules: reviewer ≠ author of the revision (4-eyes); Publisher ≠ sole approver of own edit; all denials return 403 and are audited; field-level access hides restricted fields in the UI *and* the API. MFA mandatory for all but Analyst; sessions 8 h idle 30 min; no shared accounts.
+
+## 2. Workflow (state machine)
+
+```mermaid
+stateDiagram-v2
+  [*] --> Draft
+  Draft --> InReview: Editor submits (non-blocking warnings shown)
+  InReview --> ChangesRequested: reviewer rejects + comment
+  ChangesRequested --> Draft: editor revises (approvals invalidated)
+  InReview --> Approved: all required approvals match content_hash
+  Approved --> Draft: reviewed field edited (hash changes)
+  Approved --> Scheduled: Publisher sets UTC time
+  Approved --> Published: Publisher publishes (validator passes)
+  Scheduled --> Published: job (idempotent)
+  Scheduled --> Approved: cancelled / validation failed at run time (notify)
+  Published --> Draft: edit creates NEW draft revision; live unchanged
+  Published --> Archived: unpublish (withdraw 404 / retire 301|410)
+  Archived --> Draft: restore
+```
+Required approvals are computed from what changed: content always; SEO when SEO fields/slug/links to indexable pages change; legal when `legal_review` flagged (privacy/legal pages). Scheduled publish stores UTC, displays the viewer's timezone, re-validates at run time, notifies on failure. Rollback = pick a previous batch → creates a new audited batch after validation.
+
+## 3. Admin screens (information architecture)
+
+Left rail (Payload admin, customised): **Dashboard · Content ▸ (Pages · Services · Industries · Case studies · Insights · Authors · Shared blocks) · Navigation · Media · Forms & Leads · SEO ▸ (Redirects · Keyword ownership · Audit) · Publishing ▸ (Review queue · Schedule · Batches) · Settings · Users & roles · Audit log.**
+
+| Screen | Key behaviours (IDs) |
+|---|---|
+| **Dashboard** | My drafts, awaiting my review, scheduled, failed jobs/outbox dead-letters, content-gate warnings. Role-filtered. |
+| **Collection lists** | Search + filters (type, category, status, owner, reviewer, tier, last updated); pagination; bulk **draft-only** ops; bulk publish/unpublish → confirmation modal listing impact (ADM-01). |
+| **Entity editor** | Three panes: *Fields* · *Sections composer* · *Preview/SEO side panel*. Autosave, optimistic-concurrency banner, unsaved-changes guard, per-field errors, revision compare (ADM-02). |
+| **Section composer** | Add (only types allowed by template, with max counts), duplicate, drag-reorder (+ keyboard "move up/down"), hide/restore, anchor, variant picker with thumbnail, schedule visibility, shared-block link with "impact" count; **Reset to template** with diff + confirm; live validation chips per section (CMP-01..06). |
+| **Preview** | Signed link; desktop/mobile toggle; "as of" date for scheduled content; shows disabled sections ghosted *in editor only*. |
+| **SEO panel** | Title/description SERP preview with pixel width, OG card preview, keyword ownership checker (duplicates, competing intent, orphan warning), JSON-LD preview, indexability badge (SEO reviewer actions). |
+| **Review queue** | Diff vs live, comments, approve/reject per kind; shows which approvals are stale. |
+| **Publish dialog** | Validation report (blocking vs warnings), impact report (routes, menus, links, redirects to be created, caches), reason, schedule. |
+| **Navigation manager** | Tree editor per location (header/footer/utility); group/internal/external items; toggle enabled; schedule; auto-list sources (service categories, industries) with exclude/curate/order; desktop & mobile preview; validation (no cycles/dupes/unsafe URLs/empty dropdowns); **"Disable Insights" = one toggle** that leaves article routes/sitemap untouched (NAV-03). |
+| **Media library** | Upload with MIME/size/AV checks, rights + owner required, contextual alt prompted at usage site, decorative flag, usage report, focal point. |
+| **Forms & leads** | Form builder from approved field types; consent notice version; CRM mapping key; submissions list (admin-only, redacted preview), delivery status (accepted vs delivered), dead-letter retry. |
+| **Redirects** | List/import CSV with dry-run (loops, chains, collisions), reason + approval required. |
+| **Settings** | Logo variants, contacts, location, social, default SEO/OG, notices, feature flags (integration-related = Admin only) with impacted-routes report (GLB-01..03). |
+| **Audit log** | Actor, time, before/after, reason, request ID; filter/export; immutable (DB trigger). |
+
+## 4. Navigation model behaviours (NAV-01..05)
+* Targets are **entity references**, resolved to canonical path at snapshot time; draft/archived/invalid targets are filtered out.
+* Disabling a parent hides its descendants in that menu only; empty dropdown omitted; header/footer independent.
+* Auto lists produce a *proposal* (published only) that an editor curates; excluded items stored explicitly so new records don't appear unannounced unless "auto-include new" is on.
+* Menu visibility ≠ publication ≠ indexing — three separate fields, never conflated in UI copy.
+
+## 5. Section-level customisation guardrails
+Editors choose **type → variant → content**; cannot enter HTML/CSS/JS; limits shown inline (e.g., "FAQ 4–6"); required sections can't be deleted (disable disallowed), optional ones can be hidden; hiding never deletes data; presets updated by developers never mutate existing pages (a "preset has changed" banner offers a reviewed diff). New types/variants require a developer PR (registry), a design sign-off, fixtures and a migration.

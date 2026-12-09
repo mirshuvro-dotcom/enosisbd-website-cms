@@ -1,0 +1,88 @@
+# 04 · Data model, entity relationships and validation rules
+
+Authoritative DDL: [`db/reference-schema.sql`](../../db/reference-schema.sql) — applied to PostgreSQL 16 and exercised by 22 executable assertions (`scripts/phase0/validate_ddl.sh`). This page explains it; if they disagree, the SQL wins.
+
+## 1. ERD (editorial core)
+
+```mermaid
+erDiagram
+  SERVICE_CATEGORY ||--o{ SERVICE : groups
+  SERVICE ||--o{ SERVICE_OFFER : "bundles (no route)"
+  SERVICE }o--o{ INDUSTRY : service_industry
+  SERVICE }o--o{ TECHNOLOGY : service_technology
+  CASE_STUDY }o--o{ SERVICE : case_service
+  CASE_STUDY }o--o{ INDUSTRY : case_industry
+  CASE_STUDY }o--o{ TECHNOLOGY : case_technology
+  CASE_STUDY ||--o{ CASE_RESULT : "verified results"
+  CLIENT ||--o{ CASE_STUDY : "permission_state"
+  TESTIMONIAL }o--|| CASE_STUDY : "or client"
+  ARTICLE }o--o{ SERVICE : article_service
+  ARTICLE }o--o{ INDUSTRY : article_industry
+  ARTICLE }o--o{ CASE_STUDY : article_case
+  AUTHOR ||--o{ ARTICLE : "writes / reviews"
+  PAGE_LIKE ||--o{ SECTION_INSTANCE : "owns (ordered)"
+  SECTION_INSTANCE }o--o| SHARED_BLOCK : "references"
+  PAGE_LIKE ||--|| SEO_RECORD : has
+  PAGE_LIKE ||--o| ROUTE : "one active path"
+  PAGE_LIKE ||--o{ REVISION : versions
+  REVISION ||--o{ APPROVAL : "bound to content_hash"
+  REVISION ||--o{ SNAPSHOT : "published as"
+  PUBLISH_BATCH ||--o{ SNAPSHOT : commits
+  NAV_ITEM }o--o| NAV_ITEM : parent
+  MEDIA_ASSET ||--o{ PAGE_LIKE : hero
+```
+`PAGE_LIKE` = {service_category, service, industry, case_study, article, page}: they share the **page-base column set** (Spec §5) — implemented once as a shared Payload field group `pageBase()` and in SQL via `LIKE cms._page_base`.
+
+## 2. Key design decisions
+| # | Decision | Rationale |
+|---|---|---|
+| D1 | Identity in columns, **content in sections** (ADR-003) | One renderer/validator per section type; no duplicated fields ("buyer problem", "outcomes" are required *section types*, not columns). Exceptions: data that is filtered, joined, gated or put into schema.org — case results, permissions, keyword, tier, evidence state. |
+| D2 | Typed join tables, not a generic edge table | Real FKs + uniqueness (Spec §7). `ON DELETE RESTRICT` toward published entities enforces "restrict deletion of referenced entities". |
+| D3 | `route` registry separate from entities | Global path uniqueness across types; slug change = atomic reserve + redirect; retired state carries 404/410 intent. |
+| D4 | `revision.content` is a full normalised JSON document with `content_hash` and `reviewed_fields_hash` | Approvals bind to hash; changing reviewed fields invalidates (Spec §8). Non-reviewed edits (e.g. typo in internal note) don't. |
+| D5 | `pub.snapshot` is fully resolved & immutable; `is_current` flips in one transaction | Public site never joins `cms`. Rollback = new batch. |
+| D6 | Navigation items reference entities, resolved at publish | Disabled/draft targets drop out automatically (NAV-04); slug changes need no menu edits. |
+| D7 | Bundled offers are child rows with no route | Spec/overlap review: commercially visible on parent page; no cannibalisation. |
+| D8 | Required-for-publication is a **validator**, not NOT NULL | Drafts may be incomplete (CMP-02). |
+| D9 | PII isolated in `ops` with app-level encryption + `retention_until` | Privacy by design; `enosis_public_ro` cannot see it. |
+| D10 | No technology/tag pages (`has_page CHECK false`) | Spec §10 thin-page rule. |
+
+## 3. Publish-time validation rules (stable IDs; implemented in `packages/content-rules`)
+
+| Rule | Severity | Check |
+|---|---|---|
+| PUB-H1-001 | block | Exactly one H1; derived from `h1` field, no H1 in rich text. |
+| PUB-META-001 | block | `meta_title`, `meta_description`, `index_policy` present on indexable pages (length = warning only). |
+| PUB-BODY-001 | block | ≥1 enabled primary-content section remains after hiding (no "loss of all primary content"). |
+| PUB-TPL-001 | block | Template `required` section types present, within `max` counts and valid order. |
+| PUB-SEC-001 | block | Every enabled section payload passes its registry Zod schema for `(type, schemaVersion)`. |
+| PUB-ALT-001 | block | Meaningful images have contextual alt; decorative flagged explicitly. |
+| PUB-LINK-001 | block | All entity references resolve to **published** targets; external URLs pass scheme/allowlist. |
+| PUB-ROUTE-001 | block | Path normalised, unique, no redirect loop/chain, no collision with live redirect. |
+| PUB-APPR-001 | block | Required approvals (content; SEO if SEO fields/slug changed; legal if flagged) match current `content_hash`. |
+| PUB-PROOF-001 | block | Every proof item (result, testimonial, client name/logo) has `approval_state=approved`, unexpired, and client `permission_state` allows named use. |
+| PUB-PROOF-002 | block | `service.proof_required` → ≥1 approved case/proof, else waiver. |
+| PUB-EVID-001 | block | Industry in tier `conditional`/`validate` requires `evidence_state=approved`. |
+| PUB-GATE-001 | block | Content release gate: distinct primary keyword (no other published page owns it), min content depth per template, ≥2 contextual internal links. |
+| PUB-JSONLD-001 | block | JSON-LD built only from visible, approved facts; validates against schema.org types allowed per template. |
+| SEO-DUP-001/002 | warn→reviewer decision | Duplicate title / competing intent / orphan page. |
+| PUB-LOWDEMAND-001 | warn | Service with US SV < 100 or no data: reviewer must confirm commercial-intent rationale (5 services today). |
+| PUB-COPY-001 | warn | Repeated words in H1/title, lowercase fragments, placeholder text ("Lorem", "TBD"). |
+
+Waivable (A-03): PUB-PROOF-002, PUB-GATE-001 depth only. Never waivable: H1, meta, XSS/sanitisation, route, link, approval-hash, proof permission.
+
+## 4. Integrity not expressible in SQL (tested in app)
+Deep nav cycles (>1 level), redirect chains/loops, cross-table path uniqueness vs. redirects, section-owner existence (polymorphic `owner_type/owner_id`), `section_instance` registry validity, scheduled-visibility overlap. Each has a unit test in `packages/content-rules` and a lifecycle E2E (T01–T04).
+
+## 5. Seed mapping (dry-run proven)
+`SVC-nn` → `service.source_id`; category by name; bundled offers → `service_offer`; `IND-nn` → `industry` (`Must/Should/Validate` → `core/conditional/validate`), brief → draft sections (`direct_summary`, `challenges_solutions`, `use_cases`, `faq`, hero). `us_monthly_sv`, parent topic, `claim_guardrails`, evidence URLs are **editor-only** fields. Status always `draft`; `evidence_state='unverified'`. Re-run updates by `source_id`; unknown rows reported, never deleted. Output of the dry run: [`generated/import-dry-run-report.md`](generated/import-dry-run-report.md), [`data/seed/*.json`](../../data/seed).
+
+## 6. Mapping logical model → Payload (avoid duplicating native features)
+| Logical | Payload implementation |
+|---|---|
+| `cms.revision` | Payload `_versions` tables hold drafts/autosave; **on submit-for-review** we write an immutable `revision` row (hash). `approval` binds to it. |
+| `section_instance` | `blocks` field (one block config per registry type; config generated from `packages/sections`). |
+| `app_user.roles` | Payload `users.roles` (select hasMany) + access functions from one `permissions.ts` matrix. |
+| `media_asset` | Payload `media` upload collection + S3 adapter; derivatives by sharp. |
+| `seo_record` | Shared field group with field-level access (canonical = SEO reviewer). |
+| `route`, `redirect`, `publish_batch`, `snapshot`, `outbox`, `audit_log` | Own SQL migrations (outside Payload-managed tables). |

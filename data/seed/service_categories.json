@@ -1,0 +1,42 @@
+[
+  {
+    "name": "Quick-Start Services",
+    "slug": "quick-start-services",
+    "order": 1
+  },
+  {
+    "name": "AI & Data Engineering",
+    "slug": "ai-and-data-engineering",
+    "order": 2
+  },
+  {
+    "name": "Core Software Engineering",
+    "slug": "core-software-engineering",
+    "order": 3
+  },
+  {
+    "name": "Cloud & DevOps Engineering",
+    "slug": "cloud-and-devops-engineering",
+    "order": 4
+  },
+  {
+    "name": "Quality Engineering",
+    "slug": "quality-engineering",
+    "order": 5
+  },
+  {
+    "name": "Specialized Engineering",
+    "slug": "specialized-engineering",
+    "order": 6
+  },
+  {
+    "name": "Design & Integration",
+    "slug": "design-and-integration",
+    "order": 7
+  },
+  {
+    "name": "Long-Term Engineering Partnerships",
+    "slug": "long-term-engineering-partnerships",
+    "order": 8
+  }
+]
