@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+docs/source
+data/seed
+db
+api
+spikes
+packages/config/fixtures
+*.md

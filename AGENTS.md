@@ -1,7 +1,7 @@
 # AGENTS.md — Enosis Website CMS (tool-neutral rules for any coding agent)
 
 Corporate website CMS + public site for Enosis Solutions (enosisbd.com). **Not** the Enosis Outsourcing marketplace.
-**Current phase: 0 (design only). Do not write application code until the Phase 0 gate is approved** (see `docs/phase-0/00-index.md`). After approval, follow the backlog `docs/phase-0/09-backlog.md` in dependency order; one backlog ID per PR.
+**Current phase: 1 (CMS core).** Phase 0 was approved 2026-12-09 (ADR-001 accepted, Payload pinned 3.95.0). Follow the backlog `docs/phase-0/09-backlog.md` in dependency order; one backlog ID per PR/commit series. Done so far: FND-05 (spikes), PLT-01 (scaffold).
 
 ## Source of truth (read before changing anything)
 | Topic | File |

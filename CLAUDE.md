@@ -3,7 +3,7 @@
 # Claude Code specifics
 
 ## Working agreement
-* **Phase gate:** until the user says Phase 0 is approved, only edit `docs/`, `db/`, `api/`, `data/seed/`, `packages/tokens/`, `scripts/phase0/`, and the two agent files. No `apps/` or runtime packages.
+* **Phase gate:** Phase 0 is approved; Phase 1 is in progress. Respect the open items in AGENTS.md (FND-01 service templates, FND-03 route lock, FND-04 brand) — do not build features that depend on them as if settled.
 * Plan before implementing anything spanning >1 package; name the backlog ID(s) and acceptance criteria you are satisfying. Prefer small vertical slices.
 * When requirements conflict or are missing (see "Open items" in AGENTS.md), **state the gap and propose a default** — do not silently invent content, services, claims or URLs.
 * Prefer dedicated tools (Read/Grep/Glob/Edit) over shell for file work. Keep scratch files out of the repo.
@@ -16,7 +16,15 @@ python3 -I scripts/phase0/check_tokens.py    # WCAG contrast of tokens
 python3 -I scripts/phase0/build_backlog.py   # validate + regenerate backlog.csv / 09-backlog.md
 npx @redocly/cli@latest lint api/openapi.yaml
 ```
-Run all five after touching the files they cover. Commands for the app (`pnpm …`) arrive with PLT-01 — do not document or assume them before they exist.
+Run all five after touching the files they cover. 
+
+## Commands that exist today (Phase 1)
+```bash
+pnpm install
+pnpm run ci      # lint, prettier, tsc -b, vitest, layer rules (dependency-cruiser), knip
+pnpm audit
+```
+App run/dev commands arrive with PLT-02 / DB-01 — do not assume them before they exist.
 
 ## Skills (see `docs/phase-0/11-skills-and-tooling.md`)
 * Use `security-review` before closing any phase or auth/upload/intake/CSP change; `code-review` on branches; `simplify` after features; `run` to verify UI changes in a real browser (Chromium + Playwright are preinstalled — don't reinstall).

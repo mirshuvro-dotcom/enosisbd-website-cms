@@ -1,0 +1,34 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run ci
+      - run: pnpm audit
+  phase0-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install openpyxl
+      - run: python3 -I scripts/phase0/build_seed.py && git diff --exit-code data/seed
+      - run: python3 -I scripts/phase0/check_tokens.py
+      - run: python3 -I scripts/phase0/build_backlog.py && git diff --exit-code docs/phase-0
+      - run: npx --yes @redocly/cli@latest lint api/openapi.yaml
+      - run: sudo apt-get install -y postgresql && sudo scripts/phase0/validate_ddl.sh
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --no-banner

@@ -1,0 +1,9 @@
+{
+  "name": "@enosis/tokens",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "exports": {
+    "./tokens.json": "./tokens.json"
+  }
+}
