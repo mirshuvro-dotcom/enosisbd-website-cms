@@ -362,6 +362,7 @@ CREATE TABLE ops.import_log (
 );
 CREATE OR REPLACE FUNCTION ops.forbid_mutation() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'ops.audit_log is append-only'; END $$;
 CREATE TRIGGER audit_log_immutable BEFORE UPDATE OR DELETE ON ops.audit_log FOR EACH ROW EXECUTE FUNCTION ops.forbid_mutation();
+CREATE TRIGGER audit_log_no_truncate BEFORE TRUNCATE ON ops.audit_log FOR EACH STATEMENT EXECUTE FUNCTION ops.forbid_mutation();  -- AUD-01
 
 -- ───────────────────────── publishing (public snapshots) ─────────────────────────
 CREATE TYPE pub.batch_status AS ENUM ('validating','committed','failed','rolled_back');
@@ -403,6 +404,8 @@ CREATE INDEX industry_tier_ix ON cms.industry (tier, display_order);
 CREATE INDEX article_pub_ix ON cms.article (published_at DESC) WHERE status = 'published';
 CREATE INDEX revision_entity_ix ON cms.revision (entity_type, entity_id, revision_no DESC);
 CREATE INDEX audit_entity_ix ON ops.audit_log (entity_type, entity_id, at DESC);
+CREATE INDEX audit_actor_ix  ON ops.audit_log (actor_id, at DESC);   -- AUD-01
+CREATE INDEX audit_action_ix ON ops.audit_log (action, at DESC);     -- AUD-01
 
 DROP TABLE cms._page_base;
 

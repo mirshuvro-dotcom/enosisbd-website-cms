@@ -1,4 +1,5 @@
 import { addDataAndFileToRequest, type Endpoint, type PayloadRequest } from 'payload'
+import { writeAudit } from '../audit/write'
 import { can } from '../access/permissions'
 import { generateSecret, base32Encode, openSecret, otpauthUri, sealSecret, verifyTotp } from './totp'
 
@@ -40,6 +41,11 @@ export const enrol: Endpoint = {
       data: { mfaPendingSecret: sealSecret(secret, req.payload.secret) },
       overrideAccess: true,
     })
+    await writeAudit(
+      req,
+      { action: 'auth.mfa_enrol_started', collection: 'users', entityId: me.id },
+      { inTransaction: false },
+    )
     return json({ secret: base32Encode(secret), otpauthUri: otpauthUri(secret, me.email, ISSUER) })
   },
 }
@@ -66,6 +72,11 @@ export const confirm: Endpoint = {
       },
       overrideAccess: true,
     })
+    await writeAudit(
+      req,
+      { action: 'auth.mfa_enrolled', collection: 'users', entityId: me.id },
+      { inTransaction: false },
+    )
     return json({ enrolled: true })
   },
 }
@@ -95,6 +106,7 @@ export const reset: Endpoint = {
       },
       overrideAccess: true,
     })
+    await writeAudit(req, { action: 'auth.mfa_reset', collection: 'users', entityId: id }, { inTransaction: false })
     return json({ reset: true })
   },
 }

@@ -1,6 +1,8 @@
 import type { Access, CollectionConfig } from 'payload'
 import { allow, allowField, canWithMfa } from '../access/payload'
 import { ROLE_KEYS } from '../access/permissions'
+import { auditLogin, auditLoginFailure } from '../audit/auth-hooks'
+import { auditHooks } from '../audit/hooks'
 import { enrol, confirm, reset } from '../auth/endpoints'
 import { mfaLoginGate } from '../auth/login-gate'
 import { LOCK_MILLISECONDS, MAX_LOGIN_ATTEMPTS, SESSION_IDLE_SECONDS } from '../auth/policy'
@@ -20,7 +22,13 @@ export const Users: CollectionConfig = {
   auth: { tokenExpiration: SESSION_IDLE_SECONDS, maxLoginAttempts: MAX_LOGIN_ATTEMPTS, lockTime: LOCK_MILLISECONDS },
   admin: { useAsTitle: 'email' },
   access: { create: allow('users.manage'), delete: allow('users.manage'), read: selfOrAdmin, update: selfOrAdmin },
-  hooks: { beforeOperation: [mfaLoginGate] },
+  hooks: {
+    beforeOperation: [mfaLoginGate],
+    afterChange: auditHooks.afterChange,
+    afterDelete: auditHooks.afterDelete,
+    afterLogin: [auditLogin],
+    afterError: [auditLoginFailure],
+  },
   endpoints: [enrol, confirm, reset],
   fields: [
     {

@@ -1,5 +1,7 @@
 import { sql } from '@payloadcms/db-postgres/drizzle'
 import { APIError, type CollectionBeforeOperationHook, type Payload } from 'payload'
+import { emailHash, LOGIN_EMAIL_HASH_KEY } from '../audit/auth-hooks'
+import { writeAudit } from '../audit/write'
 import { LOCK_MILLISECONDS, MAX_LOGIN_ATTEMPTS } from './policy'
 import { openSecret, verifyTotp } from './totp'
 
@@ -37,6 +39,7 @@ export const mfaLoginGate: CollectionBeforeOperationHook = async ({ args, operat
   const data = (args as { data?: { email?: unknown; totp?: unknown } }).data
   const email = typeof data?.email === 'string' ? data.email.trim().toLowerCase() : ''
   if (!email) return args
+  ;(req.context as Record<string, unknown>)[LOGIN_EMAIL_HASH_KEY] = emailHash(email)
   const payload = req.payload
   const found = await payload.find({
     collection: 'users',
@@ -49,7 +52,20 @@ export const mfaLoginGate: CollectionBeforeOperationHook = async ({ args, operat
   const user = found.docs[0] as unknown as StoredUser | undefined
   if (!user?.mfaEnrolled) return args // unenrolled: password-only session, powerless until enrolled (canWithMfa)
 
-  if (user.mfaLockUntil && new Date(user.mfaLockUntil).getTime() > Date.now()) throw deny()
+  const failed = async (action: string) => {
+    await writeAudit(
+      req,
+      { action, collection: 'users', entityId: user.id, actorId: user.id },
+      { inTransaction: false },
+    ).catch((e: unknown) => {
+      payload.logger.error({
+        msg: 'audit write failed for MFA failure',
+        err: e instanceof Error ? e.message : 'unknown',
+      })
+    })
+    return deny()
+  }
+  if (user.mfaLockUntil && new Date(user.mfaLockUntil).getTime() > Date.now()) throw await failed('auth.mfa_locked')
   const code = typeof data?.totp === 'string' ? data.totp : (req.headers.get('x-totp-code') ?? '')
   const counter = user.mfaSecret
     ? verifyTotp(openSecret(user.mfaSecret, payload.secret), code, Date.now(), user.mfaLastCounter ?? -1)
@@ -64,7 +80,7 @@ export const mfaLoginGate: CollectionBeforeOperationHook = async ({ args, operat
         "mfa_failed_attempts" = case when coalesce("mfa_failed_attempts",0) + 1 >= ${MAX_LOGIN_ATTEMPTS} then 0 else coalesce("mfa_failed_attempts",0) + 1 end
         where "id" = ${user.id}`,
     )
-    throw deny()
+    throw await failed('auth.mfa_failed')
   }
   // Consume the step atomically: a parallel replay of the same code updates zero rows.
   const res = await exec(
@@ -72,6 +88,6 @@ export const mfaLoginGate: CollectionBeforeOperationHook = async ({ args, operat
     sql`update "cms"."users" set "mfa_last_counter" = ${counter}, "mfa_failed_attempts" = 0
       where "id" = ${user.id} and coalesce("mfa_last_counter", -1) < ${counter} returning "id"`,
   )
-  if (res.rows.length === 0) throw deny()
+  if (res.rows.length === 0) throw await failed('auth.mfa_replay')
   return args
 }

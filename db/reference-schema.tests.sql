@@ -41,6 +41,7 @@ SELECT pg_temp.expect_fail($$INSERT INTO cms.testimonial(quote,attribution,sourc
 INSERT INTO ops.audit_log(action) VALUES ('test');
 SELECT pg_temp.expect_fail($$UPDATE ops.audit_log SET action='x'$$, 'audit update');
 SELECT pg_temp.expect_fail($$DELETE FROM ops.audit_log$$, 'audit delete');
+SELECT pg_temp.expect_fail($$TRUNCATE ops.audit_log$$, 'audit truncate');
 -- outbox idempotency
 INSERT INTO ops.outbox_event(topic,idempotency_key,payload) VALUES ('crm.lead','sub-1','{}');
 SELECT pg_temp.expect_fail($$INSERT INTO ops.outbox_event(topic,idempotency_key,payload) VALUES ('crm.lead','sub-1','{}')$$, 'duplicate idempotency key');

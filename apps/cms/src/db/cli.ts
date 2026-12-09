@@ -2,6 +2,8 @@
  * Migration runner (DB-01). Wraps the same Local API methods `payload migrate*` calls, because the stock CLI stalls
  * under tsx in some environments (Lexical loader hook). Usage: pnpm db <up|down|reset|status|create <name>|create-admin>
  */
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { getPayload } from 'payload'
 import { loadEnv } from '@enosis/config'
 import { bootstrapAdmin } from '../auth/bootstrap'
@@ -31,6 +33,18 @@ try {
     case 'create':
       if (!name) throw new Error('usage: pnpm db create <migration_name>')
       await payload.db.createMigration({ migrationName: name, payload, forceAcceptWarning: true })
+      {
+        // Payload emits `import { MigrateUpArgs, MigrateDownArgs, sql }` (types as values); that breaks under vitest/esbuild. Make them type imports.
+        const dir = fileURLToPath(new URL('../migrations/', import.meta.url))
+        const newest = readdirSync(dir)
+          .filter((f) => /^\d{8}_\d{6}_.+\.ts$/.test(f))
+          .sort()
+          .at(-1)
+        if (newest) {
+          const file = dir + newest
+          writeFileSync(file, readFileSync(file, 'utf8').replace(/import \{ MigrateUpArgs, MigrateDownArgs, sql \}/, 'import { type MigrateUpArgs, type MigrateDownArgs, sql }'))
+        }
+      }
       break
     case 'create-admin': {
       const env = loadEnv(process.env)

@@ -3,7 +3,7 @@ import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
 import { loadEnv } from '@enosis/config'
-import { Users } from './collections/Users'
+import { collections } from './collections'
 import { migrations } from './migrations'
 
 // The only place the environment is read (AGENTS.md). Fails fast naming any invalid variable.
@@ -20,6 +20,6 @@ export default buildConfig({
     prodMigrations: migrations, // explicit list: what `pnpm db up` applies
   }),
   editor: lexicalEditor(),
-  collections: [Users],
+  collections,
   typescript: { autoGenerate: false },
 })

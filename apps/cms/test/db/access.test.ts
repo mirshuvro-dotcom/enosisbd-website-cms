@@ -1,9 +1,12 @@
 import { randomBytes } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig, getPayload, type CollectionConfig, type Payload } from 'payload'
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { auditHooks } from '../../src/audit/hooks'
 import { allow, allowField, forbidDirectPublish, PUBLISH_CONTEXT_KEY } from '../../src/access/payload'
 import { CAPABILITIES, ROLE_KEYS, type Role } from '../../src/access/permissions'
 import { LOCK_MILLISECONDS, MAX_LOGIN_ATTEMPTS, SESSION_IDLE_SECONDS } from '../../src/auth/policy'
@@ -26,7 +29,7 @@ const Probe: CollectionConfig = {
   slug: 'probes',
   versions: { drafts: true },
   access: { read: allow('read.content'), create: allow('content.edit'), update: allow('content.edit'), delete: allow('delete.referenced') },
-  hooks: { beforeChange: [forbidDirectPublish] },
+  hooks: { beforeChange: [forbidDirectPublish], ...auditHooks },
   fields: [
     { name: 'title', type: 'text' },
     { name: 'canonical', type: 'text', access: { create: allowField('seo.canonical.edit'), update: allowField('seo.canonical.edit') } },
@@ -61,6 +64,14 @@ beforeAll(async () => {
       typescript: { autoGenerate: false },
     }),
   })
+  // `push` made the Payload tables; the audit table/enums/triggers come from the real SQL (every collection audits).
+  const sqlDir = resolve(import.meta.dirname, '../../src/migrations/sql')
+  const c2 = new pg.Client({ connectionString: uri })
+  await c2.connect()
+  await c2.query('create schema if not exists pub; create schema if not exists ops;')
+  await c2.query(readFileSync(resolve(sqlDir, 'baseline.up.sql'), 'utf8'))
+  await c2.query(readFileSync(resolve(sqlDir, 'audit_hardening.up.sql'), 'utf8'))
+  await c2.end()
   for (const role of ROLE_KEYS) {
     const u = await payload.create({ collection: 'users', data: { email: `${role}@example.test`, password: 'Passw0rd!-test', roles: [role] } })
     ids[role] = String(u.id)
