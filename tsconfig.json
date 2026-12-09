@@ -30,6 +30,9 @@
     },
     {
       "path": "packages/content-api"
+    },
+    {
+      "path": "packages/observability"
     }
   ]
 }

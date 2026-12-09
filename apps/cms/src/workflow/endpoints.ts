@@ -1,6 +1,6 @@
-import { randomUUID } from 'node:crypto'
 import { PRESETS, SECTIONS } from '@enosis/sections'
 import { loadEnv } from '@enosis/config'
+import { requestIdOf } from '@enosis/observability'
 import type { Endpoint, PayloadRequest } from 'payload'
 import { z } from 'zod'
 import { canWithMfa } from '../access/payload'
@@ -36,7 +36,7 @@ import {
 const UUID = z.uuid()
 const problem = (status: number, title: string, req: PayloadRequest, extra: Record<string, unknown> = {}) =>
   Response.json(
-    { type: 'about:blank', title, status, requestId: req.headers.get('x-request-id') ?? randomUUID(), ...extra },
+    { type: 'about:blank', title, status, requestId: requestIdOf(req.headers), ...extra },
     { status, headers: { 'content-type': 'application/problem+json' } },
   )
 
@@ -194,7 +194,7 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
         )
         if (parsed.data.items.some((i) => !known.has(i.entityType))) return problem(400, 'Unknown entity type', req)
         const source = sourceFor()
-        const requestId = req.headers.get('x-request-id') ?? undefined
+        const requestId = requestIdOf(req.headers)
         if (parsed.data.scheduledFor) {
           if (parsed.data.items.length !== 1) return problem(400, 'A schedule takes exactly one item', req)
           const item = parsed.data.items[0]
@@ -233,7 +233,7 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
         if (!idempotencyKey(req)) return problem(400, 'An Idempotency-Key header (16-80 characters) is required', req)
         const parsed = rollbackBodySchema.safeParse(await body(req))
         if (!parsed.success) return problem(400, 'A reason of 10-500 characters is required', req)
-        const requestId = req.headers.get('x-request-id') ?? undefined
+        const requestId = requestIdOf(req.headers)
         const r = await rollbackBatch(dbOf(req), {
           batchId,
           actor,
@@ -256,7 +256,7 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
         if (!entityType || !UUID.safeParse(id).success) return problem(404, 'Not found', req)
         const parsed = pathBody.safeParse(await body(req))
         if (!parsed.success) return problem(400, 'A path and a reason are required', req)
-        const requestId = req.headers.get('x-request-id') ?? undefined
+        const requestId = requestIdOf(req.headers)
         const r = await changeRoutePath(dbOf(req), sourceFor(), {
           entityType,
           entityId: id,
@@ -291,7 +291,7 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
         return Response.json(await run(req, actor, parsed.data))
       }),
   })
-  const reqId = (req: PayloadRequest) => req.headers.get('x-request-id') ?? undefined
+  const reqId = (req: PayloadRequest) => requestIdOf(req.headers)
   const redirectEndpoints = [
     redirectEndpoint(
       '/dry-run',
@@ -331,7 +331,7 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
         if (!actor || !canWithMfa(req.user, 'publish.global')) return problem(403, 'Forbidden', req)
         const parsed = z.object({ reason: z.string().trim().min(1).max(500) }).safeParse(await body(req))
         if (!parsed.success) return problem(400, 'A reason is required', req)
-        const requestId = req.headers.get('x-request-id') ?? undefined
+        const requestId = requestIdOf(req.headers)
         const payload = req.payload
         const r = await publishNavigation(
           dbOf(req),

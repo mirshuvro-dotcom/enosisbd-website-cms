@@ -1,5 +1,5 @@
-import { randomUUID } from 'node:crypto'
 import { loadEnv } from '@enosis/config'
+import { requestIdOf } from '@enosis/observability'
 import { PRESETS, SECTIONS } from '@enosis/sections'
 import { signPreviewToken, verifyPreviewToken } from '@enosis/webhook'
 import type { Endpoint, PayloadRequest } from 'payload'
@@ -20,7 +20,7 @@ const UUID = z.uuid()
 
 const problem = (status: number, title: string, req: PayloadRequest, headers: Record<string, string> = {}) =>
   Response.json(
-    { type: 'about:blank', title, status, requestId: req.headers.get('x-request-id') ?? randomUUID() },
+    { type: 'about:blank', title, status, requestId: requestIdOf(req.headers) },
     { status, headers: { 'content-type': 'application/problem+json', 'cache-control': 'no-store', ...headers } },
   )
 

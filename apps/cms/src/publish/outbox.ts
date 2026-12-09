@@ -77,7 +77,7 @@ export interface OutboxRow {
   attempts: number
 }
 /** Deliver one event. Resolve = delivered; throw = retry. */
-type Sender = (row: OutboxRow) => Promise<void>
+export type Sender = (row: OutboxRow) => Promise<void>
 
 interface DeliverResult {
   delivered: number
@@ -184,17 +184,6 @@ export async function outboxStats(q: SqlRunner, now = new Date()): Promise<Outbo
     dead: Number(r?.['dead'] ?? 0),
     lagSeconds: oldest ? Math.max(0, Math.round((now.getTime() - oldest.getTime()) / 1000)) : 0,
   }
-}
-
-const LAG_ALERT_SECONDS = 300
-
-/** Pure. Empty = healthy. */
-export function checkAlerts(s: OutboxStats): string[] {
-  const alerts: string[] = []
-  if (s.dead > 0) alerts.push(`${String(s.dead)} cache invalidation event(s) are dead-lettered`)
-  if (s.lagSeconds > LAG_ALERT_SECONDS)
-    alerts.push(`oldest undelivered invalidation is ${String(s.lagSeconds)}s old (limit ${String(LAG_ALERT_SECONDS)}s)`)
-  return alerts
 }
 
 /** A committed batch with no event (pre-PUB-03 history, pruned rows) gets a purge-everything event. Returns how many. */

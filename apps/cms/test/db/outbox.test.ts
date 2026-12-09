@@ -3,10 +3,11 @@ import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { PublishFacts } from '@enosis/content-rules'
 import type { PageSnapshotBody } from '@enosis/snapshot-builder'
+import { evaluateAlerts, createAlertRouter, createLogger, createMetrics, type Alert } from '@enosis/observability'
+import { opsTick } from '../../src/publish/opsTick'
 import { signPayload, verifySignature } from '@enosis/webhook'
 import {
   backoffMs,
-  checkAlerts,
   deliverDue,
   enqueueInvalidation,
   httpSender,
@@ -120,10 +121,6 @@ describe('PUB-03 pure helpers', () => {
   })
   it('backoff doubles from 5 s and caps at 60 s', () => {
     expect([1, 2, 3, 4, 5, 6].map(backoffMs)).toEqual([5000, 10000, 20000, 40000, 60000, 60000])
-  })
-  it('alerts on dead events and on lag over 5 minutes', () => {
-    expect(checkAlerts({ pending: 3, dead: 0, lagSeconds: 299 })).toEqual([])
-    expect(checkAlerts({ pending: 1, dead: 2, lagSeconds: 301 })).toHaveLength(2)
   })
 })
 
@@ -250,7 +247,7 @@ describe('PUB-03 outbox', () => {
     expect(row?.['last_error']).toBe('down')
     const s = await outboxStats(q, after(clock))
     expect(s.dead).toBe(1)
-    expect(checkAlerts(s)[0]).toMatch(/dead-lettered/)
+    expect(evaluateAlerts({ outboxDead: s.dead, outboxLagSeconds: s.lagSeconds, publishFailures: 0, http: { total: 0, serverErrors: 0 }, snapshotStaleSeconds: null, uptimeOk: null }).map((a) => a.rule)).toContain('outbox.dead')
     expect(await requeueDead(pool, after(clock))).toBe(1)
     const r = await deliverDue(pool, { send: ok, now: after(clock + 1), limit: 100 })
     expect(r.delivered).toBe(1)
@@ -318,5 +315,47 @@ describe('PUB-03 http sender', () => {
     const bad = (() => Promise.resolve(new Response(null, { status: 503 }))) as unknown as typeof fetch
     await expect(httpSender('https://web.test/hook', SECRET, bad)(row)).rejects.toThrow('503')
     expect(signPayload(SECRET, 'x', new Date())).toMatch(/^t=\d+,v1=[0-9a-f]{64}$/)
+  })
+})
+
+describe('OPS-01 drill: a synthetic failure raises an alert within 5 minutes', () => {
+  it('a dead receiver is detected, logged as a matchable alert line, metered and routed, then clears after requeue', async () => {
+    await q(`update ops.outbox_event set status='delivered' where status <> 'delivered'`)
+    const p = await publishPage()
+    const lines: Record<string, unknown>[] = []
+    const log = createLogger({ service: 'cms-worker', write: (l) => lines.push(JSON.parse(l) as Record<string, unknown>) })
+    const metrics = createMetrics()
+    const routed: Alert[] = []
+    let clock = 0
+    const route = createAlertRouter([(a) => { routed.push(...a) }], { now: () => after(clock) })
+    const down = () => Promise.reject(new Error('receiver answered 503'))
+    let firstAlertAt: number | null = null
+    // The worker ticks every 5 s; the receiver never answers.
+    for (clock = 0; clock <= 300 && firstAlertAt === null; clock += 5) {
+      const r = await opsTick({ db: pool, send: down, metrics, log, route, now: after(clock) })
+      if (r.sent.length > 0) firstAlertAt = clock
+    }
+    expect(firstAlertAt).not.toBeNull()
+    expect(firstAlertAt).toBeLessThanOrEqual(300)
+    expect(routed.map((a) => a.rule)).toContain('outbox.dead')
+    expect(metrics.get('outbox.dead_count')).toBe(1)
+    expect(metrics.get('cache.revalidate_failures')).toBeGreaterThan(0)
+    expect(lines.some((l) => l['msg'] === 'cache invalidation dead-lettered' && l['level'] === 'error')).toBe(true)
+    // no PII or secrets in what was logged
+    expect(JSON.stringify(lines)).not.toMatch(/@|password|secret/i)
+    // recovery: requeue + a healthy receiver clears the dead count
+    await requeueDead(pool, after(clock))
+    const ok = await opsTick({ db: pool, send: () => Promise.resolve(), metrics, log, route, now: after(clock + 1) })
+    expect(ok.alerts.map((a) => a.rule)).not.toContain('outbox.dead')
+    expect(metrics.get('outbox.dead_count')).toBe(0)
+    expect(p.batchId).toBeTruthy()
+  })
+
+  it('a failed publish batch alerts', async () => {
+    await q(`update ops.outbox_event set status='delivered' where status <> 'delivered'`)
+    await expect(publishBatch(pool, source, { items: [], actor: { ...publisher, id: t.ids.publisher }, reason: 'x' })).rejects.toThrow()
+    await expect(publishBatch(pool, { load: () => Promise.reject(new Error('boom')) }, { items: [{ entityType: 'page', entityId: randomUUID(), revisionId: randomUUID() }], actor: { ...publisher, id: t.ids.publisher }, reason: 'x' })).rejects.toThrow('boom')
+    const r = await opsTick({ db: pool, metrics: createMetrics(), log: createLogger({ service: 's', write: () => undefined }), route: createAlertRouter([]) })
+    expect(r.alerts.map((a) => a.rule)).toContain('publish.failed')
   })
 })

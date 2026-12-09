@@ -10,6 +10,7 @@
     "@enosis/config": "workspace:*",
     "@enosis/content-api": "workspace:*",
     "@enosis/content-rules": "workspace:*",
+    "@enosis/observability": "workspace:*",
     "@enosis/sections": "workspace:*",
     "@enosis/snapshot-builder": "workspace:*",
     "@enosis/webhook": "workspace:*",

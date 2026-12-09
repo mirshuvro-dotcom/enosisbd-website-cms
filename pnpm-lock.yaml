@@ -47,6 +47,9 @@ importers:
       '@enosis/content-rules':
         specifier: workspace:*
         version: link:../../packages/content-rules
+      '@enosis/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
       '@enosis/sections':
         specifier: workspace:*
         version: link:../../packages/sections
@@ -119,6 +122,8 @@ importers:
   packages/content-rules: {}
 
   packages/crm: {}
+
+  packages/observability: {}
 
   packages/sections:
     dependencies:

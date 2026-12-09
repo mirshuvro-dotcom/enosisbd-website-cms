@@ -10,6 +10,8 @@ export const envSchema = z.object({
   PREVIEW_SECRET: secret,
   WEBHOOK_SECRET: secret,
   PUBLIC_SITE_URL: z.url(),
+  // Alert gateway (chat/pager) receiving JSON `{alerts}`; unset = alerts go to the structured log only (OPS-01).
+  ALERT_WEBHOOK_URL: z.url().optional(),
   // Where the CMS posts signed cache-invalidation webhooks (PUB-03). Unset = the worker reports events as undeliverable instead of dropping them.
   WEB_WEBHOOK_URL: z.url().optional(),
   S3_ENDPOINT: z.url(),
