@@ -53,6 +53,9 @@ INSERT INTO ops.outbox_event(topic,idempotency_key,payload) VALUES ('crm.lead','
 SELECT pg_temp.expect_fail($$INSERT INTO ops.outbox_event(topic,idempotency_key,payload) VALUES ('crm.lead','sub-1','{}')$$, 'duplicate idempotency key');
 -- snapshots: one current per path / entity
 INSERT INTO cms.revision(entity_type,entity_id,revision_no,content,content_hash,reviewed_fields_hash) VALUES ('service','00000000-0000-0000-0000-0000000000d1',1,'{}',repeat('a',64),repeat('b',64));
+SELECT pg_temp.expect_fail($$UPDATE cms.revision SET content='{"x":1}'$$, 'revision rewrite (append-only)');
+SELECT pg_temp.expect_fail($$INSERT INTO cms.revision(entity_type,entity_id,revision_no,content,content_hash,reviewed_fields_hash) VALUES ('service','00000000-0000-0000-0000-0000000000d1',3,'{}',repeat('a',64),repeat('b',64))$$, 'revision number gap');
+SELECT pg_temp.expect_fail($$INSERT INTO cms.approval(revision_id,kind,decision,reviewer_id,content_hash) SELECT id,'content','approved','00000000-0000-0000-0000-0000000000a1',repeat('c',64) FROM cms.revision LIMIT 1$$, 'approval bound to a different hash');
 INSERT INTO pub.publish_batch(status) VALUES ('committed');
 INSERT INTO pub.snapshot(batch_id,entity_type,entity_id,revision_id,path,payload,content_hash)
   SELECT b.id,'service','00000000-0000-0000-0000-0000000000d1',r.id,'/services/ai-readiness-assessment','{}',repeat('a',64) FROM pub.publish_batch b, cms.revision r LIMIT 1;

@@ -129,9 +129,9 @@ describe('DB-01 baseline migration', () => {
 
   it('binds approvals to a revision and keeps one decision per reviewer and kind', async () => {
     const rev = await db.query<{ id: string }>(
-      `insert into cms.revision(entity_type,entity_id,revision_no,content,content_hash,reviewed_fields_hash,created_by)
-       values ('service',$1,1,'{}',repeat('a',64),repeat('b',64),$2) returning id`,
-      [E1, U1],
+      `insert into cms.revision(entity_type,entity_id,revision_no,content,content_hash,reviewed_fields_hash)
+       values ('service',$1,1,'{}',repeat('a',64),repeat('b',64)) returning id`, // no author: the 4-eyes rule is tested in workflow.test.ts
+      [E1],
     )
     const id = rev.rows[0]?.id
     expect(id).toBeTruthy()
