@@ -57,3 +57,5 @@ export {
   tooDeep,
 } from './nav-rules'
 export type { NavItemLike, NavTargetType } from './nav-rules'
+export { WAIVABLE_RULES, canPublish, validatePublish } from './publish-rules'
+export type { Finding, PublishFacts, Severity, Waiver } from './publish-rules'

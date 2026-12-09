@@ -195,3 +195,10 @@ Deep nav cycles (>1 level), redirect chains/loops, cross-table path uniqueness v
 * Types not registered yet (hero, faq, cta_block, proof_strip, related_*) are listed in the preset but reported by `pendingTypes()` and not enforced until registered.
 * **Only `industry-detail` is defined.** The three service presets are intentionally absent (FND-01 open); other kinds (case, article, home, company, contact, legal) are added with the section types they need.
 * Deferred: storing `templateKey → preset` on save, the reset UI and confirmation dialog (SCT-05), preset validation at publish (VAL-01).
+
+## 21. Publish validator (VAL-01, implemented: pure rules)
+* `packages/content-rules/src/publish-rules.ts`: `validatePublish(facts) → Finding[]` and `canPublish(findings)`. The caller gathers `PublishFacts` (resolved from the database, the section registry's `validatePage`, the preset engine's `presetIssues`, `approvalStatus`, the route registry); the module decides. One implementation per rule (invariant 3).
+* **Rules (doc 04 §3 IDs):** PUB-H1-001, PUB-META-001 (length = warning), PUB-BODY-001, PUB-TPL-001, PUB-SEC-001, PUB-ALT-001, PUB-LINK-001, PUB-ROUTE-001, PUB-APPR-001, PUB-PROOF-001/002, PUB-EVID-001, PUB-GATE-001, PUB-JSONLD-001 (blocking); SEO-DUP-001/002, PUB-LOWDEMAND-001, PUB-COPY-001 (warnings, never block).
+* **Waiver model (A-03):** only `PUB-PROOF-002` and the **depth** part of `PUB-GATE-001` are waivable (keyword ownership and the 2-internal-links minimum are not). A waiver needs a reason and a named reviewer; a waiver for any other rule, or without those, adds a blocking `WAIVER-INVALID` finding so nobody believes a rule was bypassed.
+* **Proposed defaults (owner to confirm):** meta title 20–65 and description 70–160 characters (warning only); placeholder words `lorem|ipsum|tbd|todo|placeholder|xxx`; the "repeated word" check ignores words of ≤3 letters.
+* **Not yet fed:** image alt (MED-01), JSON-LD facts (SMD-01), keyword/depth/orphan facts (SMD-02, PUB-01) take their facts as input and find nothing when none are supplied. Gathering the facts and storing waivers is PUB-01/PUB-02 and the publish dialog (ADMN-01).
