@@ -10,6 +10,7 @@ import * as migration_20261209_131201_mod_04_case_testimonial_article_page from 
 import * as migration_20261209_131500_mod04_constraints from './20261209_131500_mod04_constraints'
 import * as migration_20261209_131733_mod_05_relations from './20261209_131733_mod_05_relations'
 import * as migration_20261209_132000_mod05_constraints from './20261209_132000_mod05_constraints'
+import * as migration_20261209_133000_rte01_route_rules from './20261209_133000_rte01_route_rules'
 
 export const migrations = [
   {
@@ -71,5 +72,10 @@ export const migrations = [
     up: migration_20261209_132000_mod05_constraints.up,
     down: migration_20261209_132000_mod05_constraints.down,
     name: '20261209_132000_mod05_constraints',
+  },
+  {
+    up: migration_20261209_133000_rte01_route_rules.up,
+    down: migration_20261209_133000_rte01_route_rules.down,
+    name: '20261209_133000_rte01_route_rules',
   },
 ]

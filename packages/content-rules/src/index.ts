@@ -26,3 +26,12 @@ export type { PageKind } from './page-kinds'
 export { duplicateIds } from './relation-rules'
 export { INDUSTRY_MATCH_WEIGHT, SERVICE_MATCH_WEIGHT, relatedContent } from './related-content'
 export type { RelatedCandidate, RelatedResult, RelatedSubject } from './related-content'
+export {
+  RETIRED_STATUSES,
+  ROUTE_PATH,
+  ROUTE_STATES,
+  canTransition,
+  retiredStatusValid,
+  routePathError,
+} from './route-rules'
+export type { RouteState } from './route-rules'

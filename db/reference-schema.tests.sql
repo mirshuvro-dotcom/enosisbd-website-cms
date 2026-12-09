@@ -18,6 +18,12 @@ SELECT pg_temp.expect_fail($$INSERT INTO cms.route(path,entity_type,entity_id) V
 SELECT pg_temp.expect_fail($$INSERT INTO cms.route(path,entity_type,entity_id) VALUES ('/Services/Upper','service',gen_random_uuid())$$, 'uppercase path');
 SELECT pg_temp.expect_fail($$INSERT INTO cms.route(path,entity_type,entity_id) VALUES ('/services/trailing/','service',gen_random_uuid())$$, 'trailing slash');
 SELECT pg_temp.expect_fail($$INSERT INTO cms.route(path,entity_type,entity_id) VALUES ('/services/second','service','00000000-0000-0000-0000-0000000000d1')$$, 'two active routes for one entity');
+SELECT pg_temp.expect_fail($$UPDATE cms.route SET state='retired' WHERE path='/services/ai-readiness-assessment'$$, 'retired route without a 404/410 status');
+UPDATE cms.route SET state='withdrawn' WHERE path='/services/ai-readiness-assessment';
+SELECT pg_temp.expect_fail($$UPDATE cms.route SET path='/services/renamed' WHERE path='/services/ai-readiness-assessment'$$, 'route path is immutable');
+UPDATE cms.route SET state='retired', retired_status=410 WHERE path='/services/ai-readiness-assessment';
+SELECT pg_temp.expect_fail($$UPDATE cms.route SET state='live', retired_status=NULL WHERE path='/services/ai-readiness-assessment'$$, 'retired route cannot come back');
+SELECT pg_temp.expect_fail($$DELETE FROM cms.route WHERE path='/services/ai-readiness-assessment'$$, 'retired path cannot be deleted/reused');
 -- redirects
 INSERT INTO cms.redirect(from_path,to_path,status_code,reason,approved_by) VALUES ('/old','/services/ai-readiness-assessment',301,'slug change','00000000-0000-0000-0000-0000000000a1');
 INSERT INTO cms.redirect(from_path,status_code,reason,approved_by) VALUES ('/gone',410,'retired','00000000-0000-0000-0000-0000000000a1');
