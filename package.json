@@ -14,7 +14,9 @@
     "deps:layers": "depcruise apps packages --config packages/config/dependency-cruiser.cjs",
     "deps:unused": "knip",
     "audit": "pnpm audit --audit-level=high",
-    "ci": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm deps:layers && pnpm deps:unused"
+    "ci": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm deps:layers && pnpm deps:unused",
+    "dev": "pnpm --filter @enosis/cms dev",
+    "build:cms": "pnpm --filter @enosis/cms build"
   },
   "devDependencies": {
     "@eslint/js": "^9",

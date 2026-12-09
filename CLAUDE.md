@@ -29,7 +29,7 @@ Local services: `docker compose up -d` (Postgres 16, MinIO, Mailpit) after `cp .
 pnpm db up | down | reset | status | create <name>   # NOT `payload migrate*` — the stock CLI stalls here (ADR-008)
 TEST_PG_ADMIN_URI=postgresql://postgres@localhost:5433/postgres pnpm --filter @enosis/cms test:db   # needs a superuser URI; creates/drops a temp DB
 ```
-App dev server commands arrive with AUTH-01/ADMIN work — do not assume them before they exist. The compose file is syntax-checked (`docker compose config -q`) but has not been run: this sandbox has no Docker daemon.
+Dev server (Payload admin + REST on Next.js, port 3001): `pnpm dev` from the repo root (or `pnpm dev` in `apps/cms`); open **http://localhost:3001/admin** (use `localhost`, not `127.0.0.1`: Next blocks cross-origin dev resources). Create the first administrator with `pnpm db create-admin` (the built-in first-user form is disabled). `apps/web` has no dev server yet. Next.js and `@payloadcms/next` are required by Payload 3's admin (doc 02); they are the only reason `next` is a dependency. The compose file is syntax-checked (`docker compose config -q`) but has not been run: this sandbox has no Docker daemon.
 
 ## Skills (see `docs/phase-0/11-skills-and-tooling.md`)
 * Use `security-review` before closing any phase or auth/upload/intake/CSP change; `code-review` on branches; `simplify` after features; `run` to verify UI changes in a real browser (Chromium + Playwright are preinstalled — don't reinstall).

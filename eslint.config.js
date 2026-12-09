@@ -2,7 +2,20 @@ import js from '@eslint/js'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', 'spikes/**', 'packages/config/fixtures/**', 'docs/**', 'scripts/**', '**/*.cjs'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/.next/**',
+      '**/next-env.d.ts',
+      'apps/cms/next.config.mjs',
+      'apps/cms/src/app/(payload)/admin/importMap.js',
+      'spikes/**',
+      'packages/config/fixtures/**',
+      'docs/**',
+      'scripts/**',
+      '**/*.cjs',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   { languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } } },

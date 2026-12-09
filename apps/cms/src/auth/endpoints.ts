@@ -110,3 +110,24 @@ export const reset: Endpoint = {
     return json({ reset: true })
   },
 }
+
+/**
+ * POST /api/users/first-register — closed. Payload's built-in route lets ANYONE who reaches an empty database create an
+ * account (and our `roles` field would accept administrator). The first administrator is created out of band with
+ * `pnpm db create-admin` (AUTH-02); this route shadows the built-in one and always refuses.
+ */
+export const closeFirstRegister: Endpoint = {
+  path: '/first-register',
+  method: 'post',
+  handler: () =>
+    json(
+      {
+        errors: [
+          {
+            message: 'First-user registration is disabled. Create the first administrator with `pnpm db create-admin`.',
+          },
+        ],
+      },
+      403,
+    ),
+}

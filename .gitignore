@@ -6,3 +6,5 @@ dist
 !.env.example
 .next
 coverage
+apps/cms/.next/
+apps/cms/next-env.d.ts

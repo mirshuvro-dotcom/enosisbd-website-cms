@@ -10,8 +10,10 @@
     "@enosis/config": "workspace:*",
     "@enosis/content-rules": "workspace:*",
     "@payloadcms/db-postgres": "3.95.0",
+    "@payloadcms/next": "3.95.0",
     "@payloadcms/richtext-lexical": "3.95.0",
     "graphql": "16.15.0",
+    "next": "16.5.1",
     "payload": "3.95.0",
     "pg": "8.23.1",
     "react": "^19.3.1",
@@ -19,10 +21,13 @@
   },
   "devDependencies": {
     "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
     "tsx": "^4.23.15"
   },
   "scripts": {
     "db": "node --env-file-if-exists=../../.env --import tsx src/db/cli.ts",
-    "test:db": "vitest run --config vitest.db.config.ts"
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "dev": "next dev --port 3001",
+    "build": "next build"
   }
 }

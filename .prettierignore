@@ -8,3 +8,5 @@ packages/config/fixtures
 *.md
 design/prototypes
 packages/tokens/tokens.css
+apps/cms/.next
+apps/cms/next-env.d.ts

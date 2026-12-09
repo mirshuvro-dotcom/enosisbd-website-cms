@@ -1,7 +1,9 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "workspaces": {
-    ".": { "entry": ["*.config.{js,ts}"] },
+    ".": {
+      "entry": ["*.config.{js,ts}"]
+    },
     "apps/cms": {
       "payload": false,
       "entry": [
@@ -10,7 +12,9 @@
         "src/migrations/index.ts",
         "test/db/*.test.ts",
         "test/unit/*.test.ts",
-        "vitest.db.config.ts"
+        "vitest.db.config.ts",
+        "next.config.mjs",
+        "src/app/**/*.{ts,tsx}"
       ]
     }
   },

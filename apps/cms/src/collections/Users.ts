@@ -3,7 +3,7 @@ import { allow, allowField, canWithMfa } from '../access/payload'
 import { ROLE_KEYS } from '../access/permissions'
 import { auditLogin, auditLoginFailure } from '../audit/auth-hooks'
 import { auditHooks } from '../audit/hooks'
-import { enrol, confirm, reset } from '../auth/endpoints'
+import { closeFirstRegister, enrol, confirm, reset } from '../auth/endpoints'
 import { mfaLoginGate } from '../auth/login-gate'
 import { LOCK_MILLISECONDS, MAX_LOGIN_ATTEMPTS, SESSION_IDLE_SECONDS } from '../auth/policy'
 
@@ -29,7 +29,7 @@ export const Users: CollectionConfig = {
     afterLogin: [auditLogin],
     afterError: [auditLoginFailure],
   },
-  endpoints: [enrol, confirm, reset],
+  endpoints: [enrol, confirm, reset, closeFirstRegister],
   fields: [
     {
       name: 'roles',

@@ -5,7 +5,18 @@
     "outDir": "dist",
     "types": ["node"],
     "exactOptionalPropertyTypes": false,
-    "verbatimModuleSyntax": false
+    "verbatimModuleSyntax": false,
+    "jsx": "preserve",
+    "paths": {
+      "@payload-config": ["./src/payload.config.ts"]
+    },
+    "lib": ["ES2023", "DOM"],
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "allowJs": true
   },
-  "include": ["src", "test"]
+  "include": ["src", "test", "next.config.mjs"]
 }

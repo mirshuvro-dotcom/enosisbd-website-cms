@@ -1,4 +1,4 @@
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
@@ -16,7 +16,7 @@ export default buildConfig({
     schemaName: 'cms', // editorial tables live in the cms schema (db/reference-schema.sql)
     idType: 'uuid',
     push: false, // schema changes ONLY via reviewed migrations (AGENTS.md: forward-only)
-    migrationDir: fileURLToPath(new URL('./migrations', import.meta.url)), // where `pnpm db create` writes
+    migrationDir: resolve(process.cwd(), 'src/migrations'), // where `pnpm db create` writes (run from apps/cms)
     prodMigrations: migrations, // explicit list: what `pnpm db up` applies
   }),
   editor: lexicalEditor(),
