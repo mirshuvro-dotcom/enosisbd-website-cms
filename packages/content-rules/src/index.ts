@@ -24,3 +24,5 @@ export type {
 export { PAGE_KINDS, isPageKind, pageTemplateKey } from './page-kinds'
 export type { PageKind } from './page-kinds'
 export { duplicateIds } from './relation-rules'
+export { INDUSTRY_MATCH_WEIGHT, SERVICE_MATCH_WEIGHT, relatedContent } from './related-content'
+export type { RelatedCandidate, RelatedResult, RelatedSubject } from './related-content'
