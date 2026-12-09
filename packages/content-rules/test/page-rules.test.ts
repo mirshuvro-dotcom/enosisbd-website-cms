@@ -65,3 +65,21 @@ describe('canonical override rule', () => {
       if (isValidCanonicalOverride(s)) expect(re.test(s)).toBe(true)
   })
 })
+
+describe('page kinds (MOD-04)', () => {
+  it('has the reference-schema kinds and derives the template key', async () => {
+    const { PAGE_KINDS, pageTemplateKey, isPageKind } = await import('../src/page-kinds')
+    expect([...PAGE_KINDS]).toEqual(['home', 'hub', 'company', 'contact', 'legal', 'campaign', 'system'])
+    expect(PAGE_KINDS.map(pageTemplateKey)).toEqual([
+      'page-home',
+      'page-hub',
+      'page-company',
+      'page-contact',
+      'page-legal',
+      'page-campaign',
+      'page-system',
+    ])
+    expect(isPageKind('hub')).toBe(true)
+    expect(isPageKind('blog')).toBe(false)
+  })
+})

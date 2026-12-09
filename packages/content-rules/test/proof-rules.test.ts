@@ -3,8 +3,11 @@ import {
   EVIDENCE_STATES,
   INDUSTRY_TIERS,
   PERMISSION_STATES,
+  caseClientDisplay,
   clientVisibility,
   industryPublishBlockers,
+  testimonialShowable,
+  visibleCaseResults,
   renderableCredentials,
 } from '../src/proof-rules'
 
@@ -60,5 +63,71 @@ describe('renderableCredentials: unverified credentials are never rendered', () 
       { title: 'D' },
     ]
     expect(renderableCredentials(items).map((c) => c.title)).toEqual(['A'])
+  })
+})
+
+describe('case study proof (MOD-04): results, client display, testimonials', () => {
+  const now = new Date('2026-12-09T00:00:00Z')
+  const result = (o: Partial<Parameters<typeof visibleCaseResults>[0][number]> = {}) => ({
+    statement: 'Reduced review time',
+    source: 'Client report 2026-06',
+    approvalState: 'approved' as const,
+    ...o,
+  })
+
+  it('a result is shown only when approved, sourced and unexpired', () => {
+    expect(visibleCaseResults([result()], now)).toHaveLength(1)
+    for (const bad of [
+      result({ approvalState: 'unverified' }),
+      result({ approvalState: 'in_validation' }),
+      result({ approvalState: 'rejected' }),
+      result({ source: '' }),
+      result({ source: '   ' }),
+      result({ expiresAt: '2026-12-08' }),
+    ])
+      expect(visibleCaseResults([bad], now), JSON.stringify(bad)).toEqual([])
+    expect(visibleCaseResults([result({ expiresAt: '2026-12-09' })], now)).toHaveLength(1)
+  })
+
+  it('keeps the editor order of the results it shows', () => {
+    const rs = [
+      result({ statement: 'B' }),
+      result({ statement: 'X', approvalState: 'unverified' }),
+      result({ statement: 'A' }),
+    ]
+    expect(visibleCaseResults(rs, now).map((r) => r.statement)).toEqual(['B', 'A'])
+  })
+
+  it('names the client only when the flag, the case permission and the client permission all allow it', () => {
+    const ok = { isAnonymized: false, casePermission: 'named_approved', clientPermission: 'named_approved' } as const
+    expect(caseClientDisplay(ok, now)).toBe('named')
+    expect(caseClientDisplay({ ...ok, isAnonymized: true }, now)).toBe('anonymised') // flag wins: "Client name withheld"
+    expect(caseClientDisplay({ ...ok, casePermission: 'anonymized_approved' }, now)).toBe('anonymised')
+    expect(caseClientDisplay({ ...ok, clientPermission: 'anonymized_approved' }, now)).toBe('anonymised')
+    expect(caseClientDisplay({ ...ok, casePermission: 'requested' }, now)).toBe('hidden')
+    expect(caseClientDisplay({ ...ok, clientPermission: 'denied' }, now)).toBe('hidden')
+    expect(caseClientDisplay({ ...ok, clientPermissionExpiresAt: '2026-01-01' }, now)).toBe('hidden')
+    expect(
+      caseClientDisplay({ isAnonymized: true, casePermission: 'anonymized_approved', clientPermission: null }, now),
+    ).toBe('anonymised')
+    expect(
+      caseClientDisplay({ isAnonymized: false, casePermission: 'named_approved', clientPermission: null }, now),
+    ).toBe('hidden') // no client record
+  })
+
+  it('a testimonial needs a case or client, approval, a source and no expiry', () => {
+    const t = {
+      caseStudyId: 'c1',
+      clientId: null,
+      approvalState: 'approved',
+      source: 'email',
+      expiresAt: null,
+    } as const
+    expect(testimonialShowable(t, now)).toBe(true)
+    expect(testimonialShowable({ ...t, caseStudyId: null }, now)).toBe(false) // orphan
+    expect(testimonialShowable({ ...t, caseStudyId: null, clientId: 'k1' }, now)).toBe(true)
+    expect(testimonialShowable({ ...t, approvalState: 'unverified' }, now)).toBe(false)
+    expect(testimonialShowable({ ...t, source: ' ' }, now)).toBe(false)
+    expect(testimonialShowable({ ...t, expiresAt: '2026-01-01' }, now)).toBe(false)
   })
 })

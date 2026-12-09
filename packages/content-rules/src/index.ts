@@ -6,8 +6,20 @@ export {
   EVIDENCE_STATES,
   INDUSTRY_TIERS,
   PERMISSION_STATES,
+  caseClientDisplay,
   clientVisibility,
   industryPublishBlockers,
   renderableCredentials,
+  testimonialShowable,
+  visibleCaseResults,
 } from './proof-rules'
-export type { ClientVisibility, CredentialLike, EvidenceState, IndustryTier, PermissionState } from './proof-rules'
+export type {
+  CaseResultLike,
+  ClientVisibility,
+  CredentialLike,
+  EvidenceState,
+  IndustryTier,
+  PermissionState,
+} from './proof-rules'
+export { PAGE_KINDS, isPageKind, pageTemplateKey } from './page-kinds'
+export type { PageKind } from './page-kinds'
