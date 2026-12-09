@@ -18,7 +18,7 @@ export class WorkflowError extends Error {
   }
 }
 
-export interface RevisionRow {
+interface RevisionRow {
   id: string
   revisionNo: number
   contentHash: string

@@ -12,6 +12,7 @@ import * as migration_20261209_131733_mod_05_relations from './20261209_131733_m
 import * as migration_20261209_132000_mod05_constraints from './20261209_132000_mod05_constraints'
 import * as migration_20261209_133000_rte01_route_rules from './20261209_133000_rte01_route_rules'
 import * as migration_20261209_134000_wfl01_revisions from './20261209_134000_wfl01_revisions'
+import * as migration_20261209_135349_sct_01_sections from './20261209_135349_sct_01_sections'
 
 export const migrations = [
   {
@@ -83,5 +84,10 @@ export const migrations = [
     up: migration_20261209_134000_wfl01_revisions.up,
     down: migration_20261209_134000_wfl01_revisions.down,
     name: '20261209_134000_wfl01_revisions',
+  },
+  {
+    up: migration_20261209_135349_sct_01_sections.up,
+    down: migration_20261209_135349_sct_01_sections.down,
+    name: '20261209_135349_sct_01_sections',
   },
 ]

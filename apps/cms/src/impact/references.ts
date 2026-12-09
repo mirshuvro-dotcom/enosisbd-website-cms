@@ -1,7 +1,7 @@
 import type { CollectionConfig, Field, Payload, PayloadRequest } from 'payload'
 
 /** One relationship field somewhere in a collection: `owner.path` points at `target`. */
-export interface ReferenceField {
+interface ReferenceField {
   owner: string
   /** Dotted path as Payload queries it, e.g. `serviceLinks.service` (arrays are transparent). */
   path: string
@@ -41,14 +41,14 @@ export function referenceFields(collections: readonly CollectionConfig[]): Refer
   return refs
 }
 
-export interface Referrer {
+interface Referrer {
   entityType: string
   entityId: string
   field: string
   label: string
 }
 
-export interface ImpactReport {
+interface ImpactReport {
   routes: string[]
   menus: string[]
   inboundLinks: { entityType: string; entityId: string; field: string; label: string }[]
@@ -60,7 +60,7 @@ export interface ImpactReport {
 const MAX_PER_FIELD = 200
 
 /** Who refers to `entityType/id`, drafts included (a draft that links it would break the day it is published). */
-export async function findReferrers(req: PayloadRequest, entityType: string, id: string): Promise<Referrer[]> {
+async function findReferrers(req: PayloadRequest, entityType: string, id: string): Promise<Referrer[]> {
   const payload: Payload = req.payload
   const owners = new Map(payload.config.collections.map((c) => [c.slug, c]))
   const out: Referrer[] = []

@@ -19,7 +19,7 @@ export class RouteError extends Error {
   }
 }
 
-export interface RouteRow {
+interface RouteRow {
   id: string
   path: string
   entityType: string

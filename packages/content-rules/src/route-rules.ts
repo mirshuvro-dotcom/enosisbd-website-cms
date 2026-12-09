@@ -9,7 +9,7 @@ export const RETIRED_STATUSES = [404, 410] as const
 const SEGMENT = '[a-z0-9]+(?:-[a-z0-9]+)*'
 /** Mirrors the `cms.route.path` CHECK in db/reference-schema.sql: lowercase, no trailing slash. */
 export const ROUTE_PATH = new RegExp(`^/(?:${SEGMENT}(?:/${SEGMENT})*)?$`)
-export const ROUTE_PATH_MAX = 200
+const ROUTE_PATH_MAX = 200
 
 /** Paths are validated, never silently "fixed": an uppercase letter or a trailing slash is an error for the editor to see. Returns a reason, or null when valid. */
 export function routePathError(path: unknown): string | null {

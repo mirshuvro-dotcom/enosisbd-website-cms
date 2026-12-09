@@ -9,9 +9,11 @@ const own = (c: CollectionConfig, skipBase = 0): string[] =>
   c.fields
     .slice(skipBase)
     .flatMap((f: Field) =>
-      'name' in f ? [`${f.name}:${f.type}${'required' in f && f.required === true ? '*' : ''}`] : [],
+      'name' in f && f.name !== 'sections'
+        ? [`${f.name}:${f.type}${'required' in f && f.required === true ? '*' : ''}`]
+        : [],
     )
-const baseCount = ServiceCategory.fields.length - 3
+const baseCount = ServiceCategory.fields.length - 4 // minus 3 own fields and the generated `sections` field
 
 describe('MOD-02 collection schemas', () => {
   it('service category: identity fields only', () => {

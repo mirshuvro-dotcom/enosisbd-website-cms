@@ -3,6 +3,7 @@ import { allow, allowAny, forbidDirectPublish } from '../access/payload'
 import type { Capability } from '../access/permissions'
 import { auditHooks } from '../audit/hooks'
 import { pageBase } from '../fields/pageBase'
+import { sectionsField } from '../fields/sectionBlocks'
 
 /** createdBy on create; updatedBy on every change. Written with the server's authority, never taken from the request body. */
 const stampActors: CollectionBeforeChangeHook = ({ data, operation, req }) => {
@@ -53,6 +54,6 @@ export function definePageCollection(opts: PageCollectionOptions): CollectionCon
       afterChange: auditHooks.afterChange,
       afterDelete: auditHooks.afterDelete,
     },
-    fields: [...pageBase({ templateKeys: opts.templateKeys }), ...(opts.fields ?? [])],
+    fields: [...pageBase({ templateKeys: opts.templateKeys }), ...(opts.fields ?? []), sectionsField()],
   }
 }

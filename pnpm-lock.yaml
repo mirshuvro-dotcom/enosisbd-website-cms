@@ -44,6 +44,9 @@ importers:
       '@enosis/content-rules':
         specifier: workspace:*
         version: link:../../packages/content-rules
+      '@enosis/sections':
+        specifier: workspace:*
+        version: link:../../packages/sections
       '@payloadcms/db-postgres':
         specifier: 3.95.0
         version: 3.95.0(payload@3.95.0(graphql@16.15.0)(typescript@5.9.3))
@@ -103,7 +106,11 @@ importers:
 
   packages/crm: {}
 
-  packages/sections: {}
+  packages/sections:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   packages/seo: {}
 

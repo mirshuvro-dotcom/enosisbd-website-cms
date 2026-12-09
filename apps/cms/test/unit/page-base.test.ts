@@ -50,6 +50,7 @@ describe('pageBase + seoRecord schema snapshot (MOD-01)', () => {
       ['seo.schemaType', 'select', 'false', '-', '-'],
       ['seo.robotsDirectives', 'select', 'false', 'seo.canonical.edit', 'seo.canonical.edit'],
       ['seo.reviewDate', 'date', 'false', '-', '-'],
+      ['sections', 'blocks', 'false', 'content.edit', 'content.edit'], // generated from the registry (SCT-01)
     ])
   })
 
@@ -79,8 +80,8 @@ describe('pageBase + seoRecord schema snapshot (MOD-01)', () => {
     expect(
       rows(c.fields)
         .map((r) => r[0])
-        .slice(-1),
-    ).toEqual(['displayOrder'])
+        .slice(-2),
+    ).toEqual(['displayOrder', 'sections']) // own fields come before the generated sections field
     expect(rows(c.fields).length).toBe(rows(sample.fields).length + 1)
   })
 })
