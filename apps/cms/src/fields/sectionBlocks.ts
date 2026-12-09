@@ -1,5 +1,5 @@
 import type { Block, BlocksField, Field, RelationshipFieldSingleValidation } from 'payload'
-import { ANCHOR, SECTIONS, type SectionRegistry } from '@enosis/sections'
+import { ANCHOR, SECTIONS, formModelOf, humanize, type SectionRegistry } from '@enosis/sections'
 import { allowField } from '../access/payload'
 
 const idOf = (v: unknown): string | null => {
@@ -14,6 +14,8 @@ const editorWrites = { create: allowField('content.edit'), update: allowField('c
 export function sectionBlock(registry: SectionRegistry, type: string): Block {
   const def = registry.get(type)
   if (!def) throw new Error(`unknown section type ${type}`)
+  const model = formModelOf(def)
+  const label = humanize(type)
   const fields: Field[] = [
     {
       name: 'variant',
@@ -78,6 +80,10 @@ export function sectionBlock(registry: SectionRegistry, type: string): Block {
       name: 'payload',
       type: 'json',
       access: editorWrites,
+      // A form generated from the type's own schema (SCT-05); the stored value is the same JSON the registry validates.
+      admin: {
+        components: { Field: { path: '/admin/SectionPayloadField#SectionPayloadField', clientProps: { model, type } } },
+      },
       // The registry is the single validator (invariant 3): same Zod schema in admin, publish validator and web.
       // With a shared block the content is the shared block's; the page keeps no payload of its own.
       validate: (value: unknown, { siblingData }) => {
@@ -102,7 +108,14 @@ export function sectionBlock(registry: SectionRegistry, type: string): Block {
       },
     },
   ]
-  return { slug: type, labels: { singular: type, plural: `${type}s` }, fields }
+  return {
+    slug: type,
+    labels: { singular: label, plural: `${label}s` },
+    admin: {
+      components: { Label: { path: '/admin/SectionRowLabel#SectionRowLabel', clientProps: { type, label, model } } },
+    },
+    fields,
+  }
 }
 
 /**

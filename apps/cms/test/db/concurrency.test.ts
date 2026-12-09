@@ -49,7 +49,7 @@ async function update(id: string, data: Record<string, unknown>, o: Opts = {}) {
     data,
     ...(await t.as(o.asRole ?? 'editor')),
     ...(o.ifMatch ? { context: { ifMatch: o.ifMatch } } : {}),
-    ...(o.method ? { req: { method: o.method, headers: new Headers(o.header ? { 'if-match': o.header } : {}) } } : {}),
+    ...(o.method ? { req: { method: o.method, data, headers: new Headers(o.header ? { 'if-match': o.header } : {}) } } : {}),
   } as never) as unknown as Promise<{ versionNo: number; workflowStatus: string }>
 }
 const setStatus = (id: string, workflowStatus: string) =>
@@ -88,6 +88,14 @@ describe('WFL-03 optimistic concurrency', () => {
     expect((await failure(update(p.id, { title: 'x' }, { method: 'PATCH', header: 'nope' })))?.status).toBe(400)
     expect((await failure(update(p.id, { title: 'x' }, { method: 'PATCH', header: '7' })))?.status).toBe(409)
     expect((await update(p.id, { title: 'ok' }, { method: 'PATCH', header: '"1"' })).versionNo).toBe(2)
+  })
+
+  it('the admin form (no headers) is protected by the versionNo it loaded: stale 409, current succeeds, nobody can set the counter', async () => {
+    const p = await create()
+    expect((await failure(update(p.id, { title: 'x', versionNo: 9 }, { method: 'PATCH' })))?.status).toBe(409)
+    const saved = await update(p.id, { title: 'from the form', versionNo: 1 }, { method: 'PATCH' })
+    expect(saved.versionNo).toBe(2) // server-owned: the value the form sent is a token, never stored
+    expect((await failure(update(p.id, { title: 'again', versionNo: 1 }, { method: 'PATCH' })))?.status).toBe(409)
   })
 })
 

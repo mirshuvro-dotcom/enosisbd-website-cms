@@ -15,12 +15,18 @@ const isStatus = (v: unknown): v is WorkflowStatus => (WORKFLOW_STATUSES as read
 const sentVersion = (req: Parameters<CollectionBeforeChangeHook>[0]['req']): string | undefined => {
   const ctx = (req.context as Record<string, unknown> | undefined)?.['ifMatch']
   if (typeof ctx === 'string' || typeof ctx === 'number') return String(ctx)
-  return req.headers.get('if-match') ?? undefined
+  const header = req.headers.get('if-match')
+  if (header !== null && header.trim() !== '') return header
+  // The admin form cannot add headers, but it submits the document it loaded, `versionNo` included: that IS the version the
+  // edit is based on (the field itself is server-owned and its write is dropped afterwards). A stale value is still a 409.
+  // `data` in the hook is already merged with the stored document, so read the raw request body.
+  const body: unknown = req.data?.['versionNo']
+  return typeof body === 'number' && Number.isInteger(body) ? String(body) : undefined
 }
 
 /**
  * WFL-03 on every page-like collection (runs on update only):
- *  1. optimistic concurrency: the save must carry the version it was based on (required on REST, optional internally); a stale
+ *  1. optimistic concurrency: the save must carry the version it was based on (`If-Match`, or the body's `versionNo` as the admin form sends it; required on REST, optional internally); a stale
  *     one is a 409 with the current version, a missing one 428. Nothing is overwritten silently.
  *  2. `versionNo` is server-owned: +1 on every save.
  *  3. editing reviewed fields moves an approved/published document back to draft (the live snapshot is untouched: edits to

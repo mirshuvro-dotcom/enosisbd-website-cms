@@ -1,0 +1,307 @@
+'use client'
+import { useField } from '@payloadcms/ui'
+import { useId, type ReactNode } from 'react'
+import { blankValue, checkValue, prune } from '@enosis/sections'
+import type { FormNode, GroupNode, ListNode, TextNode } from '@enosis/sections'
+import styles from './composer.module.css'
+
+type Json = Record<string, unknown>
+const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
+const cx = (...c: (string | false | undefined)[]): string => c.filter(Boolean).join(' ')
+
+/**
+ * Edit one section's content as a form generated from the section type's own schema (SCT-05). The stored value is the same JSON
+ * the registry validates; the server remains the authority, hints here are only live help. Every control is a native element
+ * (keyboard and screen-reader friendly); list rows have Move up / Move down / Remove buttons, so reordering never needs a mouse.
+ */
+export function SectionPayloadField(props: { path: string; model: GroupNode; type: string; readOnly?: boolean }) {
+  const { value, setValue, errorMessage, showError } = useField<unknown>({ path: props.path })
+  const current = isObj(value) ? value : {}
+  const issues = checkValue(props.model, current)
+  const change = (next: unknown) => {
+    setValue(prune(props.model, next))
+  }
+  return (
+    <div className={styles['root']} data-testid={`payload-${props.path}`}>
+      <Group node={props.model} value={current} onChange={change} readOnly={props.readOnly === true} nested={false} />
+      <ul className={styles['issues']} aria-label="Content checks">
+        {issues.length === 0 ? (
+          <li className={cx(styles['issue'], styles['ok'])}>Content checks pass</li>
+        ) : (
+          issues.map((i) => (
+            <li key={`${i.path}:${i.message}`} className={styles['issue']}>
+              {i.path}: {i.message}
+            </li>
+          ))
+        )}
+      </ul>
+      {showError && errorMessage ? (
+        <p className={styles['hint']} role="alert">
+          {errorMessage}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+interface NodeProps<N extends FormNode> {
+  node: N
+  /** A list item: the row header already names it, so a group draws no second frame and legend. */
+  bare?: boolean
+  value: unknown
+  onChange: (v: unknown) => void
+  readOnly: boolean
+}
+
+function Node(p: NodeProps<FormNode>): ReactNode {
+  switch (p.node.kind) {
+    case 'text':
+      return <Text {...p} node={p.node} />
+    case 'list':
+      return <List {...p} node={p.node} />
+    case 'group':
+      return <Group {...p} node={p.node} nested={p.bare !== true} />
+    case 'number':
+      return (
+        <Labelled node={p.node}>
+          {(id) => (
+            <input
+              id={id}
+              className={styles['input']}
+              type="number"
+              min={p.node.kind === 'number' ? p.node.min : undefined}
+              max={p.node.kind === 'number' ? p.node.max : undefined}
+              value={typeof p.value === 'number' ? p.value : ''}
+              disabled={p.readOnly}
+              onChange={(e) => {
+                p.onChange(e.target.value === '' ? undefined : Number(e.target.value))
+              }}
+            />
+          )}
+        </Labelled>
+      )
+    case 'boolean':
+      return (
+        <Labelled node={p.node}>
+          {(id) => (
+            <input
+              id={id}
+              type="checkbox"
+              checked={p.value === true}
+              disabled={p.readOnly}
+              onChange={(e) => {
+                p.onChange(e.target.checked)
+              }}
+            />
+          )}
+        </Labelled>
+      )
+    case 'enum': {
+      const n = p.node
+      return (
+        <Labelled node={n}>
+          {(id) => (
+            <select
+              id={id}
+              className={styles['input']}
+              value={typeof p.value === 'string' ? p.value : ''}
+              disabled={p.readOnly}
+              onChange={(e) => {
+                p.onChange(e.target.value)
+              }}
+            >
+              {!n.required ? <option value="">None</option> : null}
+              {n.options.map((o) => (
+                <option key={o} value={o}>
+                  {o}
+                </option>
+              ))}
+            </select>
+          )}
+        </Labelled>
+      )
+    }
+  }
+}
+
+function Labelled(props: { node: FormNode; children: (id: string) => ReactNode; hint?: string }) {
+  const id = useId()
+  return (
+    <div className={styles['field']}>
+      <label className={styles['label']} htmlFor={id}>
+        {props.node.label}
+        {props.node.required ? (
+          <>
+            {' '}
+            <span className={styles['req']} aria-hidden="true">
+              *
+            </span>
+            <span className={styles['sr']}> (required)</span>
+          </>
+        ) : null}
+      </label>
+      {props.children(id)}
+      {props.hint ? <p className={styles['hint']}>{props.hint}</p> : null}
+    </div>
+  )
+}
+
+function Text(p: NodeProps<TextNode>) {
+  const text = typeof p.value === 'string' ? p.value : ''
+  const over = text.trim().length > p.node.max
+  const common = {
+    className: styles['input'],
+    value: text,
+    disabled: p.readOnly,
+    'aria-invalid': over || (p.node.required && text.trim().length < Math.max(1, p.node.min) && text !== ''),
+  }
+  return (
+    <Labelled
+      node={p.node}
+      hint={
+        p.node.entityRef
+          ? 'An id of another entity. It is resolved to its page when published; never type a URL.'
+          : undefined
+      }
+    >
+      {(id) => (
+        <>
+          {p.node.multiline ? (
+            <textarea
+              id={id}
+              rows={4}
+              {...common}
+              onChange={(e) => {
+                p.onChange(e.target.value)
+              }}
+            />
+          ) : (
+            <input
+              id={id}
+              type="text"
+              {...common}
+              onChange={(e) => {
+                p.onChange(e.target.value)
+              }}
+            />
+          )}
+          <span className={cx(styles['count'], over && styles['countOver'])} aria-live="polite">
+            {text.trim().length} / {p.node.max}
+          </span>
+        </>
+      )}
+    </Labelled>
+  )
+}
+
+function Group(p: NodeProps<GroupNode> & { nested: boolean }) {
+  const obj = isObj(p.value) ? p.value : {}
+  return (
+    <fieldset className={cx(styles['group'], p.nested && styles['nested'])}>
+      {p.nested ? <legend className={styles['legend']}>{p.node.label}</legend> : null}
+      {p.node.fields.map((f) => (
+        <Node
+          key={f.key}
+          node={f}
+          value={obj[f.key]}
+          readOnly={p.readOnly}
+          onChange={(v) => {
+            p.onChange({ ...obj, [f.key]: v })
+          }}
+        />
+      ))}
+    </fieldset>
+  )
+}
+
+function List(p: NodeProps<ListNode>) {
+  const items = Array.isArray(p.value) ? (p.value as unknown[]) : []
+  const { minItems, maxItems } = p.node
+  const set = (next: unknown[]) => {
+    p.onChange(next)
+  }
+  const move = (from: number, to: number) => {
+    const next = [...items]
+    const [x] = next.splice(from, 1)
+    next.splice(to, 0, x)
+    set(next)
+  }
+  const singular = p.node.label.toLowerCase().replace(/s$/, '')
+  return (
+    <fieldset className={cx(styles['group'], styles['nested'])}>
+      <legend className={styles['legend']}>
+        {p.node.label}{' '}
+        <span className={styles['hint']}>
+          ({items.length} of {minItems === maxItems ? maxItems : `${String(minItems)}–${String(maxItems)}`})
+        </span>
+      </legend>
+      <ol className={styles['items']}>
+        {items.map((it, i) => (
+          // Position is the identity of an item (it has no id); the list re-renders from the stored order.
+          <li key={i} className={styles['item']}>
+            <div className={styles['itemHead']}>
+              <span className={styles['itemTitle']}>
+                {p.node.label.replace(/s$/, '')} {i + 1}
+              </span>
+              <span className={styles['tools']}>
+                <button
+                  type="button"
+                  className={styles['btn']}
+                  disabled={p.readOnly || i === 0}
+                  aria-label={`Move ${singular} ${String(i + 1)} up`}
+                  onClick={() => {
+                    move(i, i - 1)
+                  }}
+                >
+                  Move up
+                </button>
+                <button
+                  type="button"
+                  className={styles['btn']}
+                  disabled={p.readOnly || i === items.length - 1}
+                  aria-label={`Move ${singular} ${String(i + 1)} down`}
+                  onClick={() => {
+                    move(i, i + 1)
+                  }}
+                >
+                  Move down
+                </button>
+                <button
+                  type="button"
+                  className={styles['btn']}
+                  disabled={p.readOnly || items.length <= minItems}
+                  aria-label={`Remove ${singular} ${String(i + 1)}`}
+                  onClick={() => {
+                    set(items.filter((_, j) => j !== i))
+                  }}
+                >
+                  Remove
+                </button>
+              </span>
+            </div>
+            <Node
+              node={{ ...p.node.item, label: `${p.node.label.replace(/s$/, '')} ${String(i + 1)}` }}
+              value={it}
+              readOnly={p.readOnly}
+              bare
+              onChange={(v) => {
+                set(items.map((x, j) => (j === i ? v : x)))
+              }}
+            />
+          </li>
+        ))}
+      </ol>
+      <button
+        type="button"
+        className={cx(styles['btn'], styles['add'])}
+        disabled={p.readOnly || items.length >= maxItems}
+        onClick={() => {
+          set([...items, blankValue(p.node.item)])
+        }}
+      >
+        Add {singular}
+      </button>
+      {items.length >= maxItems ? <p className={styles['hint']}>Most {String(maxItems)} reached.</p> : null}
+    </fieldset>
+  )
+}
