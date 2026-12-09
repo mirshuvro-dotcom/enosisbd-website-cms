@@ -186,3 +186,12 @@ Deep nav cycles (>1 level), redirect chains/loops, cross-table path uniqueness v
 * **Deliberately absent:** `approach` has no duration field and `engagement_models` no price (no approval mechanism yet: invariant 7). The "40–70 words" and past-tense-claim checks are validator warnings (VAL-01), not schema limits. `tech_stack` caps 24 technologies in total; `comparison_table` needs one cell per column.
 * **Not yet registered:** media/diagram, CTA, form, FAQ, proof/testimonial, related-content and rich-text types (depend on MED-01, intake, proof wiring) and the 3 service templates (FND-01 open).
 * Migration `20261209_143021_sct_02_section_types` (Payload tables per collection) ends with `cms.restrict_shared_block_fks()`.
+
+## 20. Template presets (SCT-03, implemented: engine; wiring pending)
+* **Pure engine** in `packages/sections/src/preset.ts`; presets in `presets.ts`. A preset lists entries `{type, rule: required|on|off|forbidden, variant?, max?}` plus optional `first`/`last` (hero first, CTA last). A type the preset does not list is not part of the template.
+* `presetIssues()` (for VAL-01): missing / disabled-required / forbidden / not-in-template / too-many (min of preset `max` and the type's `maxPerPage`) / not-first / not-last.
+* `instantiatePreset()` seeds required and default-on sections as **empty drafts** (no payload is ever fabricated). `planReset()` returns `{diff, next}` **without applying anything**: `diff` lists added types, removed sections (with reason; their content would be lost, so the UI must confirm), moved sections and re-enabled required sections; existing sections of allowed types keep their full content. Reset is idempotent.
+* **Presets never mutate pages (CMP-04):** the functions are pure and return new data; a preset is only applied when an editor requests an instantiate/reset, and the result is stored as a new draft revision (SCT-05 UI, WFL-02 re-approval).
+* Types not registered yet (hero, faq, cta_block, proof_strip, related_*) are listed in the preset but reported by `pendingTypes()` and not enforced until registered.
+* **Only `industry-detail` is defined.** The three service presets are intentionally absent (FND-01 open); other kinds (case, article, home, company, contact, legal) are added with the section types they need.
+* Deferred: storing `templateKey → preset` on save, the reset UI and confirmation dialog (SCT-05), preset validation at publish (VAL-01).
