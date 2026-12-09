@@ -111,6 +111,22 @@ export function createPublicApi(opts: PublicApiOptions): { handle(req: Request):
     return respond(requestId, r?.['payload'] ?? { header: [], footer: [], utility: [] })
   }
 
+  async function siteSettings(req: Request, requestId: string): Promise<Response> {
+    const r = (await query(`select payload from pub.snapshot where entity_type = 'site_settings' and is_current`))
+      .rows[0]
+    return respond(
+      requestId,
+      r?.['payload'] ?? {
+        organization: {},
+        logos: {},
+        contacts: {},
+        social: [],
+        notices: [],
+        features: { search: false, chatbot: false, resourceGating: false, campaignBanner: false },
+      },
+    )
+  }
+
   async function list(req: Request, url: URL, collection: string, requestId: string): Promise<Response> {
     const type = COLLECTIONS[collection]
     if (!type) return problem(404, 'Not found', requestId)
@@ -176,6 +192,7 @@ export function createPublicApi(opts: PublicApiOptions): { handle(req: Request):
       try {
         if (route === '/routes/resolve') return await resolve(req, url, requestId)
         if (route === '/navigation') return await navigation(req, requestId)
+        if (route === '/site-settings') return await siteSettings(req, requestId)
         if (route === '/sitemap') return await sitemap(req, url, requestId)
         const m = /^\/lists\/([a-z-]+)$/.exec(route)
         if (m?.[1]) return await list(req, url, m[1], requestId)

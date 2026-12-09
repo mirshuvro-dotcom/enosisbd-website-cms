@@ -10,6 +10,7 @@ import { Service } from './Service'
 import { ServiceCategory } from './ServiceCategory'
 import { ServiceOffer } from './ServiceOffer'
 import { SharedBlock } from './SharedBlock'
+import { SiteSettings } from './SiteSettings'
 import { Technology } from './Technology'
 import { Testimonial } from './Testimonial'
 import { Users } from './Users'
@@ -31,4 +32,5 @@ export const collections = [
   NavItem,
   SharedBlock,
   Media,
+  SiteSettings,
 ]

@@ -76,3 +76,20 @@ export {
   sniffMedia,
 } from './media-rules'
 export type { MediaIssue, MediaKind, MediaMetaLike, MediaUpload } from './media-rules'
+export {
+  FEATURE_FLAGS,
+  INTEGRATION_FLAGS,
+  NOTICE_MAX,
+  NOTICE_SEVERITIES,
+  NOTICE_TEXT_MAX,
+  OG_IMAGE_KINDS,
+  OG_MIN_HEIGHT,
+  OG_MIN_WIDTH,
+  SOCIAL_MAX,
+  SOCIAL_NETWORKS,
+  changedAreas,
+  changedIntegrationFlags,
+  settingsImpact,
+  settingsIssues,
+} from './settings-rules'
+export type { FeatureFlag, MediaRef, SettingsImpact, SettingsInput, SettingsRoute } from './settings-rules'

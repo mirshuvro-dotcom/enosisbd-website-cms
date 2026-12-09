@@ -6,6 +6,13 @@ import { z } from 'zod'
 import { canWithMfa } from '../access/payload'
 import { pageSource } from '../publish/pageSource'
 import { navInputsFromDocs, publishNavigation } from '../publish/navigation'
+import {
+  mediaFactsFromDoc,
+  publishSettings,
+  settingsDraftFromDoc,
+  settingsImpactReport,
+  type SettingsSource,
+} from '../publish/settings'
 import { changeRoutePath } from '../publish/slug'
 import {
   activateRedirects,
@@ -347,7 +354,63 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
       }),
   }
 
+  /** Loads the single settings draft with the media it references (Local API, depth 0; access is checked by the endpoint). */
+  const settingsSource = (payload: PayloadRequest['payload']): SettingsSource => ({
+    load: async () => {
+      const doc = (await payload.find({ collection: 'site_settings', limit: 1, depth: 0, overrideAccess: true }))
+        .docs[0]
+      if (!doc) return null
+      const { draft, mediaIds } = settingsDraftFromDoc(doc)
+      const media =
+        mediaIds.length === 0
+          ? []
+          : (
+              await payload.find({
+                collection: 'media',
+                where: { id: { in: mediaIds } },
+                limit: mediaIds.length,
+                depth: 0,
+                overrideAccess: true,
+              })
+            ).docs
+              .map((m) => mediaFactsFromDoc(m as unknown as Record<string, unknown>))
+              .filter((m) => m !== null)
+      return { draft, media }
+    },
+  })
+
+  const settingsPublishEndpoint: Endpoint = {
+    path: '/admin/v1/site-settings/publish',
+    method: 'post',
+    handler: (req) =>
+      guard(req, async () => {
+        const actor = actorOf(req)
+        if (!actor || !canWithMfa(req.user, 'publish.global')) return problem(403, 'Forbidden', req)
+        const parsed = z.object({ reason: z.string().trim().min(1).max(500) }).safeParse(await body(req))
+        if (!parsed.success) return problem(400, 'A reason is required', req)
+        const requestId = requestIdOf(req.headers)
+        const r = await publishSettings(dbOf(req), settingsSource(req.payload), {
+          actor,
+          reason: parsed.data.reason,
+          ...(requestId ? { requestId } : {}),
+        })
+        return Response.json({ batchId: r.batchId, seq: r.seq, status: 'committed' }, { status: 202 })
+      }),
+  }
+
+  const settingsImpactEndpoint: Endpoint = {
+    path: '/admin/v1/site-settings/impact',
+    method: 'get',
+    handler: (req) =>
+      guard(req, async () => {
+        if (!canWithMfa(req.user, 'read.content')) return problem(403, 'Forbidden', req)
+        return Response.json(await settingsImpactReport(dbOf(req), settingsSource(req.payload)))
+      }),
+  }
+
   return [
+    settingsPublishEndpoint,
+    settingsImpactEndpoint,
     navigationEndpoint,
     submitReviewEndpoint,
     decisionEndpoint,

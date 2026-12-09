@@ -167,6 +167,26 @@ paths:
       responses:
         '202': {description: Accepted, content: {application/json: {schema: {$ref: '#/components/schemas/PublishResult'}}}}
         '403': {$ref: '#/components/responses/Forbidden'}
+  /api/admin/v1/site-settings/publish:
+    post:
+      tags: [Workflow]
+      operationId: publishSiteSettings
+      summary: Publish the site settings (SET-01). Re-validates the draft with the editor's rules and resolves media to url/alt/size; never changes a page, canonical or the sitemap. Publisher only.
+      security: [{session: []}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [reason], properties: {reason: {type: string, minLength: 1, maxLength: 500}}}}}}
+      responses:
+        '202': {description: Accepted, content: {application/json: {schema: {$ref: '#/components/schemas/PublishResult'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {description: The draft is not valid, content: {application/problem+json: {schema: {type: object}}}}
+  /api/admin/v1/site-settings/impact:
+    get:
+      tags: [Workflow]
+      operationId: siteSettingsImpact
+      summary: Which settings areas differ from the live snapshot and which published routes will show them (GLB-03). `valid:false` lists why the draft cannot be published yet.
+      security: [{session: []}]
+      responses:
+        '200': {description: Report, content: {application/json: {schema: {type: object, required: [valid, issues, changed, impact], properties: {valid: {type: boolean}, issues: {type: array, items: {type: string}}, changed: {type: array, items: {type: string}}, impact: {type: object, required: [scope, areas, routeCount, byType, paths], properties: {scope: {type: string, enum: [site-wide, none]}, areas: {type: array, items: {type: string}}, routeCount: {type: integer}, byType: {type: object, additionalProperties: {type: integer}}, paths: {type: array, items: {type: string}}}}}}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
   /api/admin/v1/redirects/dry-run:
     post:
       tags: [Workflow]
@@ -383,6 +403,8 @@ components:
       required: [organization, features]
       properties:
         organization: {type: object}
+        logos: {type: object}
+        defaultOg: {type: object}
         contacts: {type: object}
         social: {type: array, items: {type: object}}
         notices: {type: array, items: {type: object}}
