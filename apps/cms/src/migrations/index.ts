@@ -28,6 +28,8 @@ import * as migration_20261209_210325_set_01_site_settings from './20261209_2103
 import * as migration_20261209_211000_set01_constraints from './20261209_211000_set01_constraints'
 import * as migration_20261209_225534_sct_02b_faq_stats from './20261209_225534_sct_02b_faq_stats'
 
+import * as migration_20261210_015942_sct_02c_hero_cta from './20261210_015942_sct_02c_hero_cta'
+
 export const migrations = [
   {
     up: migration_20261209_095915_initial.up,
@@ -173,5 +175,10 @@ export const migrations = [
     up: migration_20261209_225534_sct_02b_faq_stats.up,
     down: migration_20261209_225534_sct_02b_faq_stats.down,
     name: '20261209_225534_sct_02b_faq_stats',
+  },
+  {
+    up: migration_20261210_015942_sct_02c_hero_cta.up,
+    down: migration_20261210_015942_sct_02c_hero_cta.down,
+    name: '20261210_015942_sct_02c_hero_cta',
   },
 ]

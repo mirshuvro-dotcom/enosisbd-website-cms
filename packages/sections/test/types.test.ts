@@ -12,10 +12,12 @@ describe('v1 section types (SCT-02)', () => {
         'capabilities',
         'challenges',
         'comparison_table',
+        'cta_block',
         'deliverables',
         'direct_summary',
         'engagement_models',
         'faq',
+        'hero',
         'offering',
         'outcomes',
         'scope_boundaries',
@@ -71,5 +73,19 @@ describe('v1 section types (SCT-02)', () => {
   it('rejects empty/whitespace text and over-long text', () => {
     expect(ok('direct_summary', { text: '   ' })).toBe(false)
     expect(ok('direct_summary', { text: 'x'.repeat(801) })).toBe(false)
+  })
+  it('hero and cta_block: CTAs lead to entities by reference; the secondary action may not duplicate the primary; required parts enforced', () => {
+    const h = fx('hero') as { lede: string; primary: { label: string; targetRef: string } }
+    expect(ok('hero', { primary: h.primary })).toBe(false) // no lede
+    expect(ok('hero', { lede: h.lede })).toBe(false) // no primary action
+    expect(ok('hero', { ...h, secondary: { label: 'Again', targetRef: h.primary.targetRef } })).toBe(false) // same target
+    expect(ok('hero', { ...h, primary: { label: '', targetRef: 's1' } })).toBe(false)
+    expect(ok('hero', { ...h, primary: { label: 'Go', targetRef: 'https://example.test/x'.padEnd(65, 'x') } })).toBe(
+      false,
+    ) // >64
+    const c = fx('cta_block') as { headline: string }
+    expect(ok('cta_block', { headline: c.headline })).toBe(false) // no CTA
+    expect(SECTIONS.get('hero')?.references?.(fx('hero', 'typical'))).toEqual(['s1', 's2'])
+    expect(SECTIONS.get('cta_block')?.references?.(fx('cta_block', 'typical'))).toEqual(['s1'])
   })
 })

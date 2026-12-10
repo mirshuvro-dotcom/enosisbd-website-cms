@@ -100,4 +100,20 @@ describe('SCT-05 form model (derived from each type schema)', () => {
     expect(humanize('notAFit')).toBe('Not a fit')
     expect(humanize('serviceRef')).toBe('Service ref')
   })
+
+  it('an optional group (hero secondary action) is absent until used: left empty it raises no hint and is dropped; half-filled it is flagged', () => {
+    const m = formModelOf(def('hero'))
+    const base = { lede: 'L', primary: { label: 'Go', targetRef: 'a' } }
+    expect(checkValue(m, base)).toEqual([])
+    expect(checkValue(m, { ...base, secondary: { label: '', targetRef: '' } })).toEqual([])
+    expect(prune(m, { ...base, secondary: { label: '', targetRef: '' } })).toEqual(base)
+    expect(checkValue(m, { ...base, secondary: { label: 'More', targetRef: '' } }).map((i) => i.path)).toEqual([
+      'secondary.targetRef',
+    ])
+    const primary = m.fields.find((f) => f.key === 'primary')
+    expect(primary?.kind === 'group' && primary.fields.find((f) => f.key === 'targetRef')).toMatchObject({
+      entityRef: true,
+      refTarget: 'linkable',
+    })
+  })
 })

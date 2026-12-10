@@ -121,6 +121,30 @@ describe('snapshot builder (PUB-01)', () => {
       { sectionId: 'u', entityId: 'svc-missing' },
     ])
   })
+  it('hero and CTA targets resolve to published routes only; a draft or missing target is reported, never linked', () => {
+    const hero = sec('h', 'hero', 0, {
+      payload: {
+        lede: 'L',
+        primary: { label: 'Talk', targetRef: 'contact' },
+        secondary: { label: 'More', targetRef: 'draft-page' },
+      },
+    })
+    const close = sec('c', 'cta_block', 1, {
+      payload: { headline: 'Close', cta: { label: 'Contact', targetRef: 'contact' } },
+    })
+    const r = buildPageSnapshot(
+      page([hero, close]),
+      ctx({
+        entities: ents({
+          contact: { path: '/contact', title: 'Contact', published: true },
+          'draft-page': { path: '/draft', title: 'Draft', published: false },
+        }),
+      }),
+    )
+    expect(r.snapshot.links).toEqual({ contact: { path: '/contact', title: 'Contact' } })
+    expect(r.unresolved).toEqual([{ sectionId: 'h', entityId: 'draft-page' }])
+    expect(r.snapshot.sections.map((x) => x.type)).toEqual(['hero', 'cta_block'])
+  })
   it('references of a hidden section are not resolved at all', () => {
     const u = sec('u', 'use_cases', 3, { enabled: false })
     const r = buildPageSnapshot(

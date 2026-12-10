@@ -20,8 +20,8 @@ export interface TextNode extends Base {
   multiline: boolean
   /** An id of another entity (resolved to a route at snapshot time). Free text until the entity picker exists. */
   entityRef: boolean
-  /** The collection an entity reference points at, when it is known (PROPOSED: only `serviceRef` → `service`; doc 05 names no other target). */
-  refTarget?: 'service' | undefined
+  /** The collection an entity reference points at, when it is known (PROPOSED: `serviceRef` → `service`; a CTA's `targetRef` → any page-like entity; doc 05 names no other target). */
+  refTarget?: 'service' | 'linkable' | undefined
 }
 interface NumberNode extends Base {
   kind: 'number'
@@ -82,7 +82,7 @@ function node(key: string, schema: unknown, required: boolean): FormNode {
         max,
         multiline: max > LONG_TEXT,
         entityRef: /(Ref|Id)$/.test(key),
-        refTarget: key === 'serviceRef' ? 'service' : undefined,
+        refTarget: key === 'serviceRef' ? 'service' : key === 'targetRef' ? 'linkable' : undefined,
       }
     }
     case 'number':
@@ -141,6 +141,14 @@ export function blankValue(n: FormNode): unknown {
   }
 }
 
+/** True when an optional part holds nothing the editor typed (so it is dropped on save, not flagged). */
+function isBlank(n: FormNode, v: unknown): boolean {
+  if (v === undefined || v === '') return true
+  if (n.kind === 'list') return Array.isArray(v) && v.length === 0
+  if (n.kind === 'group') return isObj(v) && n.fields.every((f) => isBlank(f, v[f.key]))
+  return false
+}
+
 /**
  * Drops what an editor emptied so the stored payload never carries `""` for an optional field (an optional string with a
  * minimum length would otherwise be invalid) or an empty optional list.
@@ -152,8 +160,7 @@ export function prune(n: FormNode, v: unknown): unknown {
       const raw = v[f.key]
       if (raw === undefined) continue
       const kept = prune(f, raw)
-      const empty = kept === '' || (Array.isArray(kept) && kept.length === 0)
-      if (!f.required && empty) continue
+      if (!f.required && isBlank(f, kept)) continue
       out[f.key] = kept
     }
     return out
@@ -205,6 +212,7 @@ export function checkValue(n: FormNode, v: unknown, path = ''): FormIssue[] {
     }
     case 'group': {
       if (v !== undefined && !isObj(v)) return [{ path: here, message: 'Must be an object' }]
+      if (!n.required && isBlank(n, v)) return [] // an optional group the editor left empty is simply absent
       const o = v ?? {}
       return n.fields.flatMap((f) => checkValue(f, o[f.key], at(f.key)))
     }

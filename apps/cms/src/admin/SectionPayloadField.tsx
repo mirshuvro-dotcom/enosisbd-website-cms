@@ -150,20 +150,37 @@ function Labelled(props: { node: FormNode; children: (id: string) => ReactNode; 
  * Picks the entity a reference points at by name instead of by typing an id. The stored value stays the entity id; a stored id
  * that is no longer in the list is kept and shown as unknown, never silently dropped.
  */
-function RefPicker(p: NodeProps<TextNode> & { target: 'service' }) {
+/** The page-like collections a link may lead to (slugs of `definePageCollection`s that have routes). */
+const LINKABLE = ['page', 'service', 'service_category', 'industry', 'case_study', 'article'] as const
+
+function RefPicker(p: NodeProps<TextNode> & { target: 'service' | 'linkable' }) {
   const value = typeof p.value === 'string' ? p.value : ''
   const [options, setOptions] = useState<{ id: string; label: string }[] | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let alive = true
-    fetch(`/api/${p.target}?limit=200&depth=0&sort=internalName&draft=true`, { credentials: 'include' })
-      .then((r) =>
-        r.ok ? (r.json() as Promise<{ docs?: { id: string; internalName?: string; title?: string }[] }>) : null,
-      )
-      .then((j) => {
+    const slugs: readonly string[] = p.target === 'linkable' ? LINKABLE : [p.target]
+    Promise.all(
+      slugs.map((slug) =>
+        fetch(`/api/${slug}?limit=200&depth=0&sort=internalName&draft=true`, { credentials: 'include' })
+          .then((r) =>
+            r.ok ? (r.json() as Promise<{ docs?: { id: string; internalName?: string; title?: string }[] }>) : null,
+          )
+          .then((j) => ({ slug, docs: j?.docs ?? null })),
+      ),
+    )
+      .then((all) => {
         if (!alive) return
-        if (!j?.docs) setFailed(true)
-        else setOptions(j.docs.map((d) => ({ id: d.id, label: d.internalName ?? d.title ?? d.id })))
+        if (all.some((a) => a.docs === null)) setFailed(true)
+        else
+          setOptions(
+            all.flatMap((a) =>
+              (a.docs ?? []).map((d) => ({
+                id: d.id,
+                label: `${slugs.length > 1 ? `${a.slug.replace('_', ' ')}: ` : ''}${d.internalName ?? d.title ?? d.id}`,
+              })),
+            ),
+          )
       })
       .catch(() => {
         if (alive) setFailed(true)
@@ -264,9 +281,40 @@ function Text(p: NodeProps<TextNode>) {
 
 function Group(p: NodeProps<GroupNode> & { nested: boolean }) {
   const obj = isObj(p.value) ? p.value : {}
+  const optional = p.nested && !p.node.required
+  const name = p.node.label.toLowerCase()
+  // An optional group (e.g. a secondary action) is absent until added. Whether it is OPEN is UI state: the stored value drops a
+  // blank group (prune), so a group just added would otherwise vanish before anything could be typed into it.
+  const [open, setOpen] = useState(p.value !== undefined)
+  if (optional && !open && p.value === undefined)
+    return (
+      <button
+        type="button"
+        className={cx(styles['btn'], styles['add'])}
+        disabled={p.readOnly}
+        onClick={() => {
+          setOpen(true)
+        }}
+      >
+        Add {name}
+      </button>
+    )
   return (
     <fieldset className={cx(styles['group'], p.nested && styles['nested'])}>
       {p.nested ? <legend className={styles['legend']}>{p.node.label}</legend> : null}
+      {optional ? (
+        <button
+          type="button"
+          className={styles['btn']}
+          disabled={p.readOnly}
+          onClick={() => {
+            setOpen(false)
+            p.onChange(undefined)
+          }}
+        >
+          Remove {name}
+        </button>
+      ) : null}
       {p.node.fields.map((f) => (
         <Node
           key={f.key}
