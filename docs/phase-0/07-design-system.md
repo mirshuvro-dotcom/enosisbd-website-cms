@@ -43,3 +43,5 @@ Keyboard operability, visible focus, 2.4.11 *Focus Not Obscured* (sticky element
 
 ## 6. Design process gates
 G3a wireframes (service S/T/C, industry, case, article, home, hub, contact) → G3b hi-fi desktop + mobile of **3 representative pages** (one per service template + industry + case) using **real content** → G3c component sheet from tokens → G3d code spike compared with screenshots (visual diff budget ≤0.1 %) → design-lead approval. Visual regression baselines are then locked in CI.
+
+The [DSN-01 review index](../../design/prototypes/phase-2/index.html) follows the provisional A/B/C/D presets in doc 05 §4. It includes page sequences, six responsive concepts and a component sheet. Product and design still need to sign off on the presets, brand and layouts. Approved reference links and the visual baseline are pending.

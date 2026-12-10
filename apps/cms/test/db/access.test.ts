@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
-import { buildConfig, getPayload, type CollectionConfig, type Payload } from 'payload'
+import { buildConfig, createLocalReq, getAccessResults, getPayload, type CollectionConfig, type Payload } from 'payload'
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { auditHooks } from '../../src/audit/hooks'
@@ -195,6 +195,40 @@ describe('AUTH-01 server-side RBAC (Local API, overrideAccess:false)', () => {
     ).resolves.toBeTruthy()
     for (const role of ROLE_KEYS.filter((r) => r !== 'editor')) {
       await denied(payload.create({ collection: 'probes', ...(await as(role)), data: { title: 'no' }, draft: true }))
+    }
+  })
+
+  it('reports denied field permissions without auditing the schema scan, and audits a denied write', async () => {
+    const editor = await userOf('editor')
+    const db = new pg.Client({ connectionString: uri })
+    await db.connect()
+    try {
+      const count = async () => {
+        const result = await db.query<{ count: number }>(
+          `select count(*)::int as count from ops.audit_log
+           where actor_id = $1 and action = 'access.denied' and "after"->>'capability' = 'seo.canonical.edit'`,
+          [ids.editor],
+        )
+        return result.rows[0]?.count
+      }
+      const before = await count()
+      const req = await createLocalReq({ user: editor }, payload)
+      const permissions = await getAccessResults({ req })
+      expect(permissions).toHaveProperty('collections.probes.create', true)
+      expect(permissions).not.toHaveProperty('collections.probes.fields.canonical.create')
+      expect(await count()).toBe(before)
+
+      const draft = await payload.create({
+        collection: 'probes',
+        user: editor,
+        overrideAccess: false,
+        data: { title: 'Permission scan regression', canonical: 'https://example.test/unauthorized' },
+        draft: true,
+      })
+      expect(draft['canonical']).toBeFalsy()
+      expect(await count()).toBeGreaterThan(before ?? 0)
+    } finally {
+      await db.end()
     }
   })
 
