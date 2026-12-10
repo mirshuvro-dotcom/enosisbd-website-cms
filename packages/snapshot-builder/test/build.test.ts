@@ -144,6 +144,22 @@ describe('snapshot builder (PUB-01)', () => {
     expect(r.unresolved).toEqual([{ sectionId: 'h', entityId: 'draft-page' }])
     expect(r.snapshot.sections.map((x) => x.type)).toEqual(['hero', 'cta_block'])
   })
+  it('links inside rich text resolve like any other reference: published targets become links, a draft one is reported', () => {
+    const body = sec('rt', 'rich_text', 0, {
+      payload: { blocks: [{ kind: 'paragraph', text: 'See [one](ref:pub) and [two](ref:draft).' }] },
+    })
+    const r = buildPageSnapshot(
+      page([body]),
+      ctx({
+        entities: ents({
+          pub: { path: '/a', title: 'A', published: true },
+          draft: { path: '/b', title: 'B', published: false },
+        }),
+      }),
+    )
+    expect(r.snapshot.links).toEqual({ pub: { path: '/a', title: 'A' } })
+    expect(r.unresolved).toEqual([{ sectionId: 'rt', entityId: 'draft' }])
+  })
   it('references of a hidden section are not resolved at all', () => {
     const u = sec('u', 'use_cases', 3, { enabled: false })
     const r = buildPageSnapshot(

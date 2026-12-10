@@ -11,3 +11,5 @@ export type { Preset, PresetDiff, PresetEntry, PresetIssue, PresetPlan, PresetRu
 export { PRESETS, presetByKey } from './presets'
 export { blankValue, buildFormModel, checkValue, formModelOf, humanize, prune } from './form-model'
 export type { FormIssue, FormNode, GroupNode, ListNode, TextNode } from './form-model'
+export { BLOCK_KINDS, parseInline, richRefs } from './richtext'
+export type { InlineNode } from './richtext'

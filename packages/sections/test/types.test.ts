@@ -9,6 +9,7 @@ describe('v1 section types (SCT-02)', () => {
     expect([...SECTIONS.types].sort()).toEqual(
       [
         'approach',
+        'article_body',
         'capabilities',
         'case_cards',
         'challenges',
@@ -18,9 +19,11 @@ describe('v1 section types (SCT-02)', () => {
         'direct_summary',
         'engagement_models',
         'faq',
+        'legal_text',
         'hero',
         'offering',
         'outcomes',
+        'rich_text',
         'related_industries',
         'related_insights',
         'related_services',
@@ -106,5 +109,17 @@ describe('v1 section types (SCT-02)', () => {
       expect(ok(type, { pinned: [{ targetRef: 'a' }, { targetRef: 'a' }] }), type).toBe(false) // pinned twice
       expect(SECTIONS.get(type)?.references?.(pins(2)), type).toEqual(['e0', 'e1'])
     }
+  })
+  it('rich text: closed block kinds, entity-reference links only, no typed URLs, references collected', () => {
+    const b = (text: string, kind = 'paragraph') => ({ blocks: [{ kind, text }] })
+    expect(ok('rich_text', b('Plain **bold** and [a page](ref:e1).'))).toBe(true)
+    expect(ok('rich_text', b('See [here](https://example.test).'))).toBe(false) // typed URL
+    expect(ok('rich_text', b('x', 'heading1'))).toBe(false) // no H1
+    expect(ok('rich_text', b('x', 'html'))).toBe(false)
+    expect(ok('rich_text', { blocks: [] })).toBe(false)
+    expect(ok('rich_text', b('l1\n[x](http://a.test)', 'bullet_list'))).toBe(false) // checked per list line
+    expect(SECTIONS.get('rich_text')?.references?.(fx('rich_text'))).toEqual(['e1'])
+    expect(ok('legal_text', { blocks: [{ kind: 'paragraph', text: 'x' }] })).toBe(false) // version and date required
+    expect(ok('legal_text', { ...(fx('legal_text') as object), effectiveDate: 'soon' })).toBe(false)
   })
 })

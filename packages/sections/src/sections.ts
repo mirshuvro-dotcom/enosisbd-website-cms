@@ -15,6 +15,9 @@ import { outcomes } from './types/outcomes'
 import { relatedIndustries } from './types/related_industries'
 import { relatedInsights } from './types/related_insights'
 import { relatedServices } from './types/related_services'
+import { articleBody } from './types/article_body'
+import { legalText } from './types/legal_text'
+import { richText } from './types/rich_text'
 import { scopeBoundaries } from './types/scope_boundaries'
 import { stats } from './types/stats'
 import { techStack } from './types/tech_stack'
@@ -48,4 +51,7 @@ export const SECTIONS = createRegistry([
   relatedIndustries,
   relatedInsights,
   caseCards,
+  richText,
+  legalText,
+  articleBody,
 ])
