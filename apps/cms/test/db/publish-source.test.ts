@@ -233,6 +233,40 @@ describe('page publish source (PUB-02 wiring)', () => {
     expect(await failed(pub([missing.item]))).toContain('PUB-SEC-001')
   })
 
+  it('testimonial: the approved quote is copied into the snapshot; unapproved or expired blocks with PUB-SEC-001', async () => {
+    // This DB holds only the shared-block collection, so a minimal table with the columns the source reads stands in for cms.testimonial.
+    await q(
+      `create table cms.testimonial (id uuid primary key default gen_random_uuid(), quote text, attribution text, source text, case_study_id uuid, client_id uuid, approval_state text, expires_at timestamptz)`,
+      [],
+    )
+    const cid = randomUUID()
+    const mk = async (state: string, expires: string | null) =>
+      (
+        await q(
+          `insert into cms.testimonial(quote,attribution,source,client_id,approval_state,expires_at) values ('Great.','A. Person, CTO','Email 2026-01-05',$1,$2,$3) returning id`,
+          [cid, state, expires],
+        )
+      ).rows[0]?.['id'] as string
+    const withT = (id: string) =>
+      doc({
+        sections: [block('direct_summary'), block('testimonial', { payload: { testimonialRef: id } })],
+      })
+    const ok = await page(withT(await mk('approved', null)))
+    await pub([ok.item])
+    const sections = ((await snap(ok.entityId))?.['payload'] as { sections: { type: string; data: unknown }[] })
+      .sections
+    expect(sections.find((x) => x.type === 'testimonial')?.data).toMatchObject({
+      quote: 'Great.',
+      attribution: 'A. Person, CTO',
+      source: 'Email 2026-01-05',
+      approvalState: 'approved',
+    })
+    const draft = await page(withT(await mk('unverified', null)))
+    expect(await failed(pub([draft.item]))).toContain('PUB-SEC-001')
+    const old = await page(withT(await mk('approved', '2026-01-01T00:00:00Z')))
+    expect(await failed(pub([old.item]))).toContain('PUB-SEC-001')
+  })
+
   it('related sections: an industry page lists the published services that list it (automatic), omits sections with no match, and pins win', async () => {
     const ent = async (entityType: string, entityId: string, content: Record<string, unknown>) => {
       const path = `/rel/${entityType}-${String(++n)}`
@@ -254,7 +288,9 @@ describe('page publish source (PUB-02 wiring)', () => {
     const service = await ent('service', randomUUID(), doc({ industryLinks: [{ industry: industryId }] }))
     const unrelated = await ent('service', randomUUID(), doc({ industryLinks: [{ industry: randomUUID() }] }))
     await pub([service.item, unrelated.item])
-    const related = block('related_services', { payload: { pinned: [{ targetRef: unrelated.item.entityId, linkText: 'Also see' }] } })
+    const related = block('related_services', {
+      payload: { pinned: [{ targetRef: unrelated.item.entityId, linkText: 'Also see' }] },
+    })
     const none = block('related_industries', { payload: {} })
     const industry = await ent(
       'industry',

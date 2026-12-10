@@ -43,6 +43,13 @@ export interface EntityRef {
   published: boolean
 }
 
+/** What a testimonial section shows, copied from the testimonial entity at publish with its approval state (never edited in the section). */
+export interface TestimonialEmbed {
+  quote: string
+  attribution: string
+  source: string
+}
+
 export interface BuildContext {
   registry: SectionRegistry
   now: Date
@@ -56,6 +63,8 @@ export interface BuildContext {
   sharedBlocks: ReadonlyMap<string, { type: string; payload: unknown }>
   /** Company contact details from the current site settings snapshot, used only to check a `contact_details` block is not empty. */
   contacts?: { email?: string; phone?: string }
+  /** Testimonials a `testimonial` section may show, by id: ONLY ones that pass `testimonialShowable()` (approved, sourced, unexpired). Their text is copied into the snapshot. */
+  testimonials?: ReadonlyMap<string, TestimonialEmbed>
   /**
    * Related-content inputs for the page's `related_*` sections: the subject (WITHOUT pins: each section brings its own) and the
    * published candidates, each tagged with its entity type so a section only shows the kind of entity it is for. Omit when the
@@ -198,6 +207,20 @@ export function buildPageSnapshot(page: PageInput, ctx: BuildContext): BuildResu
         })
         continue
       }
+    }
+    if (s.type === 'testimonial') {
+      const ref = (data as { testimonialRef: string }).testimonialRef
+      const t = ctx.testimonials?.get(ref)
+      if (!t) {
+        issues.push({
+          index: null,
+          sectionId: s.id,
+          path: 'payload.testimonialRef',
+          message: `Testimonial ${ref} cannot be shown: it must exist, be approved, have a source, belong to a case or client and not be expired`,
+        })
+        continue
+      }
+      data = { ...(data as object), ...t, approvalState: 'approved' }
     }
     const rel = (RELATED_SECTIONS as Record<string, { entityType: string; cap: number } | undefined>)[s.type]
     if (rel) {

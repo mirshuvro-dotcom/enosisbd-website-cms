@@ -77,7 +77,9 @@ describe('SCT-01 sections field generated from the registry', () => {
     expect(got.sections.map((x) => x.blockType)).toEqual(['faq', 'stats'])
     const dup = { ...f, items: f.items.map((i) => ({ ...i, question: 'Same?' })) }
     await expect(page([{ blockType: 'faq', variant: 'plain', payload: dup }])).rejects.toMatchObject({ status: 400 })
-    const noSource = { items: st.items.map((i) => Object.fromEntries(Object.entries(i).filter(([k]) => k !== 'source'))) }
+    const noSource = {
+      items: st.items.map((i) => Object.fromEntries(Object.entries(i).filter(([k]) => k !== 'source'))),
+    }
     await expect(page([{ blockType: 'stats', variant: 'row', payload: noSource }])).rejects.toMatchObject({
       status: 400,
     })

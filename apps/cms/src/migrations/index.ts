@@ -33,6 +33,7 @@ import * as migration_20261210_021236_sct_02d_related from './20261210_021236_sc
 import * as migration_20261210_021752_sct_02e_case_cards from './20261210_021752_sct_02e_case_cards'
 import * as migration_20261210_030242_sct_02f_rich_text from './20261210_030242_sct_02f_rich_text'
 import * as migration_20261210_030921_sct_02g_contact from './20261210_030921_sct_02g_contact'
+import * as migration_20261210_042416_sct_02h_testimonial from './20261210_042416_sct_02h_testimonial'
 
 export const migrations = [
   {
@@ -204,5 +205,10 @@ export const migrations = [
     up: migration_20261210_030921_sct_02g_contact.up,
     down: migration_20261210_030921_sct_02g_contact.down,
     name: '20261210_030921_sct_02g_contact',
+  },
+  {
+    up: migration_20261210_042416_sct_02h_testimonial.up,
+    down: migration_20261210_042416_sct_02h_testimonial.down,
+    name: '20261210_042416_sct_02h_testimonial',
   },
 ]

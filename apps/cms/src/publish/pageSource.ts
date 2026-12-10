@@ -1,4 +1,4 @@
-import { validatePublish, type PublishFacts } from '@enosis/content-rules'
+import { testimonialShowable, validatePublish, type EvidenceState, type PublishFacts } from '@enosis/content-rules'
 import { presetIssues, type Preset, type SectionRegistry } from '@enosis/sections'
 import {
   RELATED_SECTION_TYPES,
@@ -8,6 +8,7 @@ import {
   type EntityRef,
   type PageInput,
   type PageSnapshotBody,
+  type TestimonialEmbed,
   type StoredSection,
 } from '@enosis/snapshot-builder'
 import type { SqlRunner } from '../routes/registry'
@@ -111,6 +112,44 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
       },
       sections,
     }
+    let testimonials: BuildContext['testimonials']
+    const testimonialIds = [
+      ...new Set(
+        sections.flatMap((s) => {
+          if (!s.enabled || s.type !== 'testimonial') return []
+          const p = s.sharedBlockId ? sharedBlocks.get(s.sharedBlockId)?.payload : s.payload
+          const id = (p as { testimonialRef?: unknown } | null | undefined)?.testimonialRef
+          return typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? [id] : []
+        }),
+      ),
+    ]
+    if (testimonialIds.length > 0) {
+      const found = new Map<string, TestimonialEmbed>()
+      testimonials = found
+      for (const r of (
+        await q(
+          `select id, quote, attribution, source, case_study_id, client_id, approval_state, expires_at from cms.testimonial where id = any($1::uuid[])`,
+          [testimonialIds],
+        )
+      ).rows)
+        if (
+          testimonialShowable(
+            {
+              caseStudyId: str(r['case_study_id']) || null,
+              clientId: str(r['client_id']) || null,
+              approvalState: r['approval_state'] as EvidenceState,
+              source: str(r['source']),
+              expiresAt: r['expires_at'] ? new Date(r['expires_at'] as string).toISOString() : null,
+            },
+            now,
+          )
+        )
+          found.set(String(r['id']), {
+            quote: str(r['quote']),
+            attribution: str(r['attribution']),
+            source: str(r['source']),
+          })
+    }
     const base: BuildContext = {
       registry: cfg.registry,
       now,
@@ -118,6 +157,7 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
       toc: (cfg.tocTemplates ?? []).includes(templateKey),
       entities: new Map(),
       sharedBlocks,
+      ...(testimonials ? { testimonials } : {}),
     }
 
     // Two passes keep the builder pure: the first finds which entities the sections refer to, then their published routes are read.

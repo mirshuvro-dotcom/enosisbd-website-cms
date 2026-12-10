@@ -93,7 +93,6 @@ const hash = async (id: string) =>
   ).trim()
 const params = (id: string) => ({ entityType: 'page', id })
 
-
 async function approved() {
   const id = await newPage()
   await call('editor', SUBMIT, { params: params(id) })
@@ -102,7 +101,9 @@ async function approved() {
     ['subject_reviewer', 'content'],
     ['seo_reviewer', 'seo'],
   ] as const)
-    expect((await call(role, DECIDE, { params: params(id), body: { kind, decision: 'approved', contentHash: h } })).status).toBe(201)
+    expect(
+      (await call(role, DECIDE, { params: params(id), body: { kind, decision: 'approved', contentHash: h } })).status,
+    ).toBe(201)
   return id
 }
 
@@ -123,19 +124,26 @@ describe('ADMN-01 publish queue', () => {
     const it0 = items.find((i) => i.id === id)
     expect(it0).toMatchObject({ entityType: 'page', isNew: true, title: 'Review me' })
     expect(it0.revision.hash).toBe(await hash(id))
-    expect(it0.validation).toEqual(expect.objectContaining({ ok: expect.any(Boolean), blocking: expect.any(Array), warnings: expect.any(Array) }))
+    expect(it0.validation).toEqual(
+      expect.objectContaining({ ok: expect.any(Boolean), blocking: expect.any(Array), warnings: expect.any(Array) }),
+    )
     expect(Array.isArray(it0.affectedRoutes)).toBe(true)
   })
 
   it('looking never changes anything: no snapshot, no batch, the document stays approved', async () => {
     const id = await approved()
     const count = async () =>
-      Number((await q('select (select count(*) from pub.snapshot) + (select count(*) from pub.publish_batch) as n', [])).rows[0]?.['n'])
+      Number(
+        (await q('select (select count(*) from pub.snapshot) + (select count(*) from pub.publish_batch) as n', []))
+          .rows[0]?.['n'],
+      )
     const before = await count()
     await queue('publisher')
     await queue('publisher')
     expect(await count()).toBe(before)
-    expect(((await t.payload.findByID({ collection: 'page', id, draft: true, overrideAccess: true })) as any).workflowStatus).toBe('approved')
+    expect(
+      ((await t.payload.findByID({ collection: 'page', id, draft: true, overrideAccess: true })) as any).workflowStatus,
+    ).toBe('approved')
   })
 
   it('a document whose page cannot be built is reported as blocking instead of failing the whole queue', async () => {
@@ -176,12 +184,20 @@ describe('ADMN-01 publish queue', () => {
     const it0 = ((await queue('publisher')).body['items'] as any[]).find((i) => i.id === id)
     const pub = await call('publisher', '/admin/v1/publish', {
       key: true,
-      body: { reason: 'History test publish', items: [{ entityType: 'page', entityId: id, revisionId: it0.revision.id }] },
+      body: {
+        reason: 'History test publish',
+        items: [{ entityType: 'page', entityId: id, revisionId: it0.revision.id }],
+      },
     })
     expect(pub.status).toBe(202)
     const batchId = String(pub.body['batchId'])
     const first = ((await history('publisher')).body['batches'] as any[]).find((b) => b.id === batchId)
-    expect(first).toMatchObject({ kind: 'publish', status: 'committed', reason: 'History test publish', rollbackBlocked: null })
+    expect(first).toMatchObject({
+      kind: 'publish',
+      status: 'committed',
+      reason: 'History test publish',
+      rollbackBlocked: null,
+    })
     expect(first.by).toContain('@')
     expect(first.items).toEqual([{ entityType: 'page', path: expect.stringMatching(/^\/rq\//) }])
 
@@ -192,7 +208,10 @@ describe('ADMN-01 publish queue', () => {
     })
     expect(rb.status).toBe(202)
     const after = (await history('publisher')).body['batches'] as any[]
-    expect(after.find((b) => b.id === batchId)).toMatchObject({ status: 'rolled_back', rollbackBlocked: 'Already rolled back.' })
+    expect(after.find((b) => b.id === batchId)).toMatchObject({
+      status: 'rolled_back',
+      rollbackBlocked: 'Already rolled back.',
+    })
     const rbRow = after.find((b) => b.id === rb.body['batchId'])
     expect(rbRow).toMatchObject({ kind: 'rollback', rollbackOfSeq: first.seq })
     expect(rbRow.rollbackBlocked).toMatch(/not rolled back/)

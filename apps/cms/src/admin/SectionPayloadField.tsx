@@ -154,7 +154,7 @@ function Labelled(props: { node: FormNode; children: (id: string) => ReactNode; 
 const LINKABLE = ['page', 'service', 'service_category', 'industry', 'case_study', 'article'] as const
 
 function RefPicker(
-  p: NodeProps<TextNode> & { target: 'service' | 'industry' | 'article' | 'case_study' | 'linkable' },
+  p: NodeProps<TextNode> & { target: 'service' | 'industry' | 'article' | 'case_study' | 'testimonial' | 'linkable' },
 ) {
   const value = typeof p.value === 'string' ? p.value : ''
   const [options, setOptions] = useState<{ id: string; label: string }[] | null>(null)
@@ -164,9 +164,16 @@ function RefPicker(
     const slugs: readonly string[] = p.target === 'linkable' ? LINKABLE : [p.target]
     Promise.all(
       slugs.map((slug) =>
-        fetch(`/api/${slug}?limit=200&depth=0&sort=internalName&draft=true`, { credentials: 'include' })
+        fetch(
+          `/api/${slug}?limit=200&depth=0&sort=${p.target === 'testimonial' ? 'attribution' : 'internalName'}&draft=true`,
+          { credentials: 'include' },
+        )
           .then((r) =>
-            r.ok ? (r.json() as Promise<{ docs?: { id: string; internalName?: string; title?: string }[] }>) : null,
+            r.ok
+              ? (r.json() as Promise<{
+                  docs?: { id: string; internalName?: string; attribution?: string; title?: string }[]
+                }>)
+              : null,
           )
           .then((j) => ({ slug, docs: j?.docs ?? null })),
       ),
@@ -179,7 +186,7 @@ function RefPicker(
             all.flatMap((a) =>
               (a.docs ?? []).map((d) => ({
                 id: d.id,
-                label: `${slugs.length > 1 ? `${a.slug.replace('_', ' ')}: ` : ''}${d.internalName ?? d.title ?? d.id}`,
+                label: `${slugs.length > 1 ? `${a.slug.replace('_', ' ')}: ` : ''}${d.internalName ?? d.attribution ?? d.title ?? d.id}`,
               })),
             ),
           )

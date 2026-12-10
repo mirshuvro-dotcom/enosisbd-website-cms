@@ -160,6 +160,13 @@ describe('snapshot builder (PUB-01)', () => {
     expect(r.snapshot.links).toEqual({ pub: { path: '/a', title: 'A' } })
     expect(r.unresolved).toEqual([{ sectionId: 'rt', entityId: 'draft' }])
   })
+  it('testimonial copies the approved quote into the snapshot; one that is not showable blocks the publish', () => {
+    const t = sec('t', 'testimonial', 0, { payload: { testimonialRef: 'q1' } })
+    const q = { quote: 'Good work.', attribution: 'A. Client, CTO', source: 'Email 2026-01-05' }
+    const r = buildPageSnapshot(page([t]), ctx({ testimonials: new Map([['q1', q]]) }))
+    expect(r.snapshot.sections[0]?.data).toEqual({ testimonialRef: 'q1', ...q, approvalState: 'approved' })
+    expect(() => buildPageSnapshot(page([t]), ctx())).toThrow(/cannot be shown/)
+  })
   it('contact_details with nothing of its own needs contact details in site settings; with either it builds', () => {
     const c = sec('c', 'contact_details', 0, { payload: {} })
     expect(() => buildPageSnapshot(page([c]), ctx())).toThrow(/No contact route/)

@@ -49,7 +49,9 @@ async function update(id: string, data: Record<string, unknown>, o: Opts = {}) {
     data,
     ...(await t.as(o.asRole ?? 'editor')),
     ...(o.ifMatch ? { context: { ifMatch: o.ifMatch } } : {}),
-    ...(o.method ? { req: { method: o.method, data, headers: new Headers(o.header ? { 'if-match': o.header } : {}) } } : {}),
+    ...(o.method
+      ? { req: { method: o.method, data, headers: new Headers(o.header ? { 'if-match': o.header } : {}) } }
+      : {}),
   } as never) as unknown as Promise<{ versionNo: number; workflowStatus: string }>
 }
 const setStatus = (id: string, workflowStatus: string) =>
@@ -102,16 +104,18 @@ describe('WFL-03 optimistic concurrency', () => {
     } as never)
     expect((restore as unknown as { versionNo: number }).versionNo).toBe(2)
     expect(
-      (await failure(
-        t.payload.update({
-          collection: 'page',
-          id: p.id,
-          draft: true,
-          data: { title: 'x' },
-          req: { method: 'POST', url: `https://cms.test/api/page/${p.id}`, headers: new Headers() },
-          overrideAccess: true,
-        } as never),
-      ))?.status,
+      (
+        await failure(
+          t.payload.update({
+            collection: 'page',
+            id: p.id,
+            draft: true,
+            data: { title: 'x' },
+            req: { method: 'POST', url: `https://cms.test/api/page/${p.id}`, headers: new Headers() },
+            overrideAccess: true,
+          } as never),
+        )
+      )?.status,
     ).toBe(428)
   })
 

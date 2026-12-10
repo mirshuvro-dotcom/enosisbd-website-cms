@@ -191,9 +191,12 @@ describe('RTE-02 slug change', () => {
     const entityId = randomUUID()
     const res = await change(entityId, `/s/first-${String(++n)}`, { reason: 'Initial path' })
     expect(res).toMatchObject({ batchId: null, oldPath: '' })
-    expect((await q(`select state from cms.route where entity_id=$1`, [entityId])).rows).toEqual([{ state: 'reserved' }])
+    expect((await q(`select state from cms.route where entity_id=$1`, [entityId])).rows).toEqual([
+      { state: 'reserved' },
+    ])
     expect(
-      (await q(`select reason from ops.audit_log where action='route.reserve' and after->>'entityId'=$1`, [entityId])).rows,
+      (await q(`select reason from ops.audit_log where action='route.reserve' and after->>'entityId'=$1`, [entityId]))
+        .rows,
     ).toEqual([{ reason: 'Initial path' }])
     const other = randomUUID()
     await expect(change(other, res.newPath)).rejects.toMatchObject({ code: 'path_taken' })

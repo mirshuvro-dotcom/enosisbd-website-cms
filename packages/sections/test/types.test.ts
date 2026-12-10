@@ -32,6 +32,7 @@ describe('v1 section types (SCT-02)', () => {
         'scope_boundaries',
         'stats',
         'tech_stack',
+        'testimonial',
         'use_cases',
         'who_its_for',
       ].sort(),

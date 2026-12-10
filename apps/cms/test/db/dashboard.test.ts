@@ -33,12 +33,20 @@ const make = async (status: string) => {
 
 describe('ADMN-01 dashboard counts', () => {
   it('counts documents per workflow state for a user who can read content; nothing for one who cannot', async () => {
-    expect(await dashboardCounts(t.payload, (await t.as('editor')).user)).toEqual({ draft: 0, in_review: 0, approved: 0 })
+    expect(await dashboardCounts(t.payload, (await t.as('editor')).user)).toEqual({
+      draft: 0,
+      in_review: 0,
+      approved: 0,
+    })
     await make('draft')
     await make('draft')
     await make('in_review')
     await make('approved')
-    expect(await dashboardCounts(t.payload, (await t.as('analyst')).user)).toEqual({ draft: 2, in_review: 1, approved: 1 })
+    expect(await dashboardCounts(t.payload, (await t.as('analyst')).user)).toEqual({
+      draft: 2,
+      in_review: 1,
+      approved: 1,
+    })
     expect(await dashboardCounts(t.payload, null)).toBeNull()
   })
 })
@@ -47,7 +55,7 @@ describe('ADMN-01 drafts list (bulk submit source)', () => {
   it('lists only documents still in draft, for roles that can edit; nothing for read-only roles or no user', async () => {
     await make('draft')
     await make('in_review')
-    const editor: unknown = (await t.as("editor")).user
+    const editor: unknown = (await t.as('editor')).user
     const items = await draftList(t.payload, editor)
     expect(items.length).toBeGreaterThan(0)
     expect(items.every((i) => i.entityType === 'page' && i.title !== '')).toBe(true)
