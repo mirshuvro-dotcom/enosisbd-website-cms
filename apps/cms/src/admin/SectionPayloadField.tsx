@@ -1,6 +1,6 @@
 'use client'
 import { useField } from '@payloadcms/ui'
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { blankValue, checkValue, prune } from '@enosis/sections'
 import type { FormNode, GroupNode, ListNode, TextNode } from '@enosis/sections'
 import styles from './composer.module.css'
@@ -146,7 +146,75 @@ function Labelled(props: { node: FormNode; children: (id: string) => ReactNode; 
   )
 }
 
+/**
+ * Picks the entity a reference points at by name instead of by typing an id. The stored value stays the entity id; a stored id
+ * that is no longer in the list is kept and shown as unknown, never silently dropped.
+ */
+function RefPicker(p: NodeProps<TextNode> & { target: 'service' }) {
+  const value = typeof p.value === 'string' ? p.value : ''
+  const [options, setOptions] = useState<{ id: string; label: string }[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let alive = true
+    fetch(`/api/${p.target}?limit=200&depth=0&sort=internalName&draft=true`, { credentials: 'include' })
+      .then((r) =>
+        r.ok ? (r.json() as Promise<{ docs?: { id: string; internalName?: string; title?: string }[] }>) : null,
+      )
+      .then((j) => {
+        if (!alive) return
+        if (!j?.docs) setFailed(true)
+        else setOptions(j.docs.map((d) => ({ id: d.id, label: d.internalName ?? d.title ?? d.id })))
+      })
+      .catch(() => {
+        if (alive) setFailed(true)
+      })
+    return () => {
+      alive = false
+    }
+  }, [p.target])
+  const known = options?.some((o) => o.id === value) ?? false
+  return (
+    <Labelled node={p.node} hint="Choose the entity this points at. It is resolved to its page when published.">
+      {(id) =>
+        failed ? (
+          <input
+            id={id}
+            type="text"
+            className={styles['input']}
+            value={value}
+            disabled={p.readOnly}
+            onChange={(e) => {
+              p.onChange(e.target.value)
+            }}
+          />
+        ) : (
+          <select
+            id={id}
+            className={styles['input']}
+            value={value}
+            disabled={p.readOnly || options === null}
+            onChange={(e) => {
+              p.onChange(e.target.value)
+            }}
+          >
+            <option value="">{options === null ? 'Loading…' : 'None'}</option>
+            {value !== '' && options !== null && !known ? (
+              <option value={value}>Unknown entity ({value})</option>
+            ) : null}
+            {options?.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        )
+      }
+    </Labelled>
+  )
+}
+
 function Text(p: NodeProps<TextNode>) {
+  if (p.node.refTarget) return <RefPicker {...p} target={p.node.refTarget} />
   const text = typeof p.value === 'string' ? p.value : ''
   const over = text.trim().length > p.node.max
   const common = {
