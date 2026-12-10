@@ -409,3 +409,8 @@ The `security-review` skill cannot run here: only this branch exists on `origin`
 * Links are entity references: the snapshot builder resolves them like any other reference (published target becomes `links[id]`, a draft one blocks with PUB-LINK-001); tested.
 * `legal_text` adds a required version label (≤20) and an ISO effective date. `article_body` is the body only; `citations`, `byline` and `toc` are separate parts not built yet. Variant `prose` for all three, one of each per page.
 * **Not built (needs a decision or media)**: tables (accessible table model) and figures (media delivery) from doc 05's allowlist. If you prefer a conventional rich-text editor with a sanitiser library instead, say so; this default can be replaced behind the same section types.
+
+## 51. `office_list` and `contact_details` (SCT-02g, implemented: `packages/sections/src/types/{office_list,contact_details}`, migration `sct_02g_contact`)
+* `office_list` (variant `list`): 1-8 offices {name ≤80, address 1-5 lines ≤120, phone ≤40, email, hours ≤120}. `contact_details` (variant `standard`): optional heading ≤80, **email required**, phone, address (≤5 lines) and hours optional. **PROPOSED defaults**: the data is entered in the section and reviewed with the page; email is required because the form model cannot express "email or phone" and its hints must agree with the server.
+* **Single-source caveat**: company-wide contact data that must be identical everywhere belongs in site settings (SET-01); copying it into sections lets copies drift. Linking these sections to the settings values is not built (decision: copy-in vs reference).
+* Organization / ContactPage JSON-LD is not produced from these sections alone (invariant 9: only visible approved facts).

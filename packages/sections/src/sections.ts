@@ -6,11 +6,13 @@ import { challenges } from './types/challenges'
 import { comparisonTable } from './types/comparison_table'
 import { ctaBlock } from './types/cta_block'
 import { deliverables } from './types/deliverables'
+import { contactDetails } from './types/contact_details'
 import { directSummary } from './types/direct_summary'
 import { engagementModels } from './types/engagement_models'
 import { faq } from './types/faq'
 import { hero } from './types/hero'
 import { offering } from './types/offering'
+import { officeList } from './types/office_list'
 import { outcomes } from './types/outcomes'
 import { relatedIndustries } from './types/related_industries'
 import { relatedInsights } from './types/related_insights'
@@ -54,4 +56,6 @@ export const SECTIONS = createRegistry([
   richText,
   legalText,
   articleBody,
+  officeList,
+  contactDetails,
 ])

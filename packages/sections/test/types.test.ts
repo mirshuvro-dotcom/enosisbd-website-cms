@@ -14,6 +14,7 @@ describe('v1 section types (SCT-02)', () => {
         'case_cards',
         'challenges',
         'comparison_table',
+        'contact_details',
         'cta_block',
         'deliverables',
         'direct_summary',
@@ -21,6 +22,7 @@ describe('v1 section types (SCT-02)', () => {
         'faq',
         'legal_text',
         'hero',
+        'office_list',
         'offering',
         'outcomes',
         'rich_text',
@@ -121,5 +123,14 @@ describe('v1 section types (SCT-02)', () => {
     expect(SECTIONS.get('rich_text')?.references?.(fx('rich_text'))).toEqual(['e1'])
     expect(ok('legal_text', { blocks: [{ kind: 'paragraph', text: 'x' }] })).toBe(false) // version and date required
     expect(ok('legal_text', { ...(fx('legal_text') as object), effectiveDate: 'soon' })).toBe(false)
+  })
+  it('contact_details needs an email; office_list needs an address and a valid email when given', () => {
+    expect(ok('contact_details', { heading: 'Contact' })).toBe(false)
+    expect(ok('contact_details', { phone: '+1' })).toBe(false) // email required
+    expect(ok('contact_details', { email: 'a@example.test' })).toBe(true)
+    expect(ok('contact_details', { email: 'not-an-email' })).toBe(false)
+    expect(ok('office_list', { offices: [{ name: 'HQ', address: [] }] })).toBe(false)
+    expect(ok('office_list', { offices: [{ name: 'HQ', address: ['x'], email: 'bad' }] })).toBe(false)
+    expect(ok('office_list', { offices: [] })).toBe(false)
   })
 })
