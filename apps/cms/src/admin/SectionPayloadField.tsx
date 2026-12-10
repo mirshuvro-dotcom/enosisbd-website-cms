@@ -155,7 +155,16 @@ const LINKABLE = ['page', 'service', 'service_category', 'industry', 'case_study
 
 function RefPicker(
   p: NodeProps<TextNode> & {
-    target: 'service' | 'industry' | 'article' | 'case_study' | 'testimonial' | 'author' | 'case_result' | 'linkable'
+    target:
+      | 'service'
+      | 'industry'
+      | 'article'
+      | 'case_study'
+      | 'testimonial'
+      | 'author'
+      | 'case_result'
+      | 'service_offer'
+      | 'linkable'
   },
 ) {
   const value = typeof p.value === 'string' ? p.value : ''
@@ -168,7 +177,7 @@ function RefPicker(
     Promise.all(
       slugs.map((slug) =>
         fetch(
-          `/api/${slug}?limit=200&depth=0&sort=${p.target === 'testimonial' ? 'attribution' : p.target === 'author' ? 'name' : 'internalName'}&draft=true`,
+          `/api/${slug}?limit=200&depth=0&sort=${p.target === 'testimonial' ? 'attribution' : p.target === 'author' || p.target === 'service_offer' ? 'name' : 'internalName'}&draft=true`,
           { credentials: 'include' },
         )
           .then((r) =>

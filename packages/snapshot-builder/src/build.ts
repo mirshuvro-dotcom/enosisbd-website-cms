@@ -66,6 +66,14 @@ export interface ResultEmbed {
   source: string
 }
 
+/** An enabled offer of the page's service, copied by `offer_variants`. No price or duration exists on offers. */
+export interface OfferEmbed {
+  id: string
+  name: string
+  summary?: string
+  engagementNote?: string
+}
+
 export interface BuildContext {
   registry: SectionRegistry
   now: Date
@@ -85,6 +93,8 @@ export interface BuildContext {
   people?: ReadonlyMap<string, PersonEmbed>
   /** Case results a `proof_strip` item or an `outcomes` `proofRef` may show, by result id (showable ones only). */
   results?: ReadonlyMap<string, ResultEmbed>
+  /** Enabled offers of this page's service, in display order. Empty or absent on any other page. */
+  offers?: readonly OfferEmbed[]
   /**
    * Related-content inputs for the page's `related_*` sections: the subject (WITHOUT pins: each section brings its own) and the
    * published candidates, each tagged with its entity type so a section only shows the kind of entity it is for. Omit when the
@@ -280,6 +290,15 @@ export function buildPageSnapshot(page: PageInput, ctx: BuildContext): BuildResu
           const proof = r ? ctx.results?.get(r) : undefined
           return { ...i, ...(proof ? { proof: { ...proof, approvalState: 'approved' } } : {}) }
         }),
+      }
+    }
+    if (s.type === 'offer_variants') {
+      const o = data as { intro?: string; overrides: { offerRef: string; summary: string }[] }
+      if (!ctx.offers || ctx.offers.length === 0) continue // suppress-empty: the page has no enabled offer, so no section
+      const text = new Map(o.overrides.map((x) => [x.offerRef, x.summary]))
+      data = {
+        ...(o.intro ? { intro: o.intro } : {}),
+        offers: ctx.offers.map((x) => ({ ...x, ...(text.has(x.id) ? { summary: text.get(x.id) } : {}) })),
       }
     }
     const rel = (RELATED_SECTIONS as Record<string, { entityType: string; cap: number } | undefined>)[s.type]

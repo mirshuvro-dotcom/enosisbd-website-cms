@@ -23,6 +23,7 @@ describe('v1 section types (SCT-02)', () => {
         'legal_text',
         'hero',
         'office_list',
+        'offer_variants',
         'offering',
         'outcomes',
         'rich_text',

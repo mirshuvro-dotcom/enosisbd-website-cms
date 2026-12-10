@@ -14,6 +14,7 @@ import {
   type EntityRef,
   type PageInput,
   type PageSnapshotBody,
+  type OfferEmbed,
   type PersonEmbed,
   type ResultEmbed,
   type TestimonialEmbed,
@@ -241,6 +242,19 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
         })
       }
     }
+    let offers: BuildContext['offers']
+    if (item.entityType === 'service' && sections.some((s) => s.enabled && s.type === 'offer_variants'))
+      offers = (
+        await q(
+          `select id, name, summary, engagement_note from cms.service_offer where parent_service_id = $1 and enabled order by display_order, name`,
+          [item.entityId],
+        )
+      ).rows.map((r): OfferEmbed => ({
+        id: str(r['id']),
+        name: str(r['name']),
+        ...(str(r['summary']) ? { summary: str(r['summary']) } : {}),
+        ...(str(r['engagement_note']) ? { engagementNote: str(r['engagement_note']) } : {}),
+      }))
     const base: BuildContext = {
       registry: cfg.registry,
       now,
@@ -251,6 +265,7 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
       ...(testimonials ? { testimonials } : {}),
       ...(people ? { people } : {}),
       ...(results ? { results } : {}),
+      ...(offers ? { offers } : {}),
     }
 
     // Two passes keep the builder pure: the first finds which entities the sections refer to, then their published routes are read.

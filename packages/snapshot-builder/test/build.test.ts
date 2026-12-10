@@ -198,6 +198,22 @@ describe('snapshot builder (PUB-01)', () => {
       (o.snapshot.sections[0]?.data as { items: { proof?: unknown }[] }).items.map((i) => i.proof !== undefined),
     ).toEqual([true, false, false])
   })
+  it('offer_variants lists the service offers in order with summary overrides; no offers omits the section', () => {
+    const v = sec('v', 'offer_variants', 0, {
+      payload: { intro: 'Pick one.', overrides: [{ offerRef: 'o2', summary: 'Custom.' }] },
+    })
+    const offers = [
+      { id: 'o1', name: 'Audit', summary: 'A review.', engagementNote: 'Fixed scope' },
+      { id: 'o2', name: 'Build', summary: 'Original.' },
+    ]
+    const r = buildPageSnapshot(page([v]), ctx({ offers }))
+    expect(r.snapshot.sections[0]?.data).toEqual({
+      intro: 'Pick one.',
+      offers: [offers[0], { id: 'o2', name: 'Build', summary: 'Custom.' }],
+    })
+    expect(buildPageSnapshot(page([v]), ctx()).snapshot.sections).toHaveLength(0)
+    expect(buildPageSnapshot(page([v]), ctx({ offers: [] })).snapshot.sections).toHaveLength(0)
+  })
   it('contact_details with nothing of its own needs contact details in site settings; with either it builds', () => {
     const c = sec('c', 'contact_details', 0, { payload: {} })
     expect(() => buildPageSnapshot(page([c]), ctx())).toThrow(/No contact route/)

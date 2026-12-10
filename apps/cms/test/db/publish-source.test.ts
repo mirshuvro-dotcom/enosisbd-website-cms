@@ -345,6 +345,50 @@ describe('page publish source (PUB-02 wiring)', () => {
     }
   })
 
+  it('offer_variants: a service page lists its enabled offers in order; none (or a non-service page) omits the section', async () => {
+    await q(
+      `create table cms.service_offer (id uuid primary key default gen_random_uuid(), parent_service_id uuid, name text, summary text, engagement_note text, display_order numeric default 0, enabled boolean default true)`,
+      [],
+    )
+    const withO = doc({ sections: [block('direct_summary'), block('offer_variants')] })
+    const publishAs = async (entityType: string) => {
+      const entityId = randomUUID()
+      await reserveRoute(q, { path: `/src/offers-${String(++n)}`, entityType, entityId })
+      const r = await createRevision(q, { entityType, entityId, content: withO, authorId: t.ids.editor })
+      for (const [kind, who, role] of [
+        ['content', 'subject_reviewer', 'subject_reviewer'],
+        ['seo', 'seo_reviewer', 'seo_reviewer'],
+      ] as const)
+        await recordApproval(q, {
+          revisionId: r.id,
+          kind,
+          decision: 'approved',
+          reviewer: { id: t.ids[who], roles: [role] },
+        })
+      return { entityId, item: { entityType, entityId, revisionId: r.id } }
+    }
+    const types = async (id: string) =>
+      ((await snap(id))?.['payload'] as { sections: { type: string; data: unknown }[] }).sections
+    const none = await publishAs('service')
+    await pub([none.item])
+    expect((await types(none.entityId)).map((x) => x.type)).toEqual(['direct_summary'])
+    const svc = await publishAs('service')
+    await q(
+      `insert into cms.service_offer(parent_service_id,name,summary,engagement_note,display_order,enabled) values ($1,'Build','Second.',null,2,true),($1,'Audit','First.','Fixed scope',1,true),($1,'Hidden','x',null,0,false)`,
+      [svc.entityId],
+    )
+    await pub([svc.item])
+    const sec = (await types(svc.entityId)).find((x) => x.type === 'offer_variants')
+    expect((sec?.data as { offers: { name: string; engagementNote?: string }[] }).offers.map((o) => o.name)).toEqual([
+      'Audit',
+      'Build',
+    ])
+    expect((sec?.data as { offers: { engagementNote?: string }[] }).offers[0]?.engagementNote).toBe('Fixed scope')
+    const other = await publishAs('page')
+    await pub([other.item])
+    expect((await types(other.entityId)).map((x) => x.type)).toEqual(['direct_summary'])
+  })
+
   it('related sections: an industry page lists the published services that list it (automatic), omits sections with no match, and pins win', async () => {
     const ent = async (entityType: string, entityId: string, content: Record<string, unknown>) => {
       const path = `/rel/${entityType}-${String(++n)}`
