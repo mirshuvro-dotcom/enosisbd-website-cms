@@ -268,17 +268,13 @@ describe('page publish source (PUB-02 wiring)', () => {
   })
 
   it('team_grid: name, role and only VERIFIED credentials are copied; a missing author blocks', async () => {
-    await q(
-      `create table cms.author (id uuid primary key default gen_random_uuid(), name text, role_title text)`,
-      [],
-    )
+    await q(`create table cms.author (id uuid primary key default gen_random_uuid(), name text, role_title text)`, [])
     await q(
       `create table cms.author_credentials (_order int, _parent_id uuid, title text, issuer text, verified_by_id uuid, verified_at timestamptz)`,
       [],
     )
-    const aid = (await q(`insert into cms.author(name, role_title) values ('Ada L.', 'CTO') returning id`, [])).rows[0]?.[
-      'id'
-    ] as string
+    const aid = (await q(`insert into cms.author(name, role_title) values ('Ada L.', 'CTO') returning id`, []))
+      .rows[0]?.['id'] as string
     await q(
       `insert into cms.author_credentials values (0,$1,'PMP','PMI',$2,now()), (1,$1,'Unchecked',null,null,null)`,
       [aid, t.ids.subject_reviewer],
@@ -287,12 +283,66 @@ describe('page publish source (PUB-02 wiring)', () => {
       doc({ sections: [block('direct_summary'), block('team_grid', { payload: { people: [{ authorRef: id }] } })] })
     const ok = await page(withG(aid))
     await pub([ok.item])
-    const sections = ((await snap(ok.entityId))?.['payload'] as { sections: { type: string; data: unknown }[] }).sections
+    const sections = ((await snap(ok.entityId))?.['payload'] as { sections: { type: string; data: unknown }[] })
+      .sections
     expect(sections.find((x) => x.type === 'team_grid')?.data).toEqual({
       people: [{ authorRef: aid, name: 'Ada L.', roleTitle: 'CTO', credentials: [{ title: 'PMP', issuer: 'PMI' }] }],
     })
     const bad = await page(withG(randomUUID()))
     expect(await failed(pub([bad.item]))).toContain('PUB-SEC-001')
+  })
+
+  it('proof_strip: only approved, sourced, unexpired results of a permitted case are copied; others block', async () => {
+    await q(`create table cms.case_study (id uuid primary key default gen_random_uuid(), permission_state text)`, [])
+    await q(
+      `create table cms.case_study_results (_order int, _parent_id uuid, id text primary key, statement text, metric_value text, metric_unit text, metric_period text, source text, approval_state text, expires_at timestamptz)`,
+      [],
+    )
+    const mkCase = async (perm: string) =>
+      (await q(`insert into cms.case_study(permission_state) values ($1) returning id`, [perm])).rows[0]?.[
+        'id'
+      ] as string
+    const mkRes = async (caseId: string, state: string, source: string | null, expires: string | null) => {
+      const id = `res-${randomUUID()}`
+      await q(`insert into cms.case_study_results values (0,$1,$2,'Cut cost','30','%','Q1',$3,$4,$5)`, [
+        caseId,
+        id,
+        source,
+        state,
+        expires,
+      ])
+      return id
+    }
+    const withR = (id: string) =>
+      doc({ sections: [block('direct_summary'), block('proof_strip', { payload: { items: [{ resultRef: id }] } })] })
+    const good = await mkCase('named_approved')
+    const ok = await page(withR(await mkRes(good, 'approved', 'Report 2026', null)))
+    await pub([ok.item])
+    const sections = ((await snap(ok.entityId))?.['payload'] as { sections: { type: string; data: unknown }[] })
+      .sections
+    expect(sections.find((x) => x.type === 'proof_strip')?.data).toMatchObject({
+      items: [
+        {
+          proof: {
+            statement: 'Cut cost',
+            metricValue: '30',
+            metricUnit: '%',
+            metricPeriod: 'Q1',
+            source: 'Report 2026',
+            approvalState: 'approved',
+          },
+        },
+      ],
+    })
+    for (const [state, source, expires, perm] of [
+      ['unverified', 'Report', null, 'named_approved'],
+      ['approved', null, null, 'named_approved'],
+      ['approved', 'Report', '2026-01-01T00:00:00Z', 'named_approved'],
+      ['approved', 'Report', null, 'denied'],
+    ] as const) {
+      const bad = await page(withR(await mkRes(await mkCase(perm), state, source, expires)))
+      expect(await failed(pub([bad.item]))).toContain('PUB-SEC-001')
+    }
   })
 
   it('related sections: an industry page lists the published services that list it (automatic), omits sections with no match, and pins win', async () => {

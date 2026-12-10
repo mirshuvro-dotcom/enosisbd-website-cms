@@ -1,4 +1,10 @@
-import { testimonialShowable, validatePublish, type EvidenceState, type PublishFacts } from '@enosis/content-rules'
+import {
+  testimonialShowable,
+  validatePublish,
+  visibleCaseResults,
+  type EvidenceState,
+  type PublishFacts,
+} from '@enosis/content-rules'
 import { presetIssues, type Preset, type SectionRegistry } from '@enosis/sections'
 import {
   RELATED_SECTION_TYPES,
@@ -9,6 +15,7 @@ import {
   type PageInput,
   type PageSnapshotBody,
   type PersonEmbed,
+  type ResultEmbed,
   type TestimonialEmbed,
   type StoredSection,
 } from '@enosis/snapshot-builder'
@@ -186,6 +193,54 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
         })
       }
     }
+    let results: BuildContext['results']
+    const resultIds = [
+      ...new Set(
+        sections.flatMap((s) => {
+          if (!s.enabled || (s.type !== 'proof_strip' && s.type !== 'outcomes')) return []
+          const p = s.sharedBlockId ? sharedBlocks.get(s.sharedBlockId)?.payload : s.payload
+          const list = (p as { items?: ({ resultRef?: unknown; proofRef?: unknown } | null)[] } | null | undefined)
+            ?.items
+          return (Array.isArray(list) ? list : []).flatMap((x) => {
+            const id = x?.resultRef ?? x?.proofRef
+            return typeof id === 'string' && id.length > 0 && id.length <= 64 ? [id] : []
+          })
+        }),
+      ),
+    ]
+    if (resultIds.length > 0) {
+      const found = new Map<string, ResultEmbed>()
+      results = found
+      for (const r of (
+        await q(
+          `select r.id, r.statement, r.metric_value, r.metric_unit, r.metric_period, r.source, r.approval_state, r.expires_at, c.permission_state
+           from cms.case_study_results r join cms.case_study c on c.id = r._parent_id where r.id = any($1::text[])`,
+          [resultIds],
+        )
+      ).rows) {
+        const [shown] = visibleCaseResults(
+          [
+            {
+              statement: str(r['statement']),
+              source: str(r['source']),
+              approvalState: r['approval_state'] as EvidenceState,
+              expiresAt: r['expires_at'] ? new Date(r['expires_at'] as string).toISOString() : null,
+            },
+          ],
+          now,
+        )
+        // The case must allow its results to be used at all (named or anonymised); a denied or unrequested case shows nothing.
+        const permitted = r['permission_state'] === 'named_approved' || r['permission_state'] === 'anonymized_approved'
+        if (!shown || !permitted) continue
+        found.set(String(r['id']), {
+          statement: shown.statement,
+          ...(str(r['metric_value']) ? { metricValue: str(r['metric_value']) } : {}),
+          ...(str(r['metric_unit']) ? { metricUnit: str(r['metric_unit']) } : {}),
+          ...(str(r['metric_period']) ? { metricPeriod: str(r['metric_period']) } : {}),
+          source: str(shown.source),
+        })
+      }
+    }
     const base: BuildContext = {
       registry: cfg.registry,
       now,
@@ -195,6 +250,7 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
       sharedBlocks,
       ...(testimonials ? { testimonials } : {}),
       ...(people ? { people } : {}),
+      ...(results ? { results } : {}),
     }
 
     // Two passes keep the builder pure: the first finds which entities the sections refer to, then their published routes are read.

@@ -174,6 +174,30 @@ describe('snapshot builder (PUB-01)', () => {
     expect(r.snapshot.sections[0]?.data).toEqual({ people: [{ authorRef: 'a1', ...p }] })
     expect(() => buildPageSnapshot(page([g]), ctx())).toThrow(/not found: a1/)
   })
+  it('proof_strip and outcomes copy approved case results; a result that cannot be shown blocks', () => {
+    const r = { statement: 'Cut cost 30%', metricValue: '30', metricUnit: '%', source: 'Report 2026' }
+    const results = new Map([['r1', r]])
+    const strip = sec('p', 'proof_strip', 0, { payload: { items: [{ resultRef: 'r1' }] } })
+    const out = buildPageSnapshot(page([strip]), ctx({ results }))
+    expect(out.snapshot.sections[0]?.data).toEqual({
+      items: [{ resultRef: 'r1', proof: { ...r, approvalState: 'approved' } }],
+    })
+    expect(() => buildPageSnapshot(page([strip]), ctx())).toThrow(/Result cannot be shown: r1/)
+    const outc = sec('o', 'outcomes', 0, {
+      payload: {
+        items: [
+          { statement: 'Faster releases', proofRef: 'r1' },
+          { statement: 'Fewer incidents' },
+          { statement: 'Lower cost' },
+        ],
+      },
+    })
+    const o = buildPageSnapshot(page([outc]), ctx({ results }))
+    expect(o.unresolved).toEqual([])
+    expect(
+      (o.snapshot.sections[0]?.data as { items: { proof?: unknown }[] }).items.map((i) => i.proof !== undefined),
+    ).toEqual([true, false, false])
+  })
   it('contact_details with nothing of its own needs contact details in site settings; with either it builds', () => {
     const c = sec('c', 'contact_details', 0, { payload: {} })
     expect(() => buildPageSnapshot(page([c]), ctx())).toThrow(/No contact route/)

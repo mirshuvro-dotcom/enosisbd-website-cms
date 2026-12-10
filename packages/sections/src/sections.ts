@@ -7,6 +7,7 @@ import { comparisonTable } from './types/comparison_table'
 import { ctaBlock } from './types/cta_block'
 import { deliverables } from './types/deliverables'
 import { contactDetails } from './types/contact_details'
+import { proofStrip } from './types/proof_strip'
 import { teamGrid } from './types/team_grid'
 import { testimonial } from './types/testimonial'
 import { directSummary } from './types/direct_summary'
@@ -62,4 +63,5 @@ export const SECTIONS = createRegistry([
   contactDetails,
   testimonial,
   teamGrid,
+  proofStrip,
 ])

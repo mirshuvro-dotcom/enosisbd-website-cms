@@ -57,6 +57,15 @@ export interface PersonEmbed {
   credentials: { title: string; issuer?: string }[]
 }
 
+/** A case-study result shown by `proof_strip` / `outcomes`, copied at publish. Only approved, sourced, unexpired results of a case that allows their use reach here. */
+export interface ResultEmbed {
+  statement: string
+  metricValue?: string
+  metricUnit?: string
+  metricPeriod?: string
+  source: string
+}
+
 export interface BuildContext {
   registry: SectionRegistry
   now: Date
@@ -74,6 +83,8 @@ export interface BuildContext {
   testimonials?: ReadonlyMap<string, TestimonialEmbed>
   /** Authors a `team_grid` may show, by id (verified credentials only). */
   people?: ReadonlyMap<string, PersonEmbed>
+  /** Case results a `proof_strip` item or an `outcomes` `proofRef` may show, by result id (showable ones only). */
+  results?: ReadonlyMap<string, ResultEmbed>
   /**
    * Related-content inputs for the page's `related_*` sections: the subject (WITHOUT pins: each section brings its own) and the
    * published candidates, each tagged with its entity type so a section only shows the kind of entity it is for. Omit when the
@@ -245,6 +256,30 @@ export function buildPageSnapshot(page: PageInput, ctx: BuildContext): BuildResu
       }
       data = {
         people: refs.map((p) => ({ authorRef: p.authorRef, ...ctx.people?.get(p.authorRef) })),
+      }
+    }
+    if (s.type === 'proof_strip' || s.type === 'outcomes') {
+      const items = (data as { items: { resultRef?: string; proofRef?: string }[] }).items
+      const refOf = (i: { resultRef?: string; proofRef?: string }) => i.resultRef ?? i.proofRef
+      const missing = items.flatMap((i) => {
+        const r = refOf(i)
+        return r && !ctx.results?.has(r) ? [r] : []
+      })
+      if (missing.length > 0) {
+        issues.push({
+          index: null,
+          sectionId: s.id,
+          path: 'payload.items',
+          message: `Result cannot be shown: ${missing.join(', ')} (it must exist, be approved, have a source, not be expired, and its case study must allow its use)`,
+        })
+        continue
+      }
+      data = {
+        items: items.map((i) => {
+          const r = refOf(i)
+          const proof = r ? ctx.results?.get(r) : undefined
+          return { ...i, ...(proof ? { proof: { ...proof, approvalState: 'approved' } } : {}) }
+        }),
       }
     }
     const rel = (RELATED_SECTIONS as Record<string, { entityType: string; cap: number } | undefined>)[s.type]

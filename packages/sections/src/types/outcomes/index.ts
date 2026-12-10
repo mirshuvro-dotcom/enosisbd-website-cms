@@ -2,12 +2,11 @@ import { z } from 'zod'
 import { defineSection } from '../../define'
 import { entityId, many, text } from '../../fields'
 
-/** doc 05 §2 `outcomes`: 3–6 outcomes (not claims). Evidence is a reference to an approved proof item; metrics only via approved proof. */
+/** doc 05 §2 `outcomes`: 3–6 outcomes (not claims). Evidence is `proofRef`: the id of an approved case-study RESULT (not a routed page, so it is not a link). The snapshot builder copies the result in when it is showable and blocks the publish otherwise (doc 04 §55). */
 export const outcomes = defineSection({
   type: 'outcomes',
   schemaVersion: 1,
   label: 'Outcomes',
-  references: (p) => (p as { items: { proofRef?: string }[] }).items.flatMap((i) => (i.proofRef ? [i.proofRef] : [])),
   variants: ['list', 'numbered'],
   schema: z.object({
     items: z

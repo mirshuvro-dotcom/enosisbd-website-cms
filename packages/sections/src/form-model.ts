@@ -21,7 +21,16 @@ export interface TextNode extends Base {
   /** An id of another entity (resolved to a route at snapshot time). Free text until the entity picker exists. */
   entityRef: boolean
   /** The collection an entity reference points at, when it is known (PROPOSED: `serviceRef` → `service`; a CTA's `targetRef` → any page-like entity; doc 05 names no other target). */
-  refTarget?: 'service' | 'industry' | 'article' | 'case_study' | 'testimonial' | 'author' | 'linkable' | undefined
+  refTarget?:
+    | 'service'
+    | 'industry'
+    | 'article'
+    | 'case_study'
+    | 'testimonial'
+    | 'author'
+    | 'case_result'
+    | 'linkable'
+    | undefined
 }
 interface NumberNode extends Base {
   kind: 'number'
@@ -67,6 +76,15 @@ export const humanize = (key: string): string => {
 }
 
 const LONG_TEXT = 160
+/** The entity a reference field points at, by field name (PROPOSED: doc 05 names no targets; `targetRef` is any page-like entity). */
+const REF_TARGETS: Record<string, TextNode['refTarget']> = {
+  serviceRef: 'service',
+  testimonialRef: 'testimonial',
+  authorRef: 'author',
+  resultRef: 'case_result',
+  proofRef: 'case_result',
+  targetRef: 'linkable',
+}
 
 function node(key: string, schema: unknown, required: boolean): FormNode {
   const s = isObj(schema) ? schema : {}
@@ -82,16 +100,7 @@ function node(key: string, schema: unknown, required: boolean): FormNode {
         max,
         multiline: max > LONG_TEXT,
         entityRef: /(Ref|Id)$/.test(key),
-        refTarget:
-          key === 'serviceRef'
-            ? 'service'
-            : key === 'testimonialRef'
-              ? 'testimonial'
-              : key === 'authorRef'
-                ? 'author'
-                : key === 'targetRef'
-                  ? 'linkable'
-                  : undefined,
+        refTarget: REF_TARGETS[key],
       }
     }
     case 'number':

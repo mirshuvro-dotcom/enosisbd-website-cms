@@ -93,7 +93,7 @@ describe('SCT-05 form model (derived from each type schema)', () => {
       entityRef: true,
       refTarget: 'service',
     })
-    expect(find(formModelOf(def('outcomes')), 'proofRef')).toMatchObject({ entityRef: true, refTarget: undefined })
+    expect(find(formModelOf(def('outcomes')), 'proofRef')).toMatchObject({ entityRef: true, refTarget: 'case_result' })
   })
 
   it('humanize', () => {

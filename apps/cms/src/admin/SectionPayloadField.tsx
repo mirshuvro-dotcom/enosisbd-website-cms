@@ -155,7 +155,7 @@ const LINKABLE = ['page', 'service', 'service_category', 'industry', 'case_study
 
 function RefPicker(
   p: NodeProps<TextNode> & {
-    target: 'service' | 'industry' | 'article' | 'case_study' | 'testimonial' | 'author' | 'linkable'
+    target: 'service' | 'industry' | 'article' | 'case_study' | 'testimonial' | 'author' | 'case_result' | 'linkable'
   },
 ) {
   const value = typeof p.value === 'string' ? p.value : ''
@@ -163,7 +163,8 @@ function RefPicker(
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let alive = true
-    const slugs: readonly string[] = p.target === 'linkable' ? LINKABLE : [p.target]
+    const slugs: readonly string[] =
+      p.target === 'linkable' ? LINKABLE : p.target === 'case_result' ? ['case_study'] : [p.target]
     Promise.all(
       slugs.map((slug) =>
         fetch(
@@ -173,7 +174,14 @@ function RefPicker(
           .then((r) =>
             r.ok
               ? (r.json() as Promise<{
-                  docs?: { id: string; internalName?: string; attribution?: string; name?: string; title?: string }[]
+                  docs?: {
+                    id: string
+                    internalName?: string
+                    attribution?: string
+                    name?: string
+                    title?: string
+                    results?: { id: string; statement?: string }[]
+                  }[]
                 }>)
               : null,
           )
@@ -186,10 +194,19 @@ function RefPicker(
         else
           setOptions(
             all.flatMap((a) =>
-              (a.docs ?? []).map((d) => ({
-                id: d.id,
-                label: `${slugs.length > 1 ? `${a.slug.replace('_', ' ')}: ` : ''}${d.internalName ?? d.attribution ?? d.name ?? d.title ?? d.id}`,
-              })),
+              (a.docs ?? [])
+                .flatMap((d) =>
+                  p.target === 'case_result'
+                    ? (d.results ?? []).map((r) => ({
+                        id: r.id,
+                        label: `${d.internalName ?? d.id}: ${r.statement ?? r.id}`,
+                      }))
+                    : [d],
+                )
+                .map((d) => ({
+                  id: d.id,
+                  label: `${slugs.length > 1 ? `${a.slug.replace('_', ' ')}: ` : ''}${d.internalName ?? d.attribution ?? d.name ?? d.title ?? d.id}`,
+                })),
             ),
           )
       })

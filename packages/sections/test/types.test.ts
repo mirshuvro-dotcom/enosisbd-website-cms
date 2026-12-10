@@ -26,6 +26,7 @@ describe('v1 section types (SCT-02)', () => {
         'offering',
         'outcomes',
         'rich_text',
+        'proof_strip',
         'related_industries',
         'related_insights',
         'related_services',
