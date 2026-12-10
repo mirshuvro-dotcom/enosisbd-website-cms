@@ -55,7 +55,7 @@ export function relatedFacts(
       for (const ind of linkIds(r.content, 'industryLinks', 'industry'))
         servicesOf.set(ind, [...(servicesOf.get(ind) ?? []), r.entityId])
 
-  const candidates: (RelatedCandidate & { entityType: string })[] = pool.map((r) => {
+  const candidates: (RelatedCandidate & { entityType: string; group?: string })[] = pool.map((r) => {
     const own = {
       service: { s: [r.entityId], i: linkIds(r.content, 'industryLinks', 'industry') },
       industry: { s: servicesOf.get(r.entityId) ?? [], i: [r.entityId] },
@@ -76,6 +76,10 @@ export function relatedFacts(
       industryIds: own.i,
       priority: 0,
       updatedAt: r.lastmod,
+      // The category a service sits under, for the grouped hub listing.
+      ...(r.entityType === 'service' && idOf(r.content['category'])
+        ? { group: idOf(r.content['category']) as string }
+        : {}),
     }
   })
 

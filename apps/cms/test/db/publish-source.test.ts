@@ -416,6 +416,44 @@ describe('page publish source (PUB-02 wiring)', () => {
     expect(await failed(pub([(await page(withM(randomUUID()))).item]))).toContain('PUB-SEC-001')
   })
 
+  it('entity_cards: a hub lists the published services grouped under their category, titles from the snapshots', async () => {
+    const ent = async (entityType: string, entityId: string, content: Record<string, unknown>) => {
+      const path = `/hub/${entityType.replace('_', '-')}-${String(++n)}`
+      await reserveRoute(q, { path, entityType, entityId })
+      const r = await createRevision(q, { entityType, entityId, content, authorId: t.ids.editor })
+      for (const [kind, who, role] of [
+        ['content', t.ids.subject_reviewer, 'subject_reviewer'],
+        ['seo', t.ids.seo_reviewer, 'seo_reviewer'],
+      ] as const)
+        await recordApproval(q, { revisionId: r.id, kind, decision: 'approved', reviewer: { id: who, roles: [role] } })
+      return { path, item: { entityType, entityId, revisionId: r.id } }
+    }
+    const catId = randomUUID()
+    const cat = await ent('service_category', catId, doc({ h1: 'Engineering' }))
+    const a = await ent('service', randomUUID(), doc({ h1: 'Zeta service', category: catId }))
+    const b = await ent('service', randomUUID(), doc({ h1: 'Alpha service', category: catId }))
+    const loose = await ent('service', randomUUID(), doc({ h1: 'Loose service' }))
+    await pub([cat.item, a.item, b.item, loose.item])
+    const list = block('entity_cards', { variant: 'grouped', payload: { source: 'service' } })
+    const hubId = randomUUID()
+    const hub = await ent('page', hubId, doc({ sections: [block('direct_summary'), list] }))
+    await pub([hub.item])
+    const body = (await snap(hubId))?.['payload'] as {
+      sections: {
+        type: string
+        data: { groups: { id: string | null; title: string | null; items: { title: string; path: string }[] }[] }
+      }[]
+    }
+    const groups = body.sections.find((x) => x.type === 'entity_cards')?.data.groups
+    // Earlier tests in this file published other services, which a hub rightly lists too: look only at this test's own.
+    const mine = new Set(['Alpha service', 'Zeta service', 'Loose service'])
+    expect(groups?.map((g) => [g.title, g.items.map((i) => i.title).filter((t) => mine.has(t))])).toEqual([
+      ['Engineering', ['Alpha service', 'Zeta service']],
+      [null, ['Loose service']],
+    ])
+    expect(groups?.[0]?.items[0]?.path).toBe(b.path)
+  })
+
   it('related sections: an industry page lists the published services that list it (automatic), omits sections with no match, and pins win', async () => {
     const ent = async (entityType: string, entityId: string, content: Record<string, unknown>) => {
       const path = `/rel/${entityType}-${String(++n)}`

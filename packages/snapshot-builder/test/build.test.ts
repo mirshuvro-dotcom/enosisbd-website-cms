@@ -221,6 +221,52 @@ describe('snapshot builder (PUB-01)', () => {
     expect(r.snapshot.sections[0]?.data).toEqual({ mediaRef: 'm1', text: 'Body.', media: media.get('m1') })
     expect(() => buildPageSnapshot(page([m]), ctx())).toThrow(/Image m1 cannot be shown/)
   })
+  it('entity_cards lists published entities of one kind: pins first, then by title; grouped by category; empty is omitted', () => {
+    const cand = (id: string, group?: string) => ({
+      id,
+      entityType: 'service',
+      published: true,
+      serviceIds: [],
+      industryIds: [],
+      priority: 0,
+      updatedAt: null,
+      ...(group ? { group } : {}),
+    })
+    const e = (id: string, title: string) => [id, { path: `/${id}`, title, published: true }] as const
+    const entities = new Map([
+      e('s1', 'Cloud'),
+      e('s2', 'Apps'),
+      e('s3', 'Data'),
+      e('c1', 'Platform'),
+      e('c2', 'Product'),
+    ])
+    const related = {
+      subject: { id: 'hub', serviceIds: [], industryIds: [] },
+      candidates: [cand('s1', 'c2'), cand('s2', 'c1'), cand('s3', 'c1')],
+    }
+    const list = sec('l', 'entity_cards', 0, { payload: { source: 'service', pinned: [{ targetRef: 's3' }] } })
+    const r = buildPageSnapshot(page([list]), ctx({ entities, related }))
+    expect((r.snapshot.sections[0]?.data as { items: { id: string }[] }).items.map((i) => i.id)).toEqual([
+      's3',
+      's2',
+      's1',
+    ])
+    const grouped = sec('l', 'entity_cards', 0, { variant: 'grouped', payload: { source: 'service' } })
+    const g = buildPageSnapshot(page([grouped]), ctx({ entities, related }))
+    expect(
+      (g.snapshot.sections[0]?.data as { groups: { title: string; items: { id: string }[] }[] }).groups.map((x) => [
+        x.title,
+        x.items.map((i) => i.id),
+      ]),
+    ).toEqual([
+      ['Platform', ['s2', 's3']],
+      ['Product', ['s1']],
+    ])
+    const none = sec('l', 'entity_cards', 0, { payload: { source: 'industry' } })
+    expect(buildPageSnapshot(page([none]), ctx({ entities, related })).snapshot.sections).toHaveLength(0)
+    const bad = sec('l', 'entity_cards', 0, { variant: 'grouped', payload: { source: 'industry' } })
+    expect(() => buildPageSnapshot(page([bad]), ctx({ entities, related }))).toThrow(/services only/)
+  })
   it('contact_details with nothing of its own needs contact details in site settings; with either it builds', () => {
     const c = sec('c', 'contact_details', 0, { payload: {} })
     expect(() => buildPageSnapshot(page([c]), ctx())).toThrow(/No contact route/)

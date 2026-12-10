@@ -113,7 +113,10 @@ export interface BuildContext {
    * published candidates, each tagged with its entity type so a section only shows the kind of entity it is for. Omit when the
    * page has none: a related section then shows only what its editor pinned.
    */
-  related?: { subject: RelatedSubject; candidates: readonly (RelatedCandidate & { entityType: string })[] }
+  related?: {
+    subject: RelatedSubject
+    candidates: readonly (RelatedCandidate & { entityType: string; group?: string })[]
+  }
 }
 
 /**
@@ -126,7 +129,11 @@ const RELATED_SECTIONS = {
   related_insights: { entityType: 'article', cap: 3 },
   case_cards: { entityType: 'case_study', cap: 3 },
 } as const
-export const RELATED_SECTION_TYPES = Object.keys(RELATED_SECTIONS) as (keyof typeof RELATED_SECTIONS)[]
+const RELATED_SECTION_TYPES = Object.keys(RELATED_SECTIONS) as (keyof typeof RELATED_SECTIONS)[]
+/** Section types that need the published pool of entities (the related lists and the hub listing). */
+export const POOL_SECTION_TYPES: readonly string[] = [...RELATED_SECTION_TYPES, 'entity_cards']
+/** The most cards a hub listing puts in a snapshot (the site paginates above 24). */
+const LISTING_CAP = 100
 
 export interface PageSnapshotBody {
   entityType: string
@@ -327,6 +334,47 @@ export function buildPageSnapshot(page: PageInput, ctx: BuildContext): BuildResu
         continue
       }
       data = { ...(data as object), media: m }
+    }
+    if (s.type === 'entity_cards') {
+      const d = data as { source: string; heading?: string; pinned: { targetRef: string }[] }
+      if (s.variant === 'grouped' && d.source !== 'service') {
+        issues.push({
+          index: null,
+          sectionId: s.id,
+          path: 'variant',
+          message: 'Grouping by category applies to services only',
+        })
+        continue
+      }
+      const pool = (ctx.related?.candidates ?? []).filter(
+        (c) => c.entityType === d.source && ctx.entities.get(c.id)?.published,
+      )
+      const title = (id: string) => ctx.entities.get(id)?.title ?? ''
+      const pinOrder = new Map(d.pinned.map((p, i) => [p.targetRef, i]))
+      const ordered = [...pool].sort((a, b) => {
+        const pa = pinOrder.get(a.id)
+        const pb = pinOrder.get(b.id)
+        if (pa !== undefined || pb !== undefined) return (pa ?? Infinity) - (pb ?? Infinity)
+        return title(a.id).localeCompare(title(b.id)) || a.id.localeCompare(b.id)
+      })
+      const card = (c: (typeof pool)[number]) => ({
+        id: c.id,
+        path: ctx.entities.get(c.id)?.path ?? '',
+        title: title(c.id),
+      })
+      const cards = ordered.slice(0, LISTING_CAP)
+      if (cards.length === 0) continue // nothing published to list: omit, never render empty
+      const base = { source: d.source, ...(d.heading ? { heading: d.heading } : {}) }
+      if (s.variant === 'grouped') {
+        const groups = new Map<string, ReturnType<typeof card>[]>()
+        for (const c of cards) groups.set(c.group ?? '', [...(groups.get(c.group ?? '') ?? []), card(c)])
+        const named = [...groups.entries()]
+          .filter(([g]) => g !== '')
+          .map(([g, items]) => ({ id: g, title: title(g), items }))
+          .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
+        const rest = groups.get('')
+        data = { ...base, groups: [...named, ...(rest ? [{ id: null, title: null, items: rest }] : [])] }
+      } else data = { ...base, items: cards.map(card) }
     }
     const rel = (RELATED_SECTIONS as Record<string, { entityType: string; cap: number } | undefined>)[s.type]
     if (rel) {

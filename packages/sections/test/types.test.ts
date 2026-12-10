@@ -19,6 +19,7 @@ describe('v1 section types (SCT-02)', () => {
         'deliverables',
         'direct_summary',
         'engagement_models',
+        'entity_cards',
         'faq',
         'legal_text',
         'hero',

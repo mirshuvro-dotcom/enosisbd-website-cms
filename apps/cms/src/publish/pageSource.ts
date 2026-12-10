@@ -7,7 +7,7 @@ import {
 } from '@enosis/content-rules'
 import { presetIssues, type Preset, type SectionRegistry } from '@enosis/sections'
 import {
-  RELATED_SECTION_TYPES,
+  POOL_SECTION_TYPES,
   SnapshotError,
   buildPageSnapshot,
   type BuildContext,
@@ -325,12 +325,12 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
         entities.set(String(r['entity_id']), { path: String(r['path']), title: str(r['title']), published: true })
     // Related lists need the published pool; read it only for a page that has an enabled related section.
     let related: BuildContext['related']
-    if (sections.some((s) => s.enabled && (RELATED_SECTION_TYPES as readonly string[]).includes(s.type))) {
+    if (sections.some((s) => s.enabled && POOL_SECTION_TYPES.includes(s.type))) {
       const pool: PoolRow[] = (
         await q(
           `select s.entity_type, s.entity_id, s.path, s.payload->>'h1' as title, s.lastmod, r.content
            from pub.snapshot s join cms.revision r on r.id = s.revision_id
-           where s.is_current and s.path is not null and s.entity_type in ('service','industry','article','case_study')`,
+           where s.is_current and s.path is not null and s.entity_type in ('service','industry','article','case_study','service_category')`,
           [],
         )
       ).rows.map((r) => ({
