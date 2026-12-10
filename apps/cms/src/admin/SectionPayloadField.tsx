@@ -153,6 +153,9 @@ function Labelled(props: { node: FormNode; children: (id: string) => ReactNode; 
 /** The page-like collections a link may lead to (slugs of `definePageCollection`s that have routes). */
 const LINKABLE = ['page', 'service', 'service_category', 'industry', 'case_study', 'article'] as const
 
+/** Reference targets that are pages (the link is resolved to a route); the others are content copied in at publish. */
+const PAGE_TARGETS: ReadonlySet<string> = new Set(['service', 'industry', 'article', 'case_study', 'linkable'])
+
 function RefPicker(p: NodeProps<TextNode> & { target: NonNullable<TextNode['refTarget']> }) {
   const value = typeof p.value === 'string' ? p.value : ''
   const [options, setOptions] = useState<{ id: string; label: string }[] | null>(null)
@@ -224,7 +227,14 @@ function RefPicker(p: NodeProps<TextNode> & { target: NonNullable<TextNode['refT
   }, [p.target])
   const known = options?.some((o) => o.id === value) ?? false
   return (
-    <Labelled node={p.node} hint="Choose the entity this points at. It is resolved to its page when published.">
+    <Labelled
+      node={p.node}
+      hint={
+        PAGE_TARGETS.has(p.target)
+          ? 'Choose the entity this points at. It is resolved to its page when published.'
+          : 'Choose the item to show. Its approved content is copied in when the page is published.'
+      }
+    >
       {(id) =>
         failed ? (
           <input
