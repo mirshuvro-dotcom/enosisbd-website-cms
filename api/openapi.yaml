@@ -116,6 +116,28 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {description: "The page's template has no preset", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+  /api/admin/v1/stale-embeds:
+    get:
+      tags: [Workflow]
+      operationId: staleEmbeds
+      summary: Live pages whose copied content (testimonial, team, proof, offers, image details, contact details) no longer matches its source, and pages that cannot be rebuilt now. Publisher only.
+      security: [{session: []}]
+      responses:
+        '200': {description: 'Stale and blocked pages', content: {application/json: {schema: {type: object}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /api/admin/v1/refresh-embeds:
+    post:
+      tags: [Workflow]
+      operationId: refreshEmbeds
+      summary: Republish the stale pages (same approved revisions, new copies) in one audited batch. Publisher only; a reason is required.
+      security: [{session: []}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [reason], properties: {reason: {type: string, maxLength: 500}}}}}
+      responses:
+        '200': {description: 'Refreshed pages and pages that stay as they are', content: {application/json: {schema: {type: object}}}}
+        '400': {description: A reason is required, content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
   /api/admin/v1/review-queue:
     get:
       tags: [Workflow]

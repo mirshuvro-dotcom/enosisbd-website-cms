@@ -5,7 +5,9 @@ import { canWithMfa } from '../access/payload'
 import type { Database } from '../publish/publish'
 import { publishQueue } from '../workflow/publishQueue'
 import { defaultSource } from '../workflow/endpoints'
+import { findStaleEmbeds } from '../publish/refresh'
 import { PublishPanel } from './PublishPanel'
+import { StalePanel } from './StalePanel'
 import styles from './review.module.css'
 
 /** /admin/publish: approved documents ready to go live, with validation and impact (ADMN-01). Publisher only. */
@@ -14,6 +16,17 @@ export async function PublishView({ initPageResult, params, searchParams }: Admi
   const allowed = req.user ? canWithMfa(req.user, 'publish') : false
   const db = (req.payload.db as unknown as { pool: Database }).pool
   const items = allowed ? await publishQueue(req, db, defaultSource()) : []
+  let embeds: Awaited<ReturnType<typeof findStaleEmbeds>> = { stale: [], blocked: [] }
+  if (allowed) {
+    const conn = await db.connect()
+    try {
+      await conn.query('begin read only', [])
+      embeds = await findStaleEmbeds((t, p) => conn.query(t, p), defaultSource())
+    } finally {
+      await Promise.resolve(conn.query('rollback', [])).catch(() => undefined)
+      conn.release()
+    }
+  }
   return (
     <DefaultTemplate
       i18n={req.i18n}
@@ -37,6 +50,15 @@ export async function PublishView({ initPageResult, params, searchParams }: Admi
                 lock; if anything blocks, nothing goes live.
               </p>
             ) : null}
+            <StalePanel
+              stale={embeds.stale.map((r) => ({ entityType: r.entityType, entityId: r.entityId, path: r.path }))}
+              blocked={embeds.blocked.map((r) => ({
+                entityType: r.entityType,
+                entityId: r.entityId,
+                path: r.path,
+                message: r.message,
+              }))}
+            />
             <PublishPanel
               items={items.map((i) => ({
                 entityType: i.entityType,

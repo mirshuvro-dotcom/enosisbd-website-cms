@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { SECTIONS, type Preset } from '@enosis/sections'
 import { SharedBlock } from '../../src/collections/SharedBlock'
 import { pageSource } from '../../src/publish/pageSource'
+import { findStaleEmbeds, refreshStaleEmbeds } from '../../src/publish/refresh'
 import { PublishError, publishBatch, type Actor, type PublishItem } from '../../src/publish/publish'
 import { reserveRoute, type SqlRunner } from '../../src/routes/registry'
 import { createRevision, recordApproval } from '../../src/workflow/revisions'
@@ -452,6 +453,45 @@ describe('page publish source (PUB-02 wiring)', () => {
       [null, ['Loose service']],
     ])
     expect(groups?.[0]?.items[0]?.path).toBe(b.path)
+  })
+
+  it('refresh: a live page whose copied testimonial was edited is found and refreshed in one batch; an expired one is reported, not changed', async () => {
+    const tid = (
+      await q(
+        `insert into cms.testimonial(quote,attribution,source,client_id,approval_state) values ('Before.','A. Person','Email',$1,'approved') returning id`,
+        [randomUUID()],
+      )
+    ).rows[0]?.['id'] as string
+    const p = await page(
+      doc({
+        sections: [block('direct_summary'), block('testimonial', { payload: { testimonialRef: tid } })],
+      }),
+    )
+    await pub([p.item])
+    const none = (await findStaleEmbeds(q, source())).stale.filter((x) => x.entityId === p.entityId)
+    expect(none).toEqual([])
+    await q(`update cms.testimonial set quote = 'After.' where id = $1`, [tid])
+    expect((await findStaleEmbeds(q, source())).stale.map((x) => x.entityId)).toContain(p.entityId)
+    const actor = { ...publisher, id: t.ids.publisher }
+    await expect(
+      refreshStaleEmbeds(pool, source(), { actor: { ...actor, roles: ['editor'] }, reason: 'x' }),
+    ).rejects.toThrow(/publisher/)
+    const r = await refreshStaleEmbeds(pool, source(), { actor, reason: 'Testimonial reworded' })
+    expect(r.refreshed.map((x) => x.entityId)).toContain(p.entityId)
+    const sections = (
+      (await snap(p.entityId))?.['payload'] as { sections: { type: string; data: { quote?: string } }[] }
+    ).sections
+    expect(sections.find((x) => x.type === 'testimonial')?.data.quote).toBe('After.')
+    expect((await findStaleEmbeds(q, source())).stale.filter((x) => x.entityId === p.entityId)).toEqual([])
+    // The source can no longer be shown: reported as blocked, the live copy is left alone.
+    await q(`update cms.testimonial set approval_state = 'unverified' where id = $1`, [tid])
+    const f = await findStaleEmbeds(q, source())
+    expect(f.blocked.map((x) => x.entityId)).toContain(p.entityId)
+    expect(
+      ((await snap(p.entityId))?.['payload'] as { sections: { data: { quote?: string } }[] }).sections.some(
+        (x) => x.data.quote === 'After.',
+      ),
+    ).toBe(true)
   })
 
   it('related sections: an industry page lists the published services that list it (automatic), omits sections with no match, and pins win', async () => {

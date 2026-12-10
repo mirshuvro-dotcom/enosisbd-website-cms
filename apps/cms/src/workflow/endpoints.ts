@@ -34,6 +34,7 @@ import {
   type PublishSource,
 } from '../publish/publish'
 import { schedulePublish } from '../publish/schedule'
+import { findStaleEmbeds, refreshStaleEmbeds } from '../publish/refresh'
 import {
   HttpError,
   assertPublishable,
@@ -186,6 +187,41 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
       guard(req, async () => {
         if (!canWithMfa(req.user, 'publish')) return problem(403, 'Forbidden', req)
         return Response.json({ batches: await publishHistory(req) })
+      }),
+  }
+
+  const staleEmbedsEndpoint: Endpoint = {
+    path: '/admin/v1/stale-embeds',
+    method: 'get',
+    handler: (req) =>
+      guard(req, async () => {
+        if (!canWithMfa(req.user, 'publish')) return problem(403, 'Forbidden', req)
+        const conn = await dbOf(req).connect()
+        try {
+          await conn.query('begin read only', [])
+          return Response.json(await findStaleEmbeds((t, p) => conn.query(t, p), sourceFor()))
+        } finally {
+          await Promise.resolve(conn.query('rollback', [])).catch(() => undefined)
+          conn.release()
+        }
+      }),
+  }
+
+  const refreshEmbedsEndpoint: Endpoint = {
+    path: '/admin/v1/refresh-embeds',
+    method: 'post',
+    handler: (req) =>
+      guard(req, async () => {
+        const actor = actorOf(req)
+        if (!actor || !canWithMfa(req.user, 'publish')) return problem(403, 'Forbidden', req)
+        const parsed = z.object({ reason: z.string().trim().min(1).max(500) }).safeParse(await body(req))
+        if (!parsed.success) return problem(400, 'A reason is required', req)
+        const r = await refreshStaleEmbeds(dbOf(req), sourceFor(), {
+          actor,
+          reason: parsed.data.reason,
+          requestId: requestIdOf(req.headers),
+        })
+        return Response.json(r)
       }),
   }
 
@@ -460,6 +496,8 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
     publishEndpoint,
     rollbackEndpoint,
     publishHistoryEndpoint,
+    staleEmbedsEndpoint,
+    refreshEmbedsEndpoint,
     pathEndpoint,
     templateResetEndpoint,
     ...redirectEndpoints,
