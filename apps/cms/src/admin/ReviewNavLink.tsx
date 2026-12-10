@@ -5,6 +5,7 @@ import styles from './review.module.css'
 export function ReviewNavLink() {
   return (
     <div className={styles['navLink']}>
+      <Link href="/admin/drafts">Drafts</Link>
       <Link href="/admin/review">Review queue</Link>
       <Link href="/admin/publish">Publish</Link>
       <Link href="/admin/history">Publish history</Link>

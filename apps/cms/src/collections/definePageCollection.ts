@@ -40,6 +40,9 @@ export function definePageCollection(opts: PageCollectionOptions): CollectionCon
     slug: opts.slug,
     ...(opts.labels ? { labels: opts.labels } : {}),
     custom: { pageLike: true },
+    // Bulk edit would bypass the base-version check and the workflow; nobody may delete (archive instead). Bulk submit is /admin/drafts.
+    disableBulkEdit: true,
+    disableBulkDelete: true,
     admin: {
       useAsTitle: 'internalName',
       components: {

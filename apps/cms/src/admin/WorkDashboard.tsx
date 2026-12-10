@@ -16,7 +16,7 @@ export async function WorkDashboard({ payload, user }: ServerProps) {
       <ul className={styles['dashGrid']}>
         <li className={styles['dashItem']}>
           <span className={styles['dashNumber']}>{String(counts.draft)}</span>
-          <span>in draft</span>
+          <a href="/admin/drafts">in draft</a>
         </li>
         <li className={styles['dashItem']}>
           <span className={styles['dashNumber']}>{String(counts.in_review)}</span>
