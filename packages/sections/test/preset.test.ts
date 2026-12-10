@@ -108,6 +108,11 @@ describe('template presets (SCT-03)', () => {
       expect(new Set(p.entries.map((x) => x.type)).size, p.key).toBe(p.entries.length)
       expect(presetByKey(p.key)).toBe(p)
     }
-    expect(PRESETS.some((p) => p.key.startsWith('service-'))).toBe(false) // FND-01: service templates not encoded
+    // The three service templates are encoded as PROVISIONAL presets (FND-01 sign-off pending); keys match `service.templateKey`.
+    expect(
+      PRESETS.filter((p) => p.key.startsWith('service-'))
+        .map((p) => p.key)
+        .sort(),
+    ).toEqual(['service-conversion', 'service-standard', 'service-technical'])
   })
 })

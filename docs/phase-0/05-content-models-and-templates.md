@@ -1,6 +1,6 @@
 # 05 · Section registry, templates and the three service templates
 
-> **Status of the 3 service templates: PROVISIONAL.** The file `Service_Page_Templates.txt` arrived empty (0 bytes). Section 4 builds the three templates from the only description available — Spec §7 "standard, technical/detail-rich and conversion-focused" — plus the service content model (Spec §6) and service list. Because templates are **data presets over a closed section registry**, replacing them with the real document is an edit to `packages/sections/presets/service-*.ts` and a review of §4, not a schema change. Please re-send the file.
+> **Status of the 3 service templates: PROVISIONAL.** The file `Service_Page_Templates.txt` arrived empty (0 bytes). Section 4 builds the three templates from the only description available — Spec §7 "standard, technical/detail-rich and conversion-focused" — plus the service content model (Spec §6) and service list. Because templates are **data presets over a closed section registry**, replacing them with the real document is an edit to `packages/sections/presets/service-*.ts` and a review of §4, not a schema change. Please re-send the file. **Update 2026-12-10:** the file is still empty; the templates below are now encoded as provisional presets (still unsigned), see [12](12-service-template-research.md).
 
 ## 1. Registry contract (Spec §4, CMP-01…06)
 

@@ -20,6 +20,7 @@
 | 8 | Phased backlog w/ IDs, deps, acceptance, tests | [09 · Backlog (72 items)](09-backlog.md), [CSV](backlog.csv), [10 · Test plan](10-test-plan.md) |
 | 9 | CLAUDE.md / AGENTS.md | [`AGENTS.md`](../../AGENTS.md), [`CLAUDE.md`](../../CLAUDE.md) |
 | 10 | Skills | [11](11-skills-and-tooling.md) — none installed; candidates + vetting protocol |
+| 11 | Service templates | [12](12-service-template-research.md) — public-site check, provisional presets, what is needed to close FND-01 |
 | — | Three service templates | [05 §4](05-content-models-and-templates.md) (provisional) |
 
 ## Decisions requested (Spec §16 checklist)
