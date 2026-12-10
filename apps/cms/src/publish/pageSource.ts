@@ -8,6 +8,7 @@ import {
   type EntityRef,
   type PageInput,
   type PageSnapshotBody,
+  type PersonEmbed,
   type TestimonialEmbed,
   type StoredSection,
 } from '@enosis/snapshot-builder'
@@ -150,6 +151,41 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
             source: str(r['source']),
           })
     }
+    let people: BuildContext['people']
+    const authorIds = [
+      ...new Set(
+        sections.flatMap((s) => {
+          if (!s.enabled || s.type !== 'team_grid') return []
+          const p = s.sharedBlockId ? sharedBlocks.get(s.sharedBlockId)?.payload : s.payload
+          const list = (p as { people?: ({ authorRef?: unknown } | null)[] } | null | undefined)?.people
+          return (Array.isArray(list) ? list : []).flatMap((x) => {
+            const id = x?.authorRef
+            return typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? [id] : []
+          })
+        }),
+      ),
+    ]
+    if (authorIds.length > 0) {
+      const found = new Map<string, PersonEmbed>()
+      people = found
+      for (const r of (await q(`select id, name, role_title from cms.author where id = any($1::uuid[])`, [authorIds]))
+        .rows) {
+        const creds = (
+          await q(
+            `select title, issuer from cms.author_credentials where _parent_id = $1 and verified_by_id is not null and verified_at is not null order by _order`,
+            [r['id']],
+          )
+        ).rows
+        found.set(String(r['id']), {
+          name: str(r['name']),
+          ...(str(r['role_title']) ? { roleTitle: str(r['role_title']) } : {}),
+          credentials: creds.map((c) => ({
+            title: str(c['title']),
+            ...(str(c['issuer']) ? { issuer: str(c['issuer']) } : {}),
+          })),
+        })
+      }
+    }
     const base: BuildContext = {
       registry: cfg.registry,
       now,
@@ -158,6 +194,7 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
       entities: new Map(),
       sharedBlocks,
       ...(testimonials ? { testimonials } : {}),
+      ...(people ? { people } : {}),
     }
 
     // Two passes keep the builder pure: the first finds which entities the sections refer to, then their published routes are read.

@@ -50,6 +50,13 @@ export interface TestimonialEmbed {
   source: string
 }
 
+/** A person shown by `team_grid`, copied from the author entity: only verified credentials (invariant 7). */
+export interface PersonEmbed {
+  name: string
+  roleTitle?: string
+  credentials: { title: string; issuer?: string }[]
+}
+
 export interface BuildContext {
   registry: SectionRegistry
   now: Date
@@ -65,6 +72,8 @@ export interface BuildContext {
   contacts?: { email?: string; phone?: string }
   /** Testimonials a `testimonial` section may show, by id: ONLY ones that pass `testimonialShowable()` (approved, sourced, unexpired). Their text is copied into the snapshot. */
   testimonials?: ReadonlyMap<string, TestimonialEmbed>
+  /** Authors a `team_grid` may show, by id (verified credentials only). */
+  people?: ReadonlyMap<string, PersonEmbed>
   /**
    * Related-content inputs for the page's `related_*` sections: the subject (WITHOUT pins: each section brings its own) and the
    * published candidates, each tagged with its entity type so a section only shows the kind of entity it is for. Omit when the
@@ -221,6 +230,22 @@ export function buildPageSnapshot(page: PageInput, ctx: BuildContext): BuildResu
         continue
       }
       data = { ...(data as object), ...t, approvalState: 'approved' }
+    }
+    if (s.type === 'team_grid') {
+      const refs = (data as { people: { authorRef: string }[] }).people
+      const missing = refs.filter((p) => !ctx.people?.has(p.authorRef))
+      if (missing.length > 0) {
+        issues.push({
+          index: null,
+          sectionId: s.id,
+          path: 'payload.people',
+          message: `Team member${missing.length > 1 ? 's' : ''} not found: ${missing.map((m) => m.authorRef).join(', ')}`,
+        })
+        continue
+      }
+      data = {
+        people: refs.map((p) => ({ authorRef: p.authorRef, ...ctx.people?.get(p.authorRef) })),
+      }
     }
     const rel = (RELATED_SECTIONS as Record<string, { entityType: string; cap: number } | undefined>)[s.type]
     if (rel) {

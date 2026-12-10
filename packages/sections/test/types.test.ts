@@ -31,6 +31,7 @@ describe('v1 section types (SCT-02)', () => {
         'related_services',
         'scope_boundaries',
         'stats',
+        'team_grid',
         'tech_stack',
         'testimonial',
         'use_cases',

@@ -167,6 +167,13 @@ describe('snapshot builder (PUB-01)', () => {
     expect(r.snapshot.sections[0]?.data).toEqual({ testimonialRef: 'q1', ...q, approvalState: 'approved' })
     expect(() => buildPageSnapshot(page([t]), ctx())).toThrow(/cannot be shown/)
   })
+  it('team_grid copies name, role and verified credentials; a missing author blocks', () => {
+    const g = sec('g', 'team_grid', 0, { payload: { people: [{ authorRef: 'a1' }] } })
+    const p = { name: 'Ada', roleTitle: 'CTO', credentials: [{ title: 'PMP', issuer: 'PMI' }] }
+    const r = buildPageSnapshot(page([g]), ctx({ people: new Map([['a1', p]]) }))
+    expect(r.snapshot.sections[0]?.data).toEqual({ people: [{ authorRef: 'a1', ...p }] })
+    expect(() => buildPageSnapshot(page([g]), ctx())).toThrow(/not found: a1/)
+  })
   it('contact_details with nothing of its own needs contact details in site settings; with either it builds', () => {
     const c = sec('c', 'contact_details', 0, { payload: {} })
     expect(() => buildPageSnapshot(page([c]), ctx())).toThrow(/No contact route/)

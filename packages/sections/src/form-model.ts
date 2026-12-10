@@ -21,7 +21,7 @@ export interface TextNode extends Base {
   /** An id of another entity (resolved to a route at snapshot time). Free text until the entity picker exists. */
   entityRef: boolean
   /** The collection an entity reference points at, when it is known (PROPOSED: `serviceRef` → `service`; a CTA's `targetRef` → any page-like entity; doc 05 names no other target). */
-  refTarget?: 'service' | 'industry' | 'article' | 'case_study' | 'testimonial' | 'linkable' | undefined
+  refTarget?: 'service' | 'industry' | 'article' | 'case_study' | 'testimonial' | 'author' | 'linkable' | undefined
 }
 interface NumberNode extends Base {
   kind: 'number'
@@ -87,9 +87,11 @@ function node(key: string, schema: unknown, required: boolean): FormNode {
             ? 'service'
             : key === 'testimonialRef'
               ? 'testimonial'
-              : key === 'targetRef'
-                ? 'linkable'
-                : undefined,
+              : key === 'authorRef'
+                ? 'author'
+                : key === 'targetRef'
+                  ? 'linkable'
+                  : undefined,
       }
     }
     case 'number':

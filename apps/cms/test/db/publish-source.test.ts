@@ -267,6 +267,34 @@ describe('page publish source (PUB-02 wiring)', () => {
     expect(await failed(pub([old.item]))).toContain('PUB-SEC-001')
   })
 
+  it('team_grid: name, role and only VERIFIED credentials are copied; a missing author blocks', async () => {
+    await q(
+      `create table cms.author (id uuid primary key default gen_random_uuid(), name text, role_title text)`,
+      [],
+    )
+    await q(
+      `create table cms.author_credentials (_order int, _parent_id uuid, title text, issuer text, verified_by_id uuid, verified_at timestamptz)`,
+      [],
+    )
+    const aid = (await q(`insert into cms.author(name, role_title) values ('Ada L.', 'CTO') returning id`, [])).rows[0]?.[
+      'id'
+    ] as string
+    await q(
+      `insert into cms.author_credentials values (0,$1,'PMP','PMI',$2,now()), (1,$1,'Unchecked',null,null,null)`,
+      [aid, t.ids.subject_reviewer],
+    )
+    const withG = (id: string) =>
+      doc({ sections: [block('direct_summary'), block('team_grid', { payload: { people: [{ authorRef: id }] } })] })
+    const ok = await page(withG(aid))
+    await pub([ok.item])
+    const sections = ((await snap(ok.entityId))?.['payload'] as { sections: { type: string; data: unknown }[] }).sections
+    expect(sections.find((x) => x.type === 'team_grid')?.data).toEqual({
+      people: [{ authorRef: aid, name: 'Ada L.', roleTitle: 'CTO', credentials: [{ title: 'PMP', issuer: 'PMI' }] }],
+    })
+    const bad = await page(withG(randomUUID()))
+    expect(await failed(pub([bad.item]))).toContain('PUB-SEC-001')
+  })
+
   it('related sections: an industry page lists the published services that list it (automatic), omits sections with no match, and pins win', async () => {
     const ent = async (entityType: string, entityId: string, content: Record<string, unknown>) => {
       const path = `/rel/${entityType}-${String(++n)}`
