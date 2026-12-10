@@ -232,4 +232,45 @@ describe('page publish source (PUB-02 wiring)', () => {
     )
     expect(await failed(pub([missing.item]))).toContain('PUB-SEC-001')
   })
+
+  it('related sections: an industry page lists the published services that list it (automatic), omits sections with no match, and pins win', async () => {
+    const ent = async (entityType: string, entityId: string, content: Record<string, unknown>) => {
+      const path = `/rel/${entityType}-${String(++n)}`
+      await reserveRoute(q, { path, entityType, entityId })
+      const r = await createRevision(q, { entityType, entityId, content, authorId: t.ids.editor })
+      for (const [kind, who, role] of [
+        ['content', t.ids.subject_reviewer, 'subject_reviewer'],
+        ['seo', t.ids.seo_reviewer, 'seo_reviewer'],
+      ] as const)
+        await recordApproval(q, {
+          revisionId: r.id,
+          kind,
+          decision: 'approved',
+          reviewer: { id: who, roles: [role] },
+        })
+      return { path, item: { entityType, entityId, revisionId: r.id } }
+    }
+    const industryId = randomUUID()
+    const service = await ent('service', randomUUID(), doc({ industryLinks: [{ industry: industryId }] }))
+    const unrelated = await ent('service', randomUUID(), doc({ industryLinks: [{ industry: randomUUID() }] }))
+    await pub([service.item, unrelated.item])
+    const related = block('related_services', { payload: { pinned: [{ targetRef: unrelated.item.entityId, linkText: 'Also see' }] } })
+    const none = block('related_industries', { payload: {} })
+    const industry = await ent(
+      'industry',
+      industryId,
+      doc({ sections: [block('direct_summary'), block('challenges'), related, none] }),
+    )
+    await pub([industry.item])
+    const body = (await snap(industryId))?.['payload'] as {
+      sections: { id: string; type: string }[]
+      related: Record<string, { items: { id: string; reason: string; path: string; title: string }[] }>
+    }
+    expect(body.related[related.id]?.items).toEqual([
+      { id: unrelated.item.entityId, reason: 'pinned', path: unrelated.path, title: 'Also see' },
+      { id: service.item.entityId, reason: 'auto', path: service.path, title: 'Cloud engineering for product teams' },
+    ])
+    expect(body.sections.map((x) => x.type)).toEqual(['direct_summary', 'challenges', 'related_services']) // related_industries had nothing to show
+    expect(body.related[none.id]).toBeUndefined()
+  })
 })

@@ -29,6 +29,7 @@ import * as migration_20261209_211000_set01_constraints from './20261209_211000_
 import * as migration_20261209_225534_sct_02b_faq_stats from './20261209_225534_sct_02b_faq_stats'
 
 import * as migration_20261210_015942_sct_02c_hero_cta from './20261210_015942_sct_02c_hero_cta'
+import * as migration_20261210_021236_sct_02d_related from './20261210_021236_sct_02d_related'
 
 export const migrations = [
   {
@@ -180,5 +181,10 @@ export const migrations = [
     up: migration_20261210_015942_sct_02c_hero_cta.up,
     down: migration_20261210_015942_sct_02c_hero_cta.down,
     name: '20261210_015942_sct_02c_hero_cta',
+  },
+  {
+    up: migration_20261210_021236_sct_02d_related.up,
+    down: migration_20261210_021236_sct_02d_related.down,
+    name: '20261210_021236_sct_02d_related',
   },
 ]

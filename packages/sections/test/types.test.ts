@@ -20,6 +20,9 @@ describe('v1 section types (SCT-02)', () => {
         'hero',
         'offering',
         'outcomes',
+        'related_industries',
+        'related_insights',
+        'related_services',
         'scope_boundaries',
         'stats',
         'tech_stack',
@@ -87,5 +90,19 @@ describe('v1 section types (SCT-02)', () => {
     expect(ok('cta_block', { headline: c.headline })).toBe(false) // no CTA
     expect(SECTIONS.get('hero')?.references?.(fx('hero', 'typical'))).toEqual(['s1', 's2'])
     expect(SECTIONS.get('cta_block')?.references?.(fx('cta_block', 'typical'))).toEqual(['s1'])
+  })
+  it('related_*: pins are optional, capped per type (6, 6, 3), unique, and their references are the pinned entities', () => {
+    for (const [type, max] of [
+      ['related_services', 6],
+      ['related_industries', 6],
+      ['related_insights', 3],
+    ] as const) {
+      const pins = (n: number) => ({ pinned: Array.from({ length: n }, (_, i) => ({ targetRef: `e${String(i)}` })) })
+      expect(ok(type, {}), type).toBe(true)
+      expect(ok(type, pins(max)), type).toBe(true)
+      expect(ok(type, pins(max + 1)), type).toBe(false)
+      expect(ok(type, { pinned: [{ targetRef: 'a' }, { targetRef: 'a' }] }), type).toBe(false) // pinned twice
+      expect(SECTIONS.get(type)?.references?.(pins(2)), type).toEqual(['e0', 'e1'])
+    }
   })
 })

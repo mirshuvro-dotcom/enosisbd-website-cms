@@ -1,6 +1,7 @@
 import { validatePublish, type PublishFacts } from '@enosis/content-rules'
 import { presetIssues, type Preset, type SectionRegistry } from '@enosis/sections'
 import {
+  RELATED_SECTION_TYPES,
   SnapshotError,
   buildPageSnapshot,
   type BuildContext,
@@ -11,6 +12,7 @@ import {
 } from '@enosis/snapshot-builder'
 import type { SqlRunner } from '../routes/registry'
 import { revisionApproval } from '../workflow/revisions'
+import { relatedFacts, type PoolRow } from './relatedFacts'
 import { PublishError, type Loaded, type PublishItem, type PublishSource } from './publish'
 
 /**
@@ -139,7 +141,29 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
         )
       ).rows)
         entities.set(String(r['entity_id']), { path: String(r['path']), title: str(r['title']), published: true })
-    const built = buildPageSnapshot(page, { ...base, entities })
+    // Related lists need the published pool; read it only for a page that has an enabled related section.
+    let related: BuildContext['related']
+    if (sections.some((s) => s.enabled && (RELATED_SECTION_TYPES as readonly string[]).includes(s.type))) {
+      const pool: PoolRow[] = (
+        await q(
+          `select s.entity_type, s.entity_id, s.path, s.payload->>'h1' as title, s.lastmod, r.content
+           from pub.snapshot s join cms.revision r on r.id = s.revision_id
+           where s.is_current and s.path is not null and s.entity_type in ('service','industry','article')`,
+          [],
+        )
+      ).rows.map((r) => ({
+        entityType: String(r['entity_type']),
+        entityId: String(r['entity_id']),
+        path: String(r['path']),
+        title: str(r['title']),
+        lastmod: r['lastmod'] ? new Date(r['lastmod'] as Date | string).toISOString() : null,
+        content: (r['content'] ?? {}) as Record<string, unknown>,
+      }))
+      const facts = relatedFacts({ ...item, doc }, pool)
+      related = facts.related
+      for (const [id, e] of facts.entities) if (!entities.has(id)) entities.set(id, e)
+    }
+    const built = buildPageSnapshot(page, { ...base, entities, ...(related ? { related } : {}) })
 
     return { page, built, sections, seo, templateKey, path }
   }

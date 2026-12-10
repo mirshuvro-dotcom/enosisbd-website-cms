@@ -11,6 +11,9 @@ import { faq } from './types/faq'
 import { hero } from './types/hero'
 import { offering } from './types/offering'
 import { outcomes } from './types/outcomes'
+import { relatedIndustries } from './types/related_industries'
+import { relatedInsights } from './types/related_insights'
+import { relatedServices } from './types/related_services'
 import { scopeBoundaries } from './types/scope_boundaries'
 import { stats } from './types/stats'
 import { techStack } from './types/tech_stack'
@@ -40,4 +43,7 @@ export const SECTIONS = createRegistry([
   stats,
   hero,
   ctaBlock,
+  relatedServices,
+  relatedIndustries,
+  relatedInsights,
 ])

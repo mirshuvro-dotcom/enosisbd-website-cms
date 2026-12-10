@@ -54,12 +54,24 @@ export interface BuildContext {
   entities: ReadonlyMap<string, EntityRef>
   /** Shared blocks used by this page's sections, by id. */
   sharedBlocks: ReadonlyMap<string, { type: string; payload: unknown }>
-  /** Related-content inputs for the page's `related_*` sections. Omit when the page has none. */
-  related?: { subject: RelatedSubject; candidates: readonly RelatedCandidate[]; cap: number }
+  /**
+   * Related-content inputs for the page's `related_*` sections: the subject (WITHOUT pins: each section brings its own) and the
+   * published candidates, each tagged with its entity type so a section only shows the kind of entity it is for. Omit when the
+   * page has none: a related section then shows only what its editor pinned.
+   */
+  related?: { subject: RelatedSubject; candidates: readonly (RelatedCandidate & { entityType: string })[] }
 }
 
-/** Section types that show related content. Their cards are built only when such a section is renderable. */
-export const RELATED_SECTION_TYPES = ['related_services', 'related_industries', 'related_insights'] as const
+/**
+ * Section types that show related content, the entity type each one lists and how many cards it may show (doc 05 §2). Cards are
+ * built only for a renderable section; a section with no card at all is omitted from the snapshot (doc 05: omit, never empty).
+ */
+const RELATED_SECTIONS = {
+  related_services: { entityType: 'service', cap: 6 },
+  related_industries: { entityType: 'industry', cap: 6 },
+  related_insights: { entityType: 'article', cap: 3 },
+} as const
+export const RELATED_SECTION_TYPES = Object.keys(RELATED_SECTIONS) as (keyof typeof RELATED_SECTIONS)[]
 
 export interface PageSnapshotBody {
   entityType: string
@@ -130,6 +142,7 @@ export function buildPageSnapshot(page: PageInput, ctx: BuildContext): BuildResu
   const unresolved: BuildResult['unresolved'] = []
   const sections: PageSnapshotBody['sections'] = []
   const toc: PageSnapshotBody['toc'] = []
+  const related: PageSnapshotBody['related'] = {}
 
   for (const s of live) {
     const def = registry.get(s.type)
@@ -171,11 +184,29 @@ export function buildPageSnapshot(page: PageInput, ctx: BuildContext): BuildResu
       })
       continue
     }
-    for (const ref of def.references?.(data) ?? []) {
-      const target = ctx.entities.get(ref)
-      if (target?.published) links[ref] = { path: target.path, title: target.title }
-      else unresolved.push({ sectionId: s.id, entityId: ref })
-    }
+    const rel = (RELATED_SECTIONS as Record<string, { entityType: string; cap: number } | undefined>)[s.type]
+    if (rel) {
+      // Related lists: pins first, then automatic matches (REL-01). A pin that is not published is dropped by the engine, like any
+      // other candidate, so it never blocks the page; a section with nothing to show is omitted (never rendered empty).
+      const pins = (data as { pinned?: { targetRef: string; linkText?: string | undefined }[] }).pinned ?? []
+      const text = new Map(pins.map((p) => [p.targetRef, p.linkText]))
+      const subject = {
+        ...(ctx.related?.subject ?? { id: page.entityId, serviceIds: [], industryIds: [] }),
+        pinnedIds: pins.map((p) => p.targetRef),
+      }
+      const pool = (ctx.related?.candidates ?? []).filter((c) => c.entityType === rel.entityType)
+      const cards = relatedContent(subject, pool, rel.cap).items.flatMap((it) => {
+        const e = ctx.entities.get(it.id)
+        return e?.published ? [{ id: it.id, reason: it.reason, path: e.path, title: text.get(it.id) || e.title }] : []
+      })
+      if (cards.length === 0) continue
+      related[s.id] = { items: cards }
+    } else
+      for (const ref of def.references?.(data) ?? []) {
+        const target = ctx.entities.get(ref)
+        if (target?.published) links[ref] = { path: target.path, title: target.title }
+        else unresolved.push({ sectionId: s.id, entityId: ref })
+      }
     const anchor = anchorOf(s)
     if (ctx.toc && def.label) toc.push({ anchor, label: def.label })
     sections.push({
@@ -188,18 +219,6 @@ export function buildPageSnapshot(page: PageInput, ctx: BuildContext): BuildResu
     })
   }
   if (issues.length > 0) throw new SnapshotError(issues)
-
-  const related: PageSnapshotBody['related'] = {}
-  if (ctx.related) {
-    const result = relatedContent(ctx.related.subject, ctx.related.candidates, ctx.related.cap)
-    const cards = result.items.flatMap((it) => {
-      const e = ctx.entities.get(it.id)
-      return e?.published ? [{ id: it.id, reason: it.reason, path: e.path, title: e.title }] : []
-    })
-    if (cards.length > 0)
-      for (const s of sections)
-        if ((RELATED_SECTION_TYPES as readonly string[]).includes(s.type)) related[s.id] = { items: cards }
-  }
 
   const canonical = page.seo.canonical ?? `${ctx.siteUrl.replace(/\/$/, '')}${page.path}`
   return {

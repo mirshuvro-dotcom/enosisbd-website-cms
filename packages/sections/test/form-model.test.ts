@@ -116,4 +116,16 @@ describe('SCT-05 form model (derived from each type schema)', () => {
       refTarget: 'linkable',
     })
   })
+
+  it('a related list can only pin the kind of entity it shows', () => {
+    const target = (type: string) => {
+      const pinned = formModelOf(def(type)).fields.find((f) => f.key === 'pinned')
+      const item = pinned?.kind === 'list' ? pinned.item : undefined
+      const ref = item?.kind === 'group' ? item.fields.find((f) => f.key === 'targetRef') : undefined
+      return ref?.kind === 'text' ? ref.refTarget : undefined
+    }
+    expect(target('related_services')).toBe('service')
+    expect(target('related_industries')).toBe('industry')
+    expect(target('related_insights')).toBe('article')
+  })
 })

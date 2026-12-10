@@ -153,7 +153,7 @@ function Labelled(props: { node: FormNode; children: (id: string) => ReactNode; 
 /** The page-like collections a link may lead to (slugs of `definePageCollection`s that have routes). */
 const LINKABLE = ['page', 'service', 'service_category', 'industry', 'case_study', 'article'] as const
 
-function RefPicker(p: NodeProps<TextNode> & { target: 'service' | 'linkable' }) {
+function RefPicker(p: NodeProps<TextNode> & { target: 'service' | 'industry' | 'article' | 'linkable' }) {
   const value = typeof p.value === 'string' ? p.value : ''
   const [options, setOptions] = useState<{ id: string; label: string }[] | null>(null)
   const [failed, setFailed] = useState(false)

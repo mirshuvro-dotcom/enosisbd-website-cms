@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SECTIONS, createRegistry, defineSection } from '@enosis/sections'
-import { z } from 'zod'
+import { SECTIONS } from '@enosis/sections'
 import { SnapshotError, buildPageSnapshot } from '../src'
 import type { BuildContext, EntityRef, PageInput, StoredSection } from '../src'
 
@@ -200,52 +199,80 @@ describe('snapshot builder (PUB-01)', () => {
     const shuffled = page([...base()].reverse())
     expect(buildPageSnapshot(shuffled, c).snapshot.sections.map((s) => s.id)).toEqual(['s1', 's2', 's3']) // order by position, not array order
   })
-  it('related cards are built only while a related section is renderable, from published candidates, and suppressed when empty', () => {
-    const rel = defineSection({
-      type: 'related_services',
-      schemaVersion: 1,
-      variants: ['cards'],
-      schema: z.object({}),
-      migrations: {},
-      limits: {},
-      fixtures: { min: {}, typical: {}, max: {}, longText: {} },
+  describe('related sections (REL-01 in PUB-01)', () => {
+    const cand = (id: string, entityType: string, o: { s?: string[]; i?: string[]; at?: string } = {}) => ({
+      id,
+      entityType,
+      published: true,
+      serviceIds: o.s ?? [],
+      industryIds: o.i ?? [],
+      priority: 0,
+      updatedAt: o.at ?? '2026-01-01',
     })
-    const registry = createRegistry([
-      ...SECTIONS.types.flatMap((t) => {
-        const d = SECTIONS.get(t)
-        return d ? [d] : []
-      }),
-      rel,
-    ])
-    const e = ents({
+    const rel = (type: string, payload: unknown, enabled = true) =>
+      sec('rs', type, 3, { enabled, variant: SECTIONS.get(type)?.variants[0], payload })
+    const pool = ents({
       a: { path: '/services/a', title: 'A', published: true },
       b: { path: '/services/b', title: 'B', published: false },
+      c: { path: '/services/c', title: 'C', published: true },
+      i1: { path: '/industries/i1', title: 'I1', published: true },
+      art: { path: '/insights/art', title: 'Art', published: true },
     })
     const related = {
-      subject: { id: 'e1', serviceIds: ['x'], industryIds: [] },
-      cap: 3,
+      subject: { id: 'e1', serviceIds: ['x'], industryIds: ['ind'] },
       candidates: [
-        { id: 'a', serviceIds: ['x'], industryIds: [], published: true, priority: 0, updatedAt: '2026-01-01' },
-        { id: 'b', serviceIds: ['x'], industryIds: [], published: true, priority: 0, updatedAt: '2026-01-01' },
+        cand('a', 'service', { s: ['x'] }),
+        cand('b', 'service', { s: ['x'] }), // not published (entity map)
+        cand('c', 'service', { s: ['y'] }), // shares nothing: never filler
+        cand('i1', 'industry', { i: ['ind'] }),
+        cand('art', 'article', { s: ['x'] }),
       ],
-    } as unknown as BuildContext['related']
-    const withSection = (enabled: boolean) =>
-      page([
-        ...base(),
-        { id: 'rs', type: 'related_services', schemaVersion: 1, position: 3, enabled, variant: 'cards', payload: {} },
+    }
+    const build = (section: StoredSection, c: Partial<BuildContext> = {}) =>
+      buildPageSnapshot(page([...base(), section]), ctx({ entities: pool, related, ...c })).snapshot
+    it('each related section shows only its own kind of entity, from published candidates, and never filler', () => {
+      expect(build(rel('related_services', {})).related['rs']?.items.map((i) => i.id)).toEqual(['a'])
+      expect(build(rel('related_industries', {})).related['rs']?.items.map((i) => i.id)).toEqual(['i1'])
+      expect(build(rel('related_insights', {})).related['rs']?.items.map((i) => i.id)).toEqual(['art'])
+    })
+    it('pins come first, a pin that is not published is dropped without blocking, and the editor link text wins', () => {
+      const snap = build(
+        rel('related_services', { pinned: [{ targetRef: 'c', linkText: 'See C' }, { targetRef: 'b' }] }),
+      )
+      expect(snap.related['rs']?.items).toEqual([
+        { id: 'c', reason: 'pinned', path: '/services/c', title: 'See C' },
+        { id: 'a', reason: 'auto', path: '/services/a', title: 'A' },
       ])
-    const on = buildPageSnapshot(
-      withSection(true),
-      ctx({ registry, entities: e, ...(related ? { related } : {}) }),
-    ).snapshot
-    expect(on.related['rs']?.items.map((i) => i.id)).toEqual(['a']) // b is unpublished
-    expect(
-      buildPageSnapshot(withSection(false), ctx({ registry, entities: e, ...(related ? { related } : {}) })).snapshot
-        .related,
-    ).toEqual({})
-    expect(
-      buildPageSnapshot(withSection(true), ctx({ registry, entities: ents({}), ...(related ? { related } : {}) }))
-        .snapshot.related,
-    ).toEqual({})
+      expect(
+        buildPageSnapshot(
+          page([...base(), rel('related_services', { pinned: [{ targetRef: 'b' }] })]),
+          ctx({ entities: pool, related }),
+        ).unresolved.filter((u) => u.sectionId === 'rs'),
+      ).toEqual([])
+    })
+    it('a section with nothing to show is omitted from sections, TOC and related; a hidden one is never built', () => {
+      const empty = build(rel('related_services', {}), { related: { ...related, candidates: [] } })
+      expect(empty.sections.map((x) => x.type)).not.toContain('related_services')
+      expect(empty.related).toEqual({})
+      const noContext = buildPageSnapshot(
+        page([...base(), rel('related_industries', {})]),
+        ctx({ entities: pool }),
+      ).snapshot
+      expect(noContext.sections.map((x) => x.type)).not.toContain('related_industries')
+      expect(build(rel('related_services', {}), {}).sections.map((x) => x.type)).toContain('related_services')
+      expect(build(rel('related_services', {}, false)).related).toEqual({})
+    })
+    it('the cap is per type (6, 6, 3)', () => {
+      const many = Array.from({ length: 8 }, (_, n) => `m${String(n)}`)
+      const ents8 = ents(Object.fromEntries(many.map((id) => [id, { path: `/${id}`, title: id, published: true }])))
+      const rel8 = { subject: related.subject, candidates: many.map((id) => cand(id, 'article', { s: ['x'] })) }
+      const relS = { subject: related.subject, candidates: many.map((id) => cand(id, 'service', { s: ['x'] })) }
+      expect(build(rel('related_insights', {}), { entities: ents8, related: rel8 }).related['rs']?.items).toHaveLength(
+        3,
+      )
+      expect(build(rel('related_services', {}), { entities: ents8, related: relS }).related['rs']?.items).toHaveLength(
+        6,
+      )
+    })
   })
 })
