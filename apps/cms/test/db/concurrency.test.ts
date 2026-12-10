@@ -90,6 +90,31 @@ describe('WFL-03 optimistic concurrency', () => {
     expect((await update(p.id, { title: 'ok' }, { method: 'PATCH', header: '"1"' })).versionNo).toBe(2)
   })
 
+  it('restoring a version from the admin history needs no token, still bumps the counter and cannot be faked on other routes', async () => {
+    const p = await create()
+    const restore = await t.payload.update({
+      collection: 'page',
+      id: p.id,
+      draft: true,
+      data: { title: 'Restored title' },
+      req: { method: 'POST', url: `https://cms.test/api/page/versions/abc?draft=true`, headers: new Headers() },
+      overrideAccess: true,
+    } as never)
+    expect((restore as unknown as { versionNo: number }).versionNo).toBe(2)
+    expect(
+      (await failure(
+        t.payload.update({
+          collection: 'page',
+          id: p.id,
+          draft: true,
+          data: { title: 'x' },
+          req: { method: 'POST', url: `https://cms.test/api/page/${p.id}`, headers: new Headers() },
+          overrideAccess: true,
+        } as never),
+      ))?.status,
+    ).toBe(428)
+  })
+
   it('the admin form (no headers) is protected by the versionNo it loaded: stale 409, current succeeds, nobody can set the counter', async () => {
     const p = await create()
     expect((await failure(update(p.id, { title: 'x', versionNo: 9 }, { method: 'PATCH' })))?.status).toBe(409)

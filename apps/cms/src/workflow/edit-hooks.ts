@@ -5,7 +5,7 @@ import {
   type WorkflowStatus,
   WORKFLOW_STATUSES,
 } from '@enosis/content-rules'
-import { APIError, type CollectionBeforeChangeHook } from 'payload'
+import { APIError, type CollectionBeforeChangeHook, type CollectionBeforeValidateHook } from 'payload'
 import { hashOf } from './hash'
 
 const REST_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE']
@@ -22,6 +22,29 @@ const sentVersion = (req: Parameters<CollectionBeforeChangeHook>[0]['req']): str
   // `data` in the hook is already merged with the stored document, so read the raw request body.
   const body: unknown = req.data?.['versionNo']
   return typeof body === 'number' && Number.isInteger(body) ? String(body) : undefined
+}
+
+const isRestore = (req: { method?: string | undefined; url?: string | undefined }): boolean =>
+  (req.method ?? '').toUpperCase() === 'POST' && /\/versions\/[^/?]+/.test(req.url ?? '')
+
+/** Fields an editor cannot write (server-owned, or SEO-reviewer-only) and that a restore must therefore keep from the CURRENT document. */
+const SERVER_OWNED = ['workflowStatus', 'versionNo', 'sourceId', 'createdBy', 'updatedBy'] as const
+
+/**
+ * Restoring a version rewrites the document from the old version under the caller's field permissions, which silently drops the
+ * fields the caller may not write; their `required` checks then fail. Keep those from the current document (an editor restoring
+ * history must not be able to change workflow status or SEO-owned fields, and must not be blocked by them either).
+ */
+export const keepProtectedOnRestore: CollectionBeforeValidateHook = ({ data, originalDoc, req }) => {
+  if (!data || !originalDoc || !isRestore(req)) return data
+  const d = data as Record<string, unknown>
+  const before = originalDoc as Record<string, unknown>
+  for (const k of SERVER_OWNED) if (d[k] === undefined && before[k] !== undefined) d[k] = before[k]
+  const seoNow = (before['seo'] ?? {}) as Record<string, unknown>
+  const seo = { ...(typeof d['seo'] === 'object' && d['seo'] !== null ? (d['seo'] as Record<string, unknown>) : {}) }
+  for (const [k, v] of Object.entries(seoNow)) if (seo[k] === undefined && v !== undefined) seo[k] = v
+  d['seo'] = seo
+  return d
 }
 
 /**
@@ -41,7 +64,10 @@ export const trackVersionAndStatus: CollectionBeforeChangeHook = ({ data, origin
   const before = (originalDoc ?? {}) as Record<string, unknown>
   const current = typeof before['versionNo'] === 'number' ? before['versionNo'] : 1
   const rest = REST_METHODS.includes((req.method ?? '').toUpperCase())
-  const check = checkIfMatch(current, sentVersion(req), rest)
+  // Restoring a version (`POST /api/:collection/versions/:id`) appends a new version and destroys nothing: the editor chose it
+  // from the history they were looking at, so no base-version token is required (the counter and approval reset still apply).
+  const restore = isRestore(req)
+  const check = restore ? { ok: true as const } : checkIfMatch(current, sentVersion(req), rest)
   if (!check.ok) throw new APIError(check.message, check.status, { currentVersion: check.currentVersion }, true)
   d['versionNo'] = current + 1
 

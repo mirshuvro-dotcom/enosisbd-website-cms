@@ -209,3 +209,30 @@
   color: var(--theme-success-750);
   font-weight: 600;
 }
+
+/* Dashboard (ADMN-01) */
+.dash {
+  margin: 0 0 2rem;
+}
+.dashGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dashItem {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 10rem;
+  padding: 1rem 1.25rem;
+  border: thin solid var(--theme-elevation-150);
+  border-radius: 0.25rem;
+  background: var(--theme-elevation-50);
+}
+.dashNumber {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}

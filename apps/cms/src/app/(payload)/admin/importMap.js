@@ -3,6 +3,7 @@ import { SectionRowLabel as SectionRowLabel_d1644f6481c7f9f8c780de2610d2c72a } f
 import { SubmitForReviewButton as SubmitForReviewButton_5db0abfdfab42a9293549b734c6eb20b } from '../../../admin/WorkflowControls'
 import { ReviewNavLink as ReviewNavLink_694ac075693e1a5f516326a074695798 } from '../../../admin/ReviewNavLink'
 import { MfaBanner as MfaBanner_f9d7e5b95304603f04a267727dc114a1 } from '../../../admin/MfaBanner'
+import { WorkDashboard as WorkDashboard_1bf8dc35327db4153c6bbd616f818d9a } from '../../../admin/WorkDashboard'
 import { LoginView as LoginView_0a2254b8892d2d4f5bd3bdfffe83c9a6 } from '../../../admin/LoginView'
 import { MfaEnrolView as MfaEnrolView_4a1dc94edd10171e3493a73ba8501b0d } from '../../../admin/MfaEnrolView'
 import { ReviewQueueView as ReviewQueueView_8887a6c5fe14630943c81f45afad859f } from '../../../admin/ReviewQueueView'
@@ -16,6 +17,7 @@ export const importMap = {
   '/admin/WorkflowControls#SubmitForReviewButton': SubmitForReviewButton_5db0abfdfab42a9293549b734c6eb20b,
   '/admin/ReviewNavLink#ReviewNavLink': ReviewNavLink_694ac075693e1a5f516326a074695798,
   '/admin/MfaBanner#MfaBanner': MfaBanner_f9d7e5b95304603f04a267727dc114a1,
+  '/admin/WorkDashboard#WorkDashboard': WorkDashboard_1bf8dc35327db4153c6bbd616f818d9a,
   '/admin/LoginView#LoginView': LoginView_0a2254b8892d2d4f5bd3bdfffe83c9a6,
   '/admin/MfaEnrolView#MfaEnrolView': MfaEnrolView_4a1dc94edd10171e3493a73ba8501b0d,
   '/admin/ReviewQueueView#ReviewQueueView': ReviewQueueView_8887a6c5fe14630943c81f45afad859f,

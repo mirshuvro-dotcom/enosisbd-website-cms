@@ -248,7 +248,7 @@ function List(p: NodeProps<ListNode>) {
                   type="button"
                   className={styles['btn']}
                   disabled={p.readOnly || i === 0}
-                  aria-label={`Move ${singular} ${String(i + 1)} up`}
+                  aria-label={`Move up, ${singular} ${String(i + 1)}`}
                   onClick={() => {
                     move(i, i - 1)
                   }}
@@ -259,7 +259,7 @@ function List(p: NodeProps<ListNode>) {
                   type="button"
                   className={styles['btn']}
                   disabled={p.readOnly || i === items.length - 1}
-                  aria-label={`Move ${singular} ${String(i + 1)} down`}
+                  aria-label={`Move down, ${singular} ${String(i + 1)}`}
                   onClick={() => {
                     move(i, i + 1)
                   }}

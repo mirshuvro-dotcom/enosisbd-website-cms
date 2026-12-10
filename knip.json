@@ -15,8 +15,10 @@
         "vitest.db.config.ts",
         "next.config.mjs",
         "src/app/**/*.{ts,tsx}",
-        "src/admin/*.tsx"
-      ]
+        "src/admin/*.tsx",
+        "test/a11y/*.cjs"
+      ],
+      "ignoreDependencies": ["playwright"]
     }
   },
   "ignore": ["spikes/**", "packages/config/fixtures/**", "scripts/**"]

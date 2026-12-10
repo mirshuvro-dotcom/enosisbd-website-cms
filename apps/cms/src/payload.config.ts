@@ -26,7 +26,7 @@ export default buildConfig({
   admin: {
     importMap: { baseDir: resolve(process.cwd(), 'src') }, // component paths below are relative to src/
     components: {
-      beforeDashboard: ['/admin/MfaBanner#MfaBanner'],
+      beforeDashboard: ['/admin/MfaBanner#MfaBanner', '/admin/WorkDashboard#WorkDashboard'], // ADMN-01
       afterNavLinks: ['/admin/ReviewNavLink#ReviewNavLink'],
       views: {
         login: { Component: '/admin/LoginView#LoginView' }, // adds the authentication-code field (AUTH-02)

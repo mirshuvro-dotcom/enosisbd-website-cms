@@ -3,7 +3,7 @@ import { allow, allowAny, forbidDirectPublish } from '../access/payload'
 import type { Capability } from '../access/permissions'
 import { auditHooks } from '../audit/hooks'
 import { pageBase } from '../fields/pageBase'
-import { trackVersionAndStatus } from '../workflow/edit-hooks'
+import { keepProtectedOnRestore, trackVersionAndStatus } from '../workflow/edit-hooks'
 import { sectionsField } from '../fields/sectionBlocks'
 
 /** createdBy on create; updatedBy on every change. Written with the server's authority, never taken from the request body. */
@@ -58,7 +58,7 @@ export function definePageCollection(opts: PageCollectionOptions): CollectionCon
       delete: allow('delete.referenced'), // nobody: archive instead (ADM-04)
     },
     hooks: {
-      ...(opts.beforeValidate ? { beforeValidate: opts.beforeValidate } : {}),
+      beforeValidate: [keepProtectedOnRestore, ...(opts.beforeValidate ?? [])],
       beforeChange: [forbidDirectPublish, stampActors, trackVersionAndStatus],
       afterChange: auditHooks.afterChange,
       afterDelete: auditHooks.afterDelete,
