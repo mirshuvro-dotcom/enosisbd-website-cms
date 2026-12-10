@@ -153,20 +153,7 @@ function Labelled(props: { node: FormNode; children: (id: string) => ReactNode; 
 /** The page-like collections a link may lead to (slugs of `definePageCollection`s that have routes). */
 const LINKABLE = ['page', 'service', 'service_category', 'industry', 'case_study', 'article'] as const
 
-function RefPicker(
-  p: NodeProps<TextNode> & {
-    target:
-      | 'service'
-      | 'industry'
-      | 'article'
-      | 'case_study'
-      | 'testimonial'
-      | 'author'
-      | 'case_result'
-      | 'service_offer'
-      | 'linkable'
-  },
-) {
+function RefPicker(p: NodeProps<TextNode> & { target: NonNullable<TextNode['refTarget']> }) {
   const value = typeof p.value === 'string' ? p.value : ''
   const [options, setOptions] = useState<{ id: string; label: string }[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -177,7 +164,15 @@ function RefPicker(
     Promise.all(
       slugs.map((slug) =>
         fetch(
-          `/api/${slug}?limit=200&depth=0&sort=${p.target === 'testimonial' ? 'attribution' : p.target === 'author' || p.target === 'service_offer' ? 'name' : 'internalName'}&draft=true`,
+          `/api/${slug}?limit=200&depth=0&sort=${
+            p.target === 'testimonial'
+              ? 'attribution'
+              : p.target === 'author' || p.target === 'service_offer'
+                ? 'name'
+                : p.target === 'media'
+                  ? 'filename'
+                  : 'internalName'
+          }&draft=true`,
           { credentials: 'include' },
         )
           .then((r) =>
@@ -187,6 +182,7 @@ function RefPicker(
                     id: string
                     internalName?: string
                     attribution?: string
+                    filename?: string
                     name?: string
                     title?: string
                     results?: { id: string; statement?: string }[]
@@ -214,7 +210,7 @@ function RefPicker(
                 )
                 .map((d) => ({
                   id: d.id,
-                  label: `${slugs.length > 1 ? `${a.slug.replace('_', ' ')}: ` : ''}${d.internalName ?? d.attribution ?? d.name ?? d.title ?? d.id}`,
+                  label: `${slugs.length > 1 ? `${a.slug.replace('_', ' ')}: ` : ''}${d.internalName ?? d.attribution ?? d.name ?? d.filename ?? d.title ?? d.id}`,
                 })),
             ),
           )

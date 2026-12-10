@@ -14,6 +14,7 @@ import {
   type EntityRef,
   type PageInput,
   type PageSnapshotBody,
+  type MediaEmbed,
   type OfferEmbed,
   type PersonEmbed,
   type ResultEmbed,
@@ -255,6 +256,38 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
         ...(str(r['summary']) ? { summary: str(r['summary']) } : {}),
         ...(str(r['engagement_note']) ? { engagementNote: str(r['engagement_note']) } : {}),
       }))
+    let media: BuildContext['media']
+    const mediaIds = [
+      ...new Set(
+        sections.flatMap((s) => {
+          if (!s.enabled || s.type !== 'media_text') return []
+          const p = s.sharedBlockId ? sharedBlocks.get(s.sharedBlockId)?.payload : s.payload
+          const id = (p as { mediaRef?: unknown } | null | undefined)?.mediaRef
+          return typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? [id] : []
+        }),
+      ),
+    ]
+    if (mediaIds.length > 0) {
+      const found = new Map<string, MediaEmbed>()
+      media = found
+      for (const r of (
+        await q(
+          `select id, kind, alt, decorative, caption, sha256, width, height from cms.media where id = any($1::uuid[])`,
+          [mediaIds],
+        )
+      ).rows) {
+        if (r['kind'] === 'pdf') continue
+        found.set(String(r['id']), {
+          decorative: r['decorative'] === true,
+          kind: str(r['kind']),
+          ...(str(r['alt']) ? { alt: str(r['alt']) } : {}),
+          ...(str(r['caption']) ? { caption: str(r['caption']) } : {}),
+          ...(str(r['sha256']) ? { sha256: str(r['sha256']) } : {}),
+          ...(r['width'] ? { width: Number(r['width']) } : {}),
+          ...(r['height'] ? { height: Number(r['height']) } : {}),
+        })
+      }
+    }
     const base: BuildContext = {
       registry: cfg.registry,
       now,
@@ -266,6 +299,7 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
       ...(people ? { people } : {}),
       ...(results ? { results } : {}),
       ...(offers ? { offers } : {}),
+      ...(media ? { media } : {}),
     }
 
     // Two passes keep the builder pure: the first finds which entities the sections refer to, then their published routes are read.

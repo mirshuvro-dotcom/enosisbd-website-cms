@@ -214,6 +214,13 @@ describe('snapshot builder (PUB-01)', () => {
     expect(buildPageSnapshot(page([v]), ctx()).snapshot.sections).toHaveLength(0)
     expect(buildPageSnapshot(page([v]), ctx({ offers: [] })).snapshot.sections).toHaveLength(0)
   })
+  it('media_text copies the image descriptors; a missing or non-image media blocks', () => {
+    const m = sec('m', 'media_text', 0, { payload: { mediaRef: 'm1', text: 'Body.' } })
+    const media = new Map([['m1', { alt: 'Team at work', decorative: false, kind: 'webp', width: 1200, height: 800 }]])
+    const r = buildPageSnapshot(page([m]), ctx({ media }))
+    expect(r.snapshot.sections[0]?.data).toEqual({ mediaRef: 'm1', text: 'Body.', media: media.get('m1') })
+    expect(() => buildPageSnapshot(page([m]), ctx())).toThrow(/Image m1 cannot be shown/)
+  })
   it('contact_details with nothing of its own needs contact details in site settings; with either it builds', () => {
     const c = sec('c', 'contact_details', 0, { payload: {} })
     expect(() => buildPageSnapshot(page([c]), ctx())).toThrow(/No contact route/)

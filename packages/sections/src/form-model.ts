@@ -30,6 +30,7 @@ export interface TextNode extends Base {
     | 'author'
     | 'case_result'
     | 'service_offer'
+    | 'media'
     | 'linkable'
     | undefined
 }
@@ -85,6 +86,7 @@ const REF_TARGETS: Record<string, TextNode['refTarget']> = {
   resultRef: 'case_result',
   proofRef: 'case_result',
   offerRef: 'service_offer',
+  mediaRef: 'media',
   targetRef: 'linkable',
 }
 

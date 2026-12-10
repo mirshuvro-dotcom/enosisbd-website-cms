@@ -37,6 +37,7 @@ import * as migration_20261210_042416_sct_02h_testimonial from './20261210_04241
 import * as migration_20261210_043155_sct_02i_team_grid from './20261210_043155_sct_02i_team_grid'
 import * as migration_20261210_043858_sct_02j_proof_strip from './20261210_043858_sct_02j_proof_strip'
 import * as migration_20261210_044552_sct_02k_offer_variants from './20261210_044552_sct_02k_offer_variants'
+import * as migration_20261210_045740_sct_02l_media_text from './20261210_045740_sct_02l_media_text'
 
 export const migrations = [
   {
@@ -228,5 +229,10 @@ export const migrations = [
     up: migration_20261210_044552_sct_02k_offer_variants.up,
     down: migration_20261210_044552_sct_02k_offer_variants.down,
     name: '20261210_044552_sct_02k_offer_variants',
+  },
+  {
+    up: migration_20261210_045740_sct_02l_media_text.up,
+    down: migration_20261210_045740_sct_02l_media_text.down,
+    name: '20261210_045740_sct_02l_media_text',
   },
 ]

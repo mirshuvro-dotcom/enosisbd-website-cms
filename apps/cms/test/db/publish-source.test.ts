@@ -389,6 +389,33 @@ describe('page publish source (PUB-02 wiring)', () => {
     expect((await types(other.entityId)).map((x) => x.type)).toEqual(['direct_summary'])
   })
 
+  it('media_text: the image descriptors are copied; a PDF or an unknown media blocks', async () => {
+    await q(
+      `create table cms.media (id uuid primary key default gen_random_uuid(), kind text, alt text, decorative boolean, caption text, sha256 text, width numeric, height numeric)`,
+      [],
+    )
+    const mk = async (kind: string) =>
+      (
+        await q(
+          `insert into cms.media(kind,alt,decorative,sha256,width,height) values ($1,'Team at work',false,'abc',1200,800) returning id`,
+          [kind],
+        )
+      ).rows[0]?.['id'] as string
+    const withM = (id: string) =>
+      doc({
+        sections: [block('direct_summary'), block('media_text', { payload: { mediaRef: id, text: 'Body.' } })],
+      })
+    const ok = await page(withM(await mk('webp')))
+    await pub([ok.item])
+    const sections = ((await snap(ok.entityId))?.['payload'] as { sections: { type: string; data: unknown }[] })
+      .sections
+    expect(sections.find((x) => x.type === 'media_text')?.data).toMatchObject({
+      media: { alt: 'Team at work', decorative: false, kind: 'webp', sha256: 'abc', width: 1200, height: 800 },
+    })
+    expect(await failed(pub([(await page(withM(await mk('pdf')))).item]))).toContain('PUB-SEC-001')
+    expect(await failed(pub([(await page(withM(randomUUID()))).item]))).toContain('PUB-SEC-001')
+  })
+
   it('related sections: an industry page lists the published services that list it (automatic), omits sections with no match, and pins win', async () => {
     const ent = async (entityType: string, entityId: string, content: Record<string, unknown>) => {
       const path = `/rel/${entityType}-${String(++n)}`

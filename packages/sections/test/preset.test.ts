@@ -13,7 +13,7 @@ const P: Preset = {
     { type: 'approach', rule: 'off' },
     { type: 'offering', rule: 'forbidden' },
     { type: 'use_cases', rule: 'required' },
-    { type: 'media_text', rule: 'required' }, // not registered yet: pending, not enforced
+    { type: 'logo_wall', rule: 'required' }, // not registered yet: pending, not enforced
   ],
 }
 let n = 0
@@ -41,7 +41,7 @@ describe('template presets (SCT-03)', () => {
     expect(s[0] && 'payload' in s[0]).toBe(false) // never fabricated content
   })
   it('reports pending (unregistered) types instead of enforcing them', () => {
-    expect(pendingTypes(P, SECTIONS)).toEqual(['media_text'])
+    expect(pendingTypes(P, SECTIONS)).toEqual(['logo_wall'])
     expect(presetIssues(P, instantiatePreset(P, SECTIONS, id), SECTIONS)).toEqual([])
   })
   it('flags missing, disabled, forbidden, unlisted, surplus and ordering', () => {

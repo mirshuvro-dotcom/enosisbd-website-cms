@@ -74,6 +74,17 @@ export interface OfferEmbed {
   engagementNote?: string
 }
 
+/** An image shown by `media_text`: descriptors only (no URL: delivery is the CDN step). */
+export interface MediaEmbed {
+  alt?: string
+  decorative: boolean
+  width?: number
+  height?: number
+  kind: string
+  sha256?: string
+  caption?: string
+}
+
 export interface BuildContext {
   registry: SectionRegistry
   now: Date
@@ -95,6 +106,8 @@ export interface BuildContext {
   results?: ReadonlyMap<string, ResultEmbed>
   /** Enabled offers of this page's service, in display order. Empty or absent on any other page. */
   offers?: readonly OfferEmbed[]
+  /** Catalogued images a `media_text` may show, by media id (images only; a PDF is not here). */
+  media?: ReadonlyMap<string, MediaEmbed>
   /**
    * Related-content inputs for the page's `related_*` sections: the subject (WITHOUT pins: each section brings its own) and the
    * published candidates, each tagged with its entity type so a section only shows the kind of entity it is for. Omit when the
@@ -300,6 +313,20 @@ export function buildPageSnapshot(page: PageInput, ctx: BuildContext): BuildResu
         ...(o.intro ? { intro: o.intro } : {}),
         offers: ctx.offers.map((x) => ({ ...x, ...(text.has(x.id) ? { summary: text.get(x.id) } : {}) })),
       }
+    }
+    if (s.type === 'media_text') {
+      const ref = (data as { mediaRef: string }).mediaRef
+      const m = ctx.media?.get(ref)
+      if (!m) {
+        issues.push({
+          index: null,
+          sectionId: s.id,
+          path: 'payload.mediaRef',
+          message: `Image ${ref} cannot be shown: it must exist in the media library and be an image, not a document`,
+        })
+        continue
+      }
+      data = { ...(data as object), media: m }
     }
     const rel = (RELATED_SECTIONS as Record<string, { entityType: string; cap: number } | undefined>)[s.type]
     if (rel) {

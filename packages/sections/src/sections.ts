@@ -7,6 +7,7 @@ import { comparisonTable } from './types/comparison_table'
 import { ctaBlock } from './types/cta_block'
 import { deliverables } from './types/deliverables'
 import { contactDetails } from './types/contact_details'
+import { mediaText } from './types/media_text'
 import { offerVariants } from './types/offer_variants'
 import { proofStrip } from './types/proof_strip'
 import { teamGrid } from './types/team_grid'
@@ -66,4 +67,5 @@ export const SECTIONS = createRegistry([
   teamGrid,
   proofStrip,
   offerVariants,
+  mediaText,
 ])
