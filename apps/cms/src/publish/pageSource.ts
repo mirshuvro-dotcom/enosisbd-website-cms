@@ -163,7 +163,23 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
       related = facts.related
       for (const [id, e] of facts.entities) if (!entities.has(id)) entities.set(id, e)
     }
-    const built = buildPageSnapshot(page, { ...base, entities, ...(related ? { related } : {}) })
+    let contacts: BuildContext['contacts']
+    if (sections.some((s) => s.enabled && s.type === 'contact_details')) {
+      const row = (
+        await q(
+          `select payload->'contacts' as c from pub.snapshot where entity_type = 'site_settings' and is_current`,
+          [],
+        )
+      ).rows[0]
+      const c = (row?.['c'] ?? {}) as { email?: string; phone?: string }
+      contacts = { ...(c.email ? { email: c.email } : {}), ...(c.phone ? { phone: c.phone } : {}) }
+    }
+    const built = buildPageSnapshot(page, {
+      ...base,
+      entities,
+      ...(related ? { related } : {}),
+      ...(contacts ? { contacts } : {}),
+    })
 
     return { page, built, sections, seo, templateKey, path }
   }

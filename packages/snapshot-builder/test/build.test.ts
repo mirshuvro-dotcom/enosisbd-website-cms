@@ -160,6 +160,13 @@ describe('snapshot builder (PUB-01)', () => {
     expect(r.snapshot.links).toEqual({ pub: { path: '/a', title: 'A' } })
     expect(r.unresolved).toEqual([{ sectionId: 'rt', entityId: 'draft' }])
   })
+  it('contact_details with nothing of its own needs contact details in site settings; with either it builds', () => {
+    const c = sec('c', 'contact_details', 0, { payload: {} })
+    expect(() => buildPageSnapshot(page([c]), ctx())).toThrow(/No contact route/)
+    expect(buildPageSnapshot(page([c]), ctx({ contacts: { phone: '+1 555' } })).snapshot.sections).toHaveLength(1)
+    const own = sec('c', 'contact_details', 0, { payload: { email: 'a@example.test' } })
+    expect(buildPageSnapshot(page([own]), ctx()).snapshot.sections).toHaveLength(1)
+  })
   it('references of a hidden section are not resolved at all', () => {
     const u = sec('u', 'use_cases', 3, { enabled: false })
     const r = buildPageSnapshot(

@@ -124,9 +124,8 @@ describe('v1 section types (SCT-02)', () => {
     expect(ok('legal_text', { blocks: [{ kind: 'paragraph', text: 'x' }] })).toBe(false) // version and date required
     expect(ok('legal_text', { ...(fx('legal_text') as object), effectiveDate: 'soon' })).toBe(false)
   })
-  it('contact_details needs an email; office_list needs an address and a valid email when given', () => {
-    expect(ok('contact_details', { heading: 'Contact' })).toBe(false)
-    expect(ok('contact_details', { phone: '+1' })).toBe(false) // email required
+  it('contact_details fields are optional overrides; office_list needs an address and a valid email when given', () => {
+    expect(ok('contact_details', {})).toBe(true) // all overrides: settings fill the rest
     expect(ok('contact_details', { email: 'a@example.test' })).toBe(true)
     expect(ok('contact_details', { email: 'not-an-email' })).toBe(false)
     expect(ok('office_list', { offices: [{ name: 'HQ', address: [] }] })).toBe(false)

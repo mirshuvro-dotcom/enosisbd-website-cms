@@ -3,8 +3,9 @@ import { defineSection } from '../../define'
 import { optText, text } from '../../fields'
 
 /**
- * doc 05 §2 `contact_details`: how to reach the company. PROPOSED defaults: the email address is required (the block is never
- * empty); phone, address and hours are optional. Shown as visible text only; Organization markup comes from approved visible facts
+ * doc 05 §2 `contact_details`: how to reach the company. PROPOSED defaults: every field is an optional OVERRIDE: what is left empty is
+ * filled from the company details in site settings when the page is rendered (one edit updates every page). The snapshot builder
+ * refuses a block that would show nothing (no email or phone here or in settings). Shown as visible text only; Organization markup comes from approved visible facts
  * (invariant 9), never from here alone. Contact data that must be identical site-wide belongs in site settings (SET-01).
  */
 export const contactDetails = defineSection({
@@ -14,7 +15,7 @@ export const contactDetails = defineSection({
   variants: ['standard'],
   schema: z.object({
     heading: optText(80),
-    email: z.email().max(120),
+    email: z.email().max(120).optional(),
     phone: optText(40),
     address: z.array(text(120)).max(5).optional(),
     hours: optText(120),
@@ -22,7 +23,7 @@ export const contactDetails = defineSection({
   migrations: {},
   limits: { maxPerPage: 1 },
   fixtures: {
-    min: { email: 'hello@example.test' },
+    min: {},
     typical: {
       heading: 'Contact us',
       email: 'hello@example.test',

@@ -54,6 +54,8 @@ export interface BuildContext {
   entities: ReadonlyMap<string, EntityRef>
   /** Shared blocks used by this page's sections, by id. */
   sharedBlocks: ReadonlyMap<string, { type: string; payload: unknown }>
+  /** Company contact details from the current site settings snapshot, used only to check a `contact_details` block is not empty. */
+  contacts?: { email?: string; phone?: string }
   /**
    * Related-content inputs for the page's `related_*` sections: the subject (WITHOUT pins: each section brings its own) and the
    * published candidates, each tagged with its entity type so a section only shows the kind of entity it is for. Omit when the
@@ -184,6 +186,18 @@ export function buildPageSnapshot(page: PageInput, ctx: BuildContext): BuildResu
         message: e instanceof Error ? e.message : 'invalid payload',
       })
       continue
+    }
+    if (s.type === 'contact_details') {
+      const c = data as { email?: string; phone?: string }
+      if (!(c.email ?? ctx.contacts?.email) && !(c.phone ?? ctx.contacts?.phone)) {
+        issues.push({
+          index: null,
+          sectionId: s.id,
+          path: 'payload',
+          message: 'No contact route: give an email or phone here or in site settings',
+        })
+        continue
+      }
     }
     const rel = (RELATED_SECTIONS as Record<string, { entityType: string; cap: number } | undefined>)[s.type]
     if (rel) {
