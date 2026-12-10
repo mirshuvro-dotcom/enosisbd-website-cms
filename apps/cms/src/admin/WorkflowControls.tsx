@@ -56,6 +56,7 @@ export function SubmitForReviewButton() {
     <span className={styles['controls']}>
       <span className={styles['chip']}>{LABEL[state] ?? state}</span>
       <PreviewLinkButton />
+      {state === 'draft' ? <TemplateResetButton /> : null}
       {state === 'draft' ? (
         <button type="button" className={styles['btn']} disabled={!canSubmit} onClick={() => void submit()}>
           {busy ? 'Submitting…' : modified ? 'Saving…' : 'Submit for review'}
@@ -107,6 +108,102 @@ function PreviewLinkButton() {
       {error ? (
         <span role="alert" className={styles['chipBad']}>
           {error}
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
+interface ResetPlan {
+  versionNo: number
+  willChange: boolean
+  diff: {
+    added: string[]
+    removed: { id: string; type: string; reason: string }[]
+    moved: { id: string; type: string }[]
+    enabled: { id: string; type: string }[]
+  }
+}
+
+const REASON: Record<string, string> = {
+  forbidden: 'not allowed in this template',
+  'not-in-template': 'not part of this template',
+  'too-many': 'more than the template allows',
+}
+
+/** Shows what resetting to the template would do (removals lose their content), and applies it only after confirmation (SCT-03). */
+function TemplateResetButton() {
+  const { id, collectionSlug } = useDocumentInfo()
+  const modified = useFormModified()
+  const [plan, setPlan] = useState<ResetPlan | null>(null)
+  const [msg, setMsg] = useState('')
+  const url = `/api/admin/v1/${String(collectionSlug)}/${String(id)}/template-reset`
+  const post = (body: unknown) =>
+    fetch(url, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+
+  async function show() {
+    setMsg('')
+    const res = await post({})
+    if (!res.ok) {
+      setPlan(null)
+      setMsg(((await res.json().catch(() => ({}))) as { title?: string }).title ?? 'Could not read the template.')
+      return
+    }
+    setPlan((await res.json()) as ResetPlan)
+  }
+  async function apply() {
+    if (!plan) return
+    const res = await post({ confirm: true, versionNo: plan.versionNo })
+    if (!res.ok) {
+      setMsg(((await res.json().catch(() => ({}))) as { title?: string }).title ?? 'Could not reset.')
+      return
+    }
+    window.location.reload() // the form must load the reset sections
+  }
+
+  return (
+    <span className={styles['controls']}>
+      <button
+        type="button"
+        className={styles['btn']}
+        disabled={id === undefined || modified}
+        onClick={() => void show()}
+      >
+        Reset to template
+      </button>
+      {msg ? (
+        <span role="alert" className={styles['chipBad']}>
+          {msg}
+        </span>
+      ) : null}
+      {plan ? (
+        <span role="group" aria-label="Reset to template" className={styles['hint']}>
+          {plan.willChange || plan.diff.added.length > 0 ? null : 'The page already follows its template. '}
+          {plan.diff.removed.length > 0
+            ? `Removes (their content is lost): ${plan.diff.removed.map((r) => `${r.type} (${REASON[r.reason] ?? r.reason})`).join(', ')}. `
+            : null}
+          {plan.diff.moved.length > 0 ? `Moves: ${plan.diff.moved.map((m) => m.type).join(', ')}. ` : null}
+          {plan.diff.enabled.length > 0 ? `Switches on: ${plan.diff.enabled.map((m) => m.type).join(', ')}. ` : null}
+          {plan.diff.added.length > 0 ? `Still to add yourself: ${plan.diff.added.join(', ')}. ` : null}
+          {plan.willChange ? (
+            <button type="button" className={styles['btn']} onClick={() => void apply()}>
+              Apply reset
+            </button>
+          ) : null}{' '}
+          <button
+            type="button"
+            className={styles['btn']}
+            onClick={() => {
+              setPlan(null)
+            }}
+          >
+            Cancel
+          </button>
         </span>
       ) : null}
     </span>

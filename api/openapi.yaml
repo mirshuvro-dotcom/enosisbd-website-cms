@@ -102,6 +102,20 @@ paths:
         '200': {description: Submitted, content: {application/json: {schema: {$ref: '#/components/schemas/ValidationReport'}}}}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
+  /api/admin/v1/{entityType}/{id}/template-reset:
+    post:
+      tags: [Workflow]
+      operationId: resetToTemplate
+      summary: Plan (no body, or confirm false) or apply (confirm true with the versionNo shown) a reset of the page's sections to its template preset. Removals lose their content, so apply only after the plan is confirmed. Sections the template wants but the page lacks are listed in `diff.added`, never created. Editor.
+      security: [{session: []}]
+      parameters: [{$ref: '#/components/parameters/EntityType'}, {$ref: '#/components/parameters/Id'}]
+      requestBody:
+        content: {application/json: {schema: {type: object, properties: {confirm: {type: boolean}, versionNo: {type: integer, minimum: 1}}}}}
+      responses:
+        '200': {description: 'The plan, and whether it was applied', content: {application/json: {schema: {type: object}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {description: "The page's template has no preset", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
   /api/admin/v1/review-queue:
     get:
       tags: [Workflow]

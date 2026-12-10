@@ -7,6 +7,7 @@ import { canWithMfa } from '../access/payload'
 import { pageSource } from '../publish/pageSource'
 import { navInputsFromDocs, publishNavigation } from '../publish/navigation'
 import { reviewQueue } from './queue'
+import { templateResetEndpoint } from './templateReset'
 import { publishHistory } from './publishHistory'
 import { publishQueue } from './publishQueue'
 import {
@@ -460,6 +461,7 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
     rollbackEndpoint,
     publishHistoryEndpoint,
     pathEndpoint,
+    templateResetEndpoint,
     ...redirectEndpoints,
   ]
 }
