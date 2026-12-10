@@ -2,6 +2,7 @@ import { resolve } from 'node:path'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
+import { s3Storage } from '@payloadcms/storage-s3'
 import sharp from 'sharp'
 import { loadEnv } from '@enosis/config'
 import { collections } from './collections'
@@ -41,6 +42,20 @@ export default buildConfig({
   editor: lexicalEditor(),
   sharp, // image derivatives for the media collection (MED-01)
   collections,
+  plugins: [
+    // MED-01 storage: originals and derivatives go to S3-compatible object storage (MinIO locally). Payload keeps serving them through its
+    // own access-controlled route (`disablePayloadAccessControl` stays off), so originals stay private; public delivery is the CDN step.
+    s3Storage({
+      collections: { media: true },
+      bucket: env.S3_BUCKET,
+      config: {
+        endpoint: env.S3_ENDPOINT,
+        region: env.S3_REGION,
+        forcePathStyle: true, // MinIO and most S3-compatible stores address buckets by path
+        credentials: { accessKeyId: env.S3_ACCESS_KEY_ID, secretAccessKey: env.S3_SECRET_ACCESS_KEY },
+      },
+    }),
+  ],
   endpoints: [impactEndpoint, ...workflowEndpoints, ...previewEndpoints],
   typescript: { autoGenerate: false },
 })
