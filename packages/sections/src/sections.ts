@@ -1,6 +1,7 @@
 import { createRegistry } from './registry'
 import { approach } from './types/approach'
 import { capabilities } from './types/capabilities'
+import { caseCards } from './types/case_cards'
 import { challenges } from './types/challenges'
 import { comparisonTable } from './types/comparison_table'
 import { ctaBlock } from './types/cta_block'
@@ -46,4 +47,5 @@ export const SECTIONS = createRegistry([
   relatedServices,
   relatedIndustries,
   relatedInsights,
+  caseCards,
 ])

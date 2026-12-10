@@ -63,6 +63,10 @@ export function relatedFacts(
         s: linkIds(r.content, 'serviceLinks', 'service'),
         i: linkIds(r.content, 'industryLinks', 'industry'),
       },
+      case_study: {
+        s: linkIds(r.content, 'serviceLinks', 'service'),
+        i: linkIds(r.content, 'industryLinks', 'industry'),
+      },
     }[r.entityType] ?? { s: [], i: [] }
     return {
       id: r.entityId,

@@ -127,5 +127,6 @@ describe('SCT-05 form model (derived from each type schema)', () => {
     expect(target('related_services')).toBe('service')
     expect(target('related_industries')).toBe('industry')
     expect(target('related_insights')).toBe('article')
+    expect(target('case_cards')).toBe('case_study')
   })
 })

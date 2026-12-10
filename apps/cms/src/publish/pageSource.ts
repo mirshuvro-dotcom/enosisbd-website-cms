@@ -148,7 +148,7 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
         await q(
           `select s.entity_type, s.entity_id, s.path, s.payload->>'h1' as title, s.lastmod, r.content
            from pub.snapshot s join cms.revision r on r.id = s.revision_id
-           where s.is_current and s.path is not null and s.entity_type in ('service','industry','article')`,
+           where s.is_current and s.path is not null and s.entity_type in ('service','industry','article','case_study')`,
           [],
         )
       ).rows.map((r) => ({

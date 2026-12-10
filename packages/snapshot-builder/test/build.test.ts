@@ -217,6 +217,7 @@ describe('snapshot builder (PUB-01)', () => {
       c: { path: '/services/c', title: 'C', published: true },
       i1: { path: '/industries/i1', title: 'I1', published: true },
       art: { path: '/insights/art', title: 'Art', published: true },
+      cs: { path: '/case-studies/cs', title: 'CS', published: true },
     })
     const related = {
       subject: { id: 'e1', serviceIds: ['x'], industryIds: ['ind'] },
@@ -226,6 +227,7 @@ describe('snapshot builder (PUB-01)', () => {
         cand('c', 'service', { s: ['y'] }), // shares nothing: never filler
         cand('i1', 'industry', { i: ['ind'] }),
         cand('art', 'article', { s: ['x'] }),
+        cand('cs', 'case_study', { s: ['x'] }),
       ],
     }
     const build = (section: StoredSection, c: Partial<BuildContext> = {}) =>
@@ -234,6 +236,7 @@ describe('snapshot builder (PUB-01)', () => {
       expect(build(rel('related_services', {})).related['rs']?.items.map((i) => i.id)).toEqual(['a'])
       expect(build(rel('related_industries', {})).related['rs']?.items.map((i) => i.id)).toEqual(['i1'])
       expect(build(rel('related_insights', {})).related['rs']?.items.map((i) => i.id)).toEqual(['art'])
+      expect(build(rel('case_cards', {})).related['rs']?.items.map((i) => i.id)).toEqual(['cs'])
     })
     it('pins come first, a pin that is not published is dropped without blocking, and the editor link text wins', () => {
       const snap = build(

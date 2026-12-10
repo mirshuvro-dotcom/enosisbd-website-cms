@@ -10,6 +10,7 @@ describe('v1 section types (SCT-02)', () => {
       [
         'approach',
         'capabilities',
+        'case_cards',
         'challenges',
         'comparison_table',
         'cta_block',
@@ -96,6 +97,7 @@ describe('v1 section types (SCT-02)', () => {
       ['related_services', 6],
       ['related_industries', 6],
       ['related_insights', 3],
+      ['case_cards', 3],
     ] as const) {
       const pins = (n: number) => ({ pinned: Array.from({ length: n }, (_, i) => ({ targetRef: `e${String(i)}` })) })
       expect(ok(type, {}), type).toBe(true)

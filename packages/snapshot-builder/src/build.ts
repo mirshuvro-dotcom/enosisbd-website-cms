@@ -63,13 +63,14 @@ export interface BuildContext {
 }
 
 /**
- * Section types that show related content, the entity type each one lists and how many cards it may show (doc 05 §2). Cards are
+ * Section types that show related content (`case_cards` works the same way, for case studies), the entity type each one lists and how many cards it may show (doc 05 §2). Cards are
  * built only for a renderable section; a section with no card at all is omitted from the snapshot (doc 05: omit, never empty).
  */
 const RELATED_SECTIONS = {
   related_services: { entityType: 'service', cap: 6 },
   related_industries: { entityType: 'industry', cap: 6 },
   related_insights: { entityType: 'article', cap: 3 },
+  case_cards: { entityType: 'case_study', cap: 3 },
 } as const
 export const RELATED_SECTION_TYPES = Object.keys(RELATED_SECTIONS) as (keyof typeof RELATED_SECTIONS)[]
 

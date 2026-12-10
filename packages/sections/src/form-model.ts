@@ -21,7 +21,7 @@ export interface TextNode extends Base {
   /** An id of another entity (resolved to a route at snapshot time). Free text until the entity picker exists. */
   entityRef: boolean
   /** The collection an entity reference points at, when it is known (PROPOSED: `serviceRef` → `service`; a CTA's `targetRef` → any page-like entity; doc 05 names no other target). */
-  refTarget?: 'service' | 'industry' | 'article' | 'linkable' | undefined
+  refTarget?: 'service' | 'industry' | 'article' | 'case_study' | 'linkable' | undefined
 }
 interface NumberNode extends Base {
   kind: 'number'
@@ -126,13 +126,14 @@ export function formModelOf(def: Pick<SectionDefinition, 'schema'> & { type?: st
 }
 
 /** What each related list may pin: the same kind of entity it shows (the engine ignores any other kind). */
-const RELATED_PIN_TARGET: Record<string, 'service' | 'industry' | 'article'> = {
+const RELATED_PIN_TARGET: Record<string, 'service' | 'industry' | 'article' | 'case_study'> = {
   related_services: 'service',
   related_industries: 'industry',
   related_insights: 'article',
+  case_cards: 'case_study',
 }
 
-function narrowRefs<N extends FormNode>(n: N, target: 'service' | 'industry' | 'article'): N {
+function narrowRefs<N extends FormNode>(n: N, target: 'service' | 'industry' | 'article' | 'case_study'): N {
   if (n.kind === 'text') return n.refTarget === 'linkable' ? { ...n, refTarget: target } : n
   if (n.kind === 'list') return { ...n, item: narrowRefs(n.item, target) }
   if (n.kind === 'group') return { ...n, fields: n.fields.map((f) => narrowRefs(f, target)) }
