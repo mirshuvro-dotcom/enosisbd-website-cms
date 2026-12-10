@@ -7,6 +7,7 @@ import { canWithMfa } from '../access/payload'
 import { pageSource } from '../publish/pageSource'
 import { navInputsFromDocs, publishNavigation } from '../publish/navigation'
 import { reviewQueue } from './queue'
+import { publishHistory } from './publishHistory'
 import { publishQueue } from './publishQueue'
 import {
   mediaFactsFromDoc,
@@ -174,6 +175,16 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
       guard(req, async () => {
         if (!canWithMfa(req.user, 'publish')) return problem(403, 'Forbidden', req)
         return Response.json({ items: await publishQueue(req, dbOf(req), sourceFor()) })
+      }),
+  }
+
+  const publishHistoryEndpoint: Endpoint = {
+    path: '/admin/v1/publish-history',
+    method: 'get',
+    handler: (req) =>
+      guard(req, async () => {
+        if (!canWithMfa(req.user, 'publish')) return problem(403, 'Forbidden', req)
+        return Response.json({ batches: await publishHistory(req) })
       }),
   }
 
@@ -447,6 +458,7 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
     publishQueueEndpoint,
     publishEndpoint,
     rollbackEndpoint,
+    publishHistoryEndpoint,
     pathEndpoint,
     ...redirectEndpoints,
   ]

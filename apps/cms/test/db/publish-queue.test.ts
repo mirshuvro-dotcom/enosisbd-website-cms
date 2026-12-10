@@ -168,4 +168,33 @@ describe('ADMN-01 publish queue', () => {
     expect(res.status).toBe(202)
     expect(((await queue('publisher')).body['items'] as any[]).map((i) => i.id)).not.toContain(id)
   })
+
+  it('publish history: publishers only, lists batches with who and why, rolls back, and refuses a second rollback or a superseded batch', async () => {
+    const history = async (role: Role) => call(role, '/admin/v1/publish-history', { method: 'get' })
+    expect((await history('editor')).status).toBe(403)
+    const id = await approved()
+    const it0 = ((await queue('publisher')).body['items'] as any[]).find((i) => i.id === id)
+    const pub = await call('publisher', '/admin/v1/publish', {
+      key: true,
+      body: { reason: 'History test publish', items: [{ entityType: 'page', entityId: id, revisionId: it0.revision.id }] },
+    })
+    expect(pub.status).toBe(202)
+    const batchId = String(pub.body['batchId'])
+    const first = ((await history('publisher')).body['batches'] as any[]).find((b) => b.id === batchId)
+    expect(first).toMatchObject({ kind: 'publish', status: 'committed', reason: 'History test publish', rollbackBlocked: null })
+    expect(first.by).toContain('@')
+    expect(first.items).toEqual([{ entityType: 'page', path: expect.stringMatching(/^\/rq\//) }])
+
+    const rb = await call('publisher', '/admin/v1/publish/:batchId/rollback', {
+      key: true,
+      params: { batchId },
+      body: { reason: 'Rolling back in the history test' },
+    })
+    expect(rb.status).toBe(202)
+    const after = (await history('publisher')).body['batches'] as any[]
+    expect(after.find((b) => b.id === batchId)).toMatchObject({ status: 'rolled_back', rollbackBlocked: 'Already rolled back.' })
+    const rbRow = after.find((b) => b.id === rb.body['batchId'])
+    expect(rbRow).toMatchObject({ kind: 'rollback', rollbackOfSeq: first.seq })
+    expect(rbRow.rollbackBlocked).toMatch(/not rolled back/)
+  })
 })

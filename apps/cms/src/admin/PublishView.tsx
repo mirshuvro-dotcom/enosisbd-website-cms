@@ -29,14 +29,14 @@ export async function PublishView({ initPageResult, params, searchParams }: Admi
         <h1>Publish</h1>
         {!allowed ? (
           <p>Publishing needs the Publisher role with two-step sign-in enrolled.</p>
-        ) : items.length === 0 ? (
-          <p>Nothing approved is waiting to be published.</p>
         ) : (
           <>
-            <p className={styles['note']}>
-              Approved documents, checked now with the same rules as the real publish. Publishing re-checks under a
-              lock; if anything blocks, nothing goes live.
-            </p>
+            {items.length > 0 ? (
+              <p className={styles['note']}>
+                Approved documents, checked now with the same rules as the real publish. Publishing re-checks under a
+                lock; if anything blocks, nothing goes live.
+              </p>
+            ) : null}
             <PublishPanel
               items={items.map((i) => ({
                 entityType: i.entityType,

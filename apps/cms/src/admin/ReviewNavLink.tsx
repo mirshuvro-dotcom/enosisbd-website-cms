@@ -7,6 +7,7 @@ export function ReviewNavLink() {
     <div className={styles['navLink']}>
       <Link href="/admin/review">Review queue</Link>
       <Link href="/admin/publish">Publish</Link>
+      <Link href="/admin/history">Publish history</Link>
     </div>
   )
 }

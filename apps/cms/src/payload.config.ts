@@ -33,6 +33,7 @@ export default buildConfig({
         mfa: { Component: '/admin/MfaEnrolView#MfaEnrolView', path: '/mfa' },
         review: { Component: '/admin/ReviewQueueView#ReviewQueueView', path: '/review' }, // WFL-02
         publish: { Component: '/admin/PublishView#PublishView', path: '/publish' }, // ADMN-01
+        history: { Component: '/admin/HistoryView#HistoryView', path: '/history' }, // ADMN-01
       },
     },
   },

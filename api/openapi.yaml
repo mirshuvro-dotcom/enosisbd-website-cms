@@ -134,6 +134,15 @@ paths:
       responses:
         '200': {description: Queue, content: {application/json: {schema: {type: object}}}}
         '403': {$ref: '#/components/responses/Forbidden'}
+  /api/admin/v1/publish-history:
+    get:
+      tags: [Workflow]
+      operationId: publishHistory
+      summary: The latest 50 committed publish and rollback batches with who, why, the pages in each, and `rollbackBlocked` (null when a rollback may be attempted; the server still decides). Publisher only.
+      security: [{session: []}]
+      responses:
+        '200': {description: Batches newest first, content: {application/json: {schema: {type: object}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
   /api/admin/v1/publish:
     post:
       tags: [Workflow]

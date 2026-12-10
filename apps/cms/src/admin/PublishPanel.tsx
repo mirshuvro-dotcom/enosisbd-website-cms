@@ -111,6 +111,19 @@ export function PublishPanel({ items }: { items: PanelItem[] }) {
     }
   }
 
+  // Stay mounted when the last item has just gone live, so the outcome message is not lost with the list.
+  if (items.length === 0)
+    return (
+      <>
+        <p>Nothing approved is waiting to be published.</p>
+        {message ? (
+          <p role="status" className={message.ok ? styles['success'] : styles['blocking']}>
+            {message.text}
+          </p>
+        ) : null}
+      </>
+    )
+
   return (
     <>
       <ul className={styles['list']}>
