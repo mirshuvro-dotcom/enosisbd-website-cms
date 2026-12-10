@@ -7,7 +7,7 @@ import { pinned, relationLinks } from '../fields/relationLinks'
 /** templateKey is derived from the variant on every write (doc 05 §4); whatever the client sent is overwritten. */
 const deriveTemplateKey: CollectionBeforeValidateHook = ({ data, originalDoc }) => {
   const d: Record<string, unknown> = { ...(data ?? {}) }
-  const variant = d['variant'] ?? (originalDoc as { variant?: unknown } | undefined)?.variant ?? 'standard'
+  const variant = d['variant'] ?? (originalDoc as { variant?: unknown } | undefined)?.variant ?? 'technical'
   if (isServiceVariant(variant)) d['templateKey'] = serviceTemplateKey(variant)
   return d
 }
@@ -35,7 +35,7 @@ export const Service = definePageCollection({
       name: 'variant',
       type: 'select',
       required: true,
-      defaultValue: 'standard',
+      defaultValue: 'technical',
       options: [...SERVICE_VARIANTS],
       access: editorWrites,
     },

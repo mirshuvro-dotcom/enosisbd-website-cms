@@ -74,32 +74,39 @@ Rich-text allowlist: paragraph, h2–h4 (H1 never), ul/ol, blockquote, link (ent
 | legal_text | – | – | – | – | – | – | – | – | R |
 `*` required when `service.proof_required`. Industry rows follow the roadmap's **Template CMS** sheet exactly (hero, overview, problems/solutions ≥3, use cases, case ≥1 (2 for core), services 3–6, delivery, FAQ 4–6, contact, optional lead magnet, SEO).
 
-## 4. Service templates (provisional — see banner)
+## 4. Service templates (provisional until the owner and design lead sign off; FND-01)
 
-Single editorial field `service.variant ∈ {standard, technical, conversion}`; `template_key = "service-" + variant`. Changing variant on a live service shows a diff of section changes and requires re-approval (presets never silently rewrite existing pages — CMP-04).
+Derived from the owner's `Service_Page_Templates` brief and adapted to this product's architecture and to SEO, AEO, AIO and buyer expectations (decisions and gaps: [doc 12](12-service-template-research.md)). Four templates; the first three are service pages, the fourth is the category hub. One editorial field `service.variant ∈ {quickstart, technical, engagement}` picks the template: `template_key = "service-" + variant`. The category page uses `service-category`. The presets live in `packages/sections/src/presets.ts`; changing one is a code edit, not a schema change (ADR-007). Changing the variant of a live service shows a diff of section changes and needs re-approval.
 
-### 4.1 Template S — **Standard Service** (default advisory/delivery offer)
-For services buyers evaluate on capability and outcome. Sequence follows Spec §7 "Service detail":
-`hero(standard)` → `direct_summary` → `challenges` → `offering` → `outcomes` → `capabilities(grouped)` → `approach(steps)` → `case_cards`/`testimonial` *(O)* → `related_industries` + `related_services` *(O)* → `faq` *(O)* → `cta_block(band)`.
-Used for 9 services: AI Consulting and Strategy, Generative AI Development, Conversational AI/Chatbot, Custom Software, Digital Product Engineering (+bundle *Ongoing Product Development*), Full-Stack Web, Mobile, Software QA and Testing, UI/UX Design.
+**Assignment (PROPOSED, by category):** Quick-Start Services → A; Long-Term Engineering Partnerships → C; the other six categories → B. The importer applies this (`variantForCategory`); an editor may change one service afterwards and the importer never overwrites it. The brief's category names differ from the workbook's (FND-02 / FND-01 gap).
 
-### 4.2 Template T — **Technical / Detail-rich**
-For engineering-heavy services where the evaluator is a CTO/architect and needs depth. Adds navigation and specificity, never more marketing:
-`hero(split-media)` → `direct_summary` → **`toc` (sticky, desktop; collapsible on mobile)** → `challenges` → `offering` → `capabilities(grouped|table)` → **`tech_stack`** → **`deliverables`** → **`comparison_table`** *(O — e.g. managed vs self-run, build vs buy, tooling options)* → `approach(timeline)` → `engagement_models` *(O)* → `case_cards` *(O)* → `related_services` + `related_industries` *(O)* → `faq(accordion)` *(O)* → `cta_block`.
-Rules: tables must be accessible (`<th scope>`); code/diagram media require text alternative; no unsupported benchmarks; max 2 `capabilities` instances.
-Used for 12: AI Agent Development, AI Model Integration, Data Engineering and Analytics, Legacy Application Modernization (+bundle *Legacy Application Assessment*), Cloud Infrastructure and Engineering, DevOps Engineering (+*CI/CD Pipeline Setup*), Test Automation (+*Test Automation PoC*), AR/VR, Embedded, IoT, Blockchain, API Development and Integration (+*API Integration Sprint*).
+Notation: **R** required (enforced at publish, PUB-TPL-001), **O** optional, **✕** forbidden. Proof sections are always **O**: a page must never be unpublishable for want of an approved case, and an empty one is never rendered (invariant 7).
 
-### 4.3 Template C — **Conversion-focused** (fixed-scope offers & engagement models)
-For low-commitment entry offers and engagement models where the page's job is a qualified enquiry. Shorter, form above/near the fold, tightly scoped:
-`hero(conversion, includes compact form_embed or primary CTA)` → `direct_summary` → **`who_its_for`** → **`deliverables`** (what you get) → **`scope_boundaries`** → `approach(steps)` (duration only if approved) → **`offer_variants`** *(for bundled offers)* → `proof_strip`/`case_cards` *(O)* → **`related_services(path)`** ("where this leads": the larger services) → `faq` *(O)* → `cta_block` + `form_embed(split)`.
-Rules: no price or duration unless an approved, dated field exists; one primary CTA repeated (no competing CTAs); sticky mobile CTA bar allowed (variant), never covering form fields (WCAG 2.2 2.4.11 focus not obscured).
-Used for 15: all 10 **Quick-Start Services** (AI Readiness Assessment +*AI Integration Assessment*; AI PoC Development +*AI Agent Prototype Dev*, *AI Chatbot Prototype Dev*; Code Audit; Architecture Review; QA Audit; Cloud Infra Assessment; Cloud Cost Optimization Assessment; UI/UX Audit; Interactive Product Prototype; Data Architecture Assessment) and all 5 **Long-Term Engineering Partnerships** (Dedicated Engineering Teams, IT Staff Augmentation, Application Maintenance and Support +*Critical Bug Fixing Sprint*, Dedicated QA Teams, Managed DevOps Services).
+### 4.1 Template A — Quick-Start (`service-quickstart`)
+A short, decision-ready page: one clear next step.
+`hero` R → `direct_summary` R (answer capsule for AEO) → `service_glance` R (duration, scope, deliverables, client involvement, price) → `challenges` R → `who_its_for` R → `offering` R (what is included) → `deliverables` R (what you receive) → `approach(steps)` R → `outcomes` O → `scope_boundaries` O → `offer_variants` O → `proof_strip`/`case_cards`/`testimonial` O → `next_steps(after)` R → `related_services` R → `faq` R → `cta_block(band)` R → `form_embed` R (pending).
+✕ `toc`, `comparison_table`, `tech_stack`. Duration and price rows in `service_glance` must name an approver or the section does not validate.
 
-### 4.4 Assignment rules & compatibility
-* Default variant derives from category (Quick-Start & Partnerships → C; else S) with the per-service exceptions above; stored per service and editable by Publisher/SEO reviewer. The 36-row assignment is generated in [`generated/import-dry-run-report.md`](generated/import-dry-run-report.md).
-* `offer_variants` allowed in S/T/C but only renders when the service has enabled offers (suppress-empty rule).
-* `toc` allowed in T only (and Article). `comparison_table` only in T. `who_its_for` only in C. `deliverables` in T and C.
-* Fixtures for each template: **min** (required only), **typical**, **max** (all optional on, max items), **stress** (long titles, missing images, 320 px) — consumed by Playwright visual + axe tests (`e2e/templates/*`).
+### 4.2 Template B — Technical service (`service-technical`)
+Depth for an evaluating engineer, architect or procurement reader.
+`hero` R → `stats` O (trust: sourced figures only) → `direct_summary` R → `toc` O (pending) → `challenges` R → `capabilities` R → `use_cases` O → `case_cards` O → `outcomes` O → `tech_stack` R → `deliverables` O → `approach(timeline)` R (delivery process) → `governance` R (security, quality, governance) → `comparison_table` O → `engagement_models` O → `why_enosis` O → `testimonial` O → `offer_variants` O → `related_services` R → `related_industries` O → `related_insights` O → `faq` R → `cta_block` R → `form_embed` R (pending).
+✕ `who_its_for`, `service_glance`. Tables need `<th scope>`; diagrams need a text alternative; no unsupported benchmarks.
+
+### 4.3 Template C — Engineering teams and managed services (`service-engagement`)
+Trust, continuity and governance.
+`hero` R → `stats` O → `direct_summary` R → `challenges` R → `capabilities` R → `team_model` R (variant `team` OR `coverage`, never both: one section, one variant) → `engagement_models` R → `next_steps(onboarding)` R → `governance` R (delivery governance, security and confidentiality, SLA wording) → `case_cards`/`testimonial` O → `why_enosis` O → `related_services` R → `faq` R → `cta_block` R → `form_embed` R (pending).
+✕ `toc`, `service_glance`, `who_its_for`. An SLA figure is a claim: put it in `stats` with a source, never in free text.
+
+### 4.4 Template D — Service category landing (`service-category`)
+An internal-linking hub with crawlable links to its own services.
+`hero` R → `direct_summary` R → `entity_cards(source=service, scope=own_category)` R → `challenges` R → `capabilities` R → `tech_stack` O → `case_cards` O → `related_insights` O → `faq` R → `cta_block` R. ✕ `form_embed`.
+`scope=own_category` lists only published services whose category is this page's entity; elsewhere it lists nothing and the section is omitted.
+
+### 4.5 Rules common to all four
+* Breadcrumbs, the single H1, the last-reviewed date and JSON-LD are page-level (route tree, `seo`, snapshot builder), not sections. Service URL is `/services/<slug>`, independent of category; one service has one page.
+* Every list is crawlable HTML with real links resolved from entity references (invariant 5); disabled and empty sections are absent from HTML, TOC and JSON-LD (invariant 6).
+* `direct_summary` is the answer-first block for AEO/AIO; `faq` carries a named reviewer and date; no price, duration, guarantee, certification or metric without an approver or a source (invariant 7).
+* `offer_variants` renders only when the service has enabled offers. Fixtures for each template: min, typical, max and stress, used by the visual and axe tests.
 
 ## 5. Other templates
 * **Industry detail** — 12-row Template CMS sheet; publish gates by tier (`evidence_state`), claim guardrails visible in editor sidebar; related services must resolve to *published* service routes.

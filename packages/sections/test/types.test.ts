@@ -20,6 +20,11 @@ describe('v1 section types (SCT-02)', () => {
         'direct_summary',
         'engagement_models',
         'entity_cards',
+        'service_glance',
+        'governance',
+        'team_model',
+        'next_steps',
+        'why_enosis',
         'faq',
         'legal_text',
         'hero',
@@ -75,6 +80,24 @@ describe('v1 section types (SCT-02)', () => {
       expect(ok('stats', { items: [rest] }), k).toBe(false)
     }
     expect(ok('stats', { items: Array.from({ length: 7 }, () => one) })).toBe(false)
+  })
+  it('service_glance: a duration or a price must name who approved it; each kind once', () => {
+    const base = [
+      { kind: 'scope', value: 'One system.' },
+      { kind: 'deliverables', value: 'A report.' },
+    ]
+    expect(ok('service_glance', { items: base })).toBe(true)
+    expect(ok('service_glance', { items: [...base, { kind: 'pricing', value: 'From a fixed fee.' }] })).toBe(false)
+    expect(ok('service_glance', { items: [...base, { kind: 'duration', value: '2 weeks' }] })).toBe(false)
+    expect(
+      ok('service_glance', { items: [...base, { kind: 'duration', value: '2 weeks', approvedBy: 'Delivery lead' }] }),
+    ).toBe(true)
+    expect(ok('service_glance', { items: [...base, { kind: 'scope', value: 'Again.' }] })).toBe(false)
+    expect(ok('service_glance', { items: [base[0]] })).toBe(false)
+  })
+  it('entity_cards: own_category applies to services only', () => {
+    expect(ok('entity_cards', { source: 'service', scope: 'own_category' })).toBe(true)
+    expect(ok('entity_cards', { source: 'industry', scope: 'own_category' })).toBe(false)
   })
   it('tech_stack caps the total at 24 across groups', () => {
     const g = (n: number) => ({ title: 'g', technologies: Array.from({ length: n }, (_, i) => `t${String(i)}`) })

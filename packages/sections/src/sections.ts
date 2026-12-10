@@ -8,6 +8,11 @@ import { ctaBlock } from './types/cta_block'
 import { deliverables } from './types/deliverables'
 import { contactDetails } from './types/contact_details'
 import { entityCards } from './types/entity_cards'
+import { governance } from './types/governance'
+import { nextSteps } from './types/next_steps'
+import { serviceGlance } from './types/service_glance'
+import { teamModel } from './types/team_model'
+import { whyEnosis } from './types/why_enosis'
 import { mediaText } from './types/media_text'
 import { offerVariants } from './types/offer_variants'
 import { proofStrip } from './types/proof_strip'
@@ -70,4 +75,9 @@ export const SECTIONS = createRegistry([
   offerVariants,
   mediaText,
   entityCards,
+  serviceGlance,
+  governance,
+  teamModel,
+  nextSteps,
+  whyEnosis,
 ])

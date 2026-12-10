@@ -336,7 +336,7 @@ export function buildPageSnapshot(page: PageInput, ctx: BuildContext): BuildResu
       data = { ...(data as object), media: m }
     }
     if (s.type === 'entity_cards') {
-      const d = data as { source: string; heading?: string; pinned: { targetRef: string }[] }
+      const d = data as { source: string; heading?: string; scope?: string; pinned: { targetRef: string }[] }
       if (s.variant === 'grouped' && d.source !== 'service') {
         issues.push({
           index: null,
@@ -347,7 +347,10 @@ export function buildPageSnapshot(page: PageInput, ctx: BuildContext): BuildResu
         continue
       }
       const pool = (ctx.related?.candidates ?? []).filter(
-        (c) => c.entityType === d.source && ctx.entities.get(c.id)?.published,
+        (c) =>
+          c.entityType === d.source &&
+          ctx.entities.get(c.id)?.published &&
+          (d.scope !== 'own_category' || c.group === ctx.related?.subject.id),
       )
       const title = (id: string) => ctx.entities.get(id)?.title ?? ''
       const pinOrder = new Map(d.pinned.map((p, i) => [p.targetRef, i]))

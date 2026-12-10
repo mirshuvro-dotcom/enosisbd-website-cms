@@ -3,7 +3,7 @@
 **Status:** ready for review · **No application code has been written.** · Date: 2026-12-09
 
 ## ⚠ Read first — three things that need you
-1. **`Service_Page_Templates.txt` was a 0-byte file.** The three service templates (doc 05 §4) are therefore *provisional*, derived from the Spec's "standard / technical-detail-rich / conversion-focused" wording. Please re-send the file; the design absorbs it as a preset change (ADR-007).
+1. **Service templates.** The real `Service_Page_Templates.txt` arrived; doc 05 §4 now has four templates (A Quick-Start, B Technical, C Engineering teams and managed services, D category landing) adapted to our architecture. They stay *provisional* until the owner and design lead sign off; gaps are in doc 12.
 2. **Service workbook says 37 themes; it contains 36 services** (+9 bundled offers). I treated 36 as authoritative. (G-02)
 3. **Brand assets weren't provided** and the live site wasn't reachable from the build environment, so colours/fonts are *proposals* (contrast-tested), not the brand. (G-03)
 
@@ -20,8 +20,8 @@
 | 8 | Phased backlog w/ IDs, deps, acceptance, tests | [09 · Backlog (72 items)](09-backlog.md), [CSV](backlog.csv), [10 · Test plan](10-test-plan.md) |
 | 9 | CLAUDE.md / AGENTS.md | [`AGENTS.md`](../../AGENTS.md), [`CLAUDE.md`](../../CLAUDE.md) |
 | 10 | Skills | [11](11-skills-and-tooling.md) — none installed; candidates + vetting protocol |
-| 11 | Service templates | [12](12-service-template-research.md) — public-site check, provisional presets, what is needed to close FND-01 |
-| — | Three service templates | [05 §4](05-content-models-and-templates.md) (provisional) |
+| 11 | Service templates | [12](12-service-template-research.md) — public-site check, templates derived from the owner's brief, gaps, what is needed to close FND-01 |
+| — | Four service templates | [05 §4](05-content-models-and-templates.md) (provisional) |
 
 ## Decisions requested (Spec §16 checklist)
 | ID | Decision | Proposed | Owner |
@@ -33,7 +33,7 @@
 | D-05 | Consent vendor vs self-built; retention; regions | *Open* | Privacy |
 | D-06 | Hosting, CDN, uptime 99.9 %, 5-min cache SLA, RPO 24 h / RTO 4 h, load budget | Provider-neutral containers + managed Postgres; targets as proposed | Eng |
 | D-07 | Design direction & tokens | "Engineering journal" (doc 07), pending brand assets | Design lead |
-| D-08 | Service templates S/T/C | Provisional; confirm against the real file | Product + Design |
+| D-08 | Service templates A/B/C/D | Provisional; sign off section order and optionality | Product + Design |
 
 ## What was verified vs. what is judgement
 | Claim | Status |

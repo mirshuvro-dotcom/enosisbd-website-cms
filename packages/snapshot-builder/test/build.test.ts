@@ -262,6 +262,12 @@ describe('snapshot builder (PUB-01)', () => {
       ['Platform', ['s2', 's3']],
       ['Product', ['s1']],
     ])
+    const own = sec('l', 'entity_cards', 0, { payload: { source: 'service', scope: 'own_category' } })
+    const hub = { ...related, subject: { ...related.subject, id: 'c1' } }
+    expect(
+      (buildPageSnapshot(page([own]), ctx({ entities, related: hub })).snapshot.sections[0]?.data as { items: { id: string }[] }).items.map((i) => i.id),
+    ).toEqual(['s2', 's3']) // prettier-ignore
+    expect(buildPageSnapshot(page([own]), ctx({ entities, related })).snapshot.sections).toHaveLength(0) // not a category page: nothing of its own
     const none = sec('l', 'entity_cards', 0, { payload: { source: 'industry' } })
     expect(buildPageSnapshot(page([none]), ctx({ entities, related })).snapshot.sections).toHaveLength(0)
     const bad = sec('l', 'entity_cards', 0, { variant: 'grouped', payload: { source: 'industry' } })

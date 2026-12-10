@@ -39,7 +39,7 @@ const create = async (collection: string, data: Record<string, unknown>, role: R
 const industry = () => create('industry', { ...page, slug: slug(), templateKey: 'industry-detail', tier: 'core' })
 const category = () => create('service_category', { ...page, slug: slug(), templateKey: 'service-category' })
 const service = async (data: Record<string, unknown> = {}) =>
-  create('service', { ...page, slug: slug(), category: (await category()).id, variant: 'standard', ...data })
+  create('service', { ...page, slug: slug(), category: (await category()).id, variant: 'technical', ...data })
 const caseStudy = (data: Record<string, unknown> = {}) =>
   create('case_study', { ...page, slug: slug(), templateKey: 'case-study-detail', ...data })
 

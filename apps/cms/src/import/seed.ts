@@ -195,7 +195,7 @@ export function renderImportReport(r: ImportReport): string {
     `- Industry tiers: ${Object.entries(r.summary.industryTiers)
       .map(([k, v]) => `${k} ${String(v)}`)
       .join(', ')}`,
-    `- Template variants (provisional, FND-01): ${Object.entries(r.summary.variants)
+    `- Template variants (by category, provisional, FND-01): ${Object.entries(r.summary.variants)
       .map(([k, v]) => `${k} ${String(v)}`)
       .join(', ')}`,
     '',

@@ -61,7 +61,9 @@ describe('planSeedImport on the real seed', () => {
       tiers?.slice(1).map(Number),
     )
     for (const { category, count } of sum.servicesPerCategory) expect(md).toContain(`- ${category}: ${String(count)}`)
-    for (const [v, c] of Object.entries(sum.variants)) expect(md).toContain(`'${v}': ${String(c)}`)
+    // The Phase 0 report tallies the workbook's own variant labels; the importer assigns the template by category instead (doc 12).
+    expect(Object.values(sum.variants).reduce((a, b) => a + b, 0)).toBe(seed.services.length)
+    expect(Object.keys(sum.variants).sort()).toEqual(['engagement', 'quickstart', 'technical'])
   })
 
   it('never carries a workflow status and never approves evidence', () => {
@@ -113,7 +115,6 @@ describe('idempotency, drift and safety', () => {
       ...seed,
       services: [
         { ...seed.services[0]!, category: 'Nope' },
-        { ...seed.services[1]!, template_variant: 'fancy' },
         { ...seed.services[2]!, slug: 'Bad Slug' },
       ],
       offers: [
@@ -123,7 +124,7 @@ describe('idempotency, drift and safety', () => {
       industries: [{ ...seed.industries[0]!, tier: 'platinum' }],
     }
     const p = planSeedImport(bad, none)
-    expect(p.issues).toHaveLength(6)
+    expect(p.issues).toHaveLength(5)
     expect(p.ops.filter((o) => o.kind !== 'service_category')).toHaveLength(0)
   })
 })

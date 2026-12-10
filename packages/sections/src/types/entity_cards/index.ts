@@ -17,21 +17,29 @@ export const entityCards = defineSection({
   schemaVersion: 1,
   label: 'Listing',
   variants: ['grid', 'list', 'grouped'],
-  schema: z.object({
-    source: z.enum(ENTITY_CARD_SOURCES),
-    heading: optText(120),
-    pinned: z
-      .array(z.object({ targetRef: entityId }))
-      .max(24)
-      .default([])
-      .refine((a) => new Set(a.map((i) => i.targetRef)).size === a.length, {
-        error: 'Each item can be pinned only once.',
-      }),
-  }),
+  schema: z
+    .object({
+      source: z.enum(ENTITY_CARD_SOURCES),
+      heading: optText(120),
+      /** `own_category`: only services under THIS page's category (a service-category landing page, template D). Services only. */
+      scope: z.enum(['all', 'own_category']).default('all'),
+      pinned: z
+        .array(z.object({ targetRef: entityId }))
+        .max(24)
+        .default([])
+        .refine((a) => new Set(a.map((i) => i.targetRef)).size === a.length, {
+          error: 'Each item can be pinned only once.',
+        }),
+    })
+    .refine((p) => p.scope === 'all' || p.source === 'service', {
+      error: 'Listing only this category applies to services.',
+      path: ['scope'],
+    }),
   migrations: {},
   limits: { maxPerPage: 1 },
   fixtures: {
     min: { source: 'service' },
+    // own_category is exercised by the builder tests: a category page lists its own services only.
     typical: { source: 'industry', heading: 'Industries we serve', pinned: [{ targetRef: 'p1' }] },
     max: {
       source: 'case_study',

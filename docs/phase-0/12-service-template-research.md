@@ -14,8 +14,17 @@ That pattern fits the existing section catalogue: bullets map to `capabilities`,
 ## What was deliberately NOT taken from the public site
 The page carries marketing figures (years in production, engineer and system counts, client counts, "weeks become days") and an AI-delivery claim. None is entered anywhere in the CMS: every claim needs an `approval_state` and a source (invariant 7), so they remain for the content owner to supply through the normal proof workflow. Service names and counts also stay as in the supplied service workbook (FND-02 is still open), not as on the website.
 
-## Decision recorded
-The three templates are encoded as **provisional presets** in `packages/sections/src/presets.ts` (`service-standard`, `service-technical`, `service-conversion`), exactly as in doc 05 §4. Effects: new service pages can be seeded and reset to them, and publish enforces their required sections (PUB-TPL-001). Replacing them with the owner's real file is an edit to that one file plus fixtures (ADR-007). `toc` and `form_embed` are not registered yet and are reported as pending, not enforced.
+## Decision recorded (revised)
+The owner supplied the real `Service_Page_Templates.txt` and asked for the templates to be derived from it, adapted to this architecture and to SEO, AEO, AIO and buyer expectations, not followed literally (its "build five pages and mockups" instructions were not executed). Result, in doc 05 §4:
 
-## Needed from the owner to close FND-01
-Either a non-empty `Service_Page_Templates.txt`, or written confirmation of doc 05 §4 (section order, which are optional, which service uses which template). Design sign-off on the layouts is separate (DSN-01).
+* Four templates: A `service-quickstart`, B `service-technical`, C `service-engagement`, D `service-category`. They replace the earlier S/T/C working default (`standard`/`technical`/`conversion`).
+* Five new section types carry what the brief needs and nothing existing could: `service_glance`, `governance`, `team_model`, `next_steps`, `why_enosis`; `entity_cards` gained `scope=own_category`. Everything else reuses registered types.
+* Where the brief and the architecture disagree the architecture wins: proof sections are optional, not required; a duration or price needs a named approver; marketing numbers need a source; JSON-LD, breadcrumbs and the H1 are page-level.
+* The public site's own figures (years, headcount and similar) were NOT imported; they need approval and a source first.
+
+## Gaps and proposed defaults (need the owner)
+1. **Category names:** the brief lists Software & Product Engineering, AI & Data, Cloud & DevOps, QA, UI/UX, Specialized Technologies and Engineering Teams & Managed Services; the workbook has eight differently named categories. Proposed default: keep the workbook (import authority) and map by role (Quick-Start → A, Long-Term Partnerships → C, rest → B). FND-02 (36 vs 37 services) is still open.
+2. **Lead form** (`form_embed`), lead magnets, CRM attribution and analytics events need D-04/D-05/D-06 and the privacy owner; the templates mark `form_embed` required but it is reported as pending, not built.
+3. **`toc`** is pending; JSON-LD (Service, BreadcrumbList, CollectionPage, ItemList) is emitted by the web app, not yet built (no `apps/web`).
+4. **Technical reviewer and last-reviewed date** as page fields are not added: `faq` already carries a named reviewer and date; page-level fields need a schema decision.
+5. **Sign-off:** owner on section order and optionality, design lead on layouts (DSN-01).

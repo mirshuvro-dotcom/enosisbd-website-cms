@@ -4,7 +4,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 # (id, phase, pri, epic, title, req_ids, deps, acceptance, tests, owner)
 B = [
 # ---------- Phase 0 close-out ----------
-("FND-01","0","P0","Foundation","Re-supply Service_Page_Templates.txt; replace provisional service templates (doc 05 §4)","G-01,CMP-04","","Three service templates confirmed or amended; section lists signed off by product + design.","Review sign-off; fixtures updated","Product"),
+("FND-01","0","P0","Foundation","Service templates A/B/C/D derived from Service_Page_Templates.txt (doc 05 §4), provisional until sign-off","G-01,CMP-04","","Four service templates reviewed and section lists signed off by product + design.","Review sign-off; fixtures updated","Product"),
 ("FND-02","0","P0","Foundation","Resolve count mismatch (37 vs 36 services) and confirm service slugs (doc 01 G-02, A-06)","G-02","","36 (or 37) rows confirmed; slug list approved by SEO.","Seed dry-run diff = 0 issues of type 'Count mismatch'","Marketing/SEO"),
 ("FND-03","0","P0","Foundation","Existing URL inventory + GSC export + route manifest lock","G-04,SEO-01,T10","","Every live URL mapped to new route/redirect/410 with reason; manifest in `data/routes.manifest.json`.","Manifest validator: no chains/loops/collisions","SEO"),
 ("FND-04","0","P0","Foundation","Brand assets + approved design tokens (G3)","G-03,DES-01","","Logo, palette, type, imagery supplied; tokens.json updated; `check_tokens.py` passes.","scripts/phase0/check_tokens.py","Design lead"),

@@ -44,7 +44,7 @@ const service = async (categoryId: string | number, data: Record<string, unknown
       internalName: 'svc',
       title: 'AI Readiness Assessment',
       slug: slug(),
-      templateKey: 'service-standard',
+      templateKey: 'service-technical',
       category: categoryId,
       ...data,
     },
@@ -61,23 +61,23 @@ const stored = async (collection: 'service' | 'service_offer' | 'service_categor
 describe('MOD-02 service: variant drives the template', () => {
   it('creates a service with a variant and derives templateKey server-side', async () => {
     const c = await category()
-    const s = await service(c.id, { variant: 'technical' }) // client sent service-standard; server overrides
+    const s = await service(c.id, { variant: 'quickstart' }) // client sent service-technical; server overrides
     const row = await stored('service', s.id)
-    expect(row['variant']).toBe('technical')
-    expect(row['templateKey']).toBe('service-technical')
+    expect(row['variant']).toBe('quickstart')
+    expect(row['templateKey']).toBe('service-quickstart')
     await t.payload.update({
       collection: 'service',
       id: s.id,
       ...(await t.as('editor')),
       draft: true,
-      data: { variant: 'conversion' },
+      data: { variant: 'engagement' },
     })
-    expect((await stored('service', s.id))['templateKey']).toBe('service-conversion')
+    expect((await stored('service', s.id))['templateKey']).toBe('service-engagement')
   })
 
-  it('defaults to standard and rejects an unknown variant', async () => {
+  it('defaults to technical and rejects an unknown variant', async () => {
     const c = await category()
-    expect((await stored('service', (await service(c.id)).id))['variant']).toBe('standard')
+    expect((await stored('service', (await service(c.id)).id))['variant']).toBe('technical')
     await expect(service(c.id, { variant: 'fancy' })).rejects.toMatchObject({ status: 400 })
   })
 
@@ -94,14 +94,14 @@ describe('MOD-02 constraints (taken from reference-schema.tests.sql)', () => {
     await expect(service(c.id, { slug: s })).rejects.toBeInstanceOf(Error)
     const ins = (v: string) =>
       t.sql.query(
-        `insert into cms.service(internal_name,title,slug,template_key,category_id,variant) values ('x','x',$1,'service-standard',$2,'standard')`,
+        `insert into cms.service(internal_name,title,slug,template_key,category_id,variant) values ('x','x',$1,'service-technical',$2,'technical')`,
         [v, c.id],
       )
     await expect(ins('Bad Slug')).rejects.toThrow(/slug_format/)
     await expect(ins('x'.repeat(81))).rejects.toThrow(/slug_format/)
     await expect(
       t.sql.query(
-        `insert into cms.service(internal_name,title,slug,template_key,variant) values ('x','x','no-cat','service-standard','standard')`,
+        `insert into cms.service(internal_name,title,slug,template_key,variant) values ('x','x','no-cat','service-technical','technical')`,
       ),
     ).rejects.toThrow(/category_id/)
     await expect(

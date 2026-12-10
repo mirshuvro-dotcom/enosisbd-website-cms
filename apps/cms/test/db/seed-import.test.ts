@@ -68,7 +68,7 @@ describe('IMP-01 seed importer', () => {
     const svc = (await all('service')).find((d) => d.sourceId === 'SVC-01')
     const cat = (await all('service_category')).find((d) => d.id === svc?.category)
     expect(cat?.slug).toBe('quick-start-services')
-    expect(svc).toMatchObject({ variant: 'conversion', templateKey: 'service-conversion', usMonthlySv: 1900 })
+    expect(svc).toMatchObject({ variant: 'quickstart', templateKey: 'service-quickstart', usMonthlySv: 1900 })
     const off = (await all('service_offer')).find((d) => d.sourceId === 'OFR-01')
     expect(off?.parentService).toBe(svc?.id)
     const log = await t.payload.db.drizzle.execute(
@@ -130,7 +130,7 @@ describe('IMP-01 seed importer', () => {
         internalName: 'x',
         title: 'Stray',
         slug: 'stray',
-        templateKey: 'service-standard',
+        templateKey: 'service-technical',
         category: (await all('service_category'))[0]?.id,
       },
     })

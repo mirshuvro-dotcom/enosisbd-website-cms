@@ -1,4 +1,4 @@
-import { serviceTemplateKey, isServiceVariant } from './service-rules'
+import { serviceTemplateKey, variantForCategory } from './service-rules'
 import { INDUSTRY_TIERS } from './proof-rules'
 import { isValidSlug } from './page-rules'
 
@@ -191,10 +191,7 @@ export function planSeedImport(
       issues.push(`service ${s.source_id}: category "${s.category}" is not in the seed.`)
       continue
     }
-    if (!isServiceVariant(s.template_variant)) {
-      issues.push(`service ${s.source_id}: unknown template variant "${s.template_variant}".`)
-      continue
-    }
+    const variant = variantForCategory(catSlug)
     const order = (perCategory.get(catSlug) ?? 0) + 1
     perCategory.set(catSlug, order)
     decide(
@@ -202,8 +199,8 @@ export function planSeedImport(
       s.source_id,
       s.name,
       {
-        internalName: s.name, title: s.name, slug: s.slug, variant: s.template_variant,
-        templateKey: serviceTemplateKey(s.template_variant), displayOrder: order,
+        internalName: s.name, title: s.name, slug: s.slug, variant,
+        templateKey: serviceTemplateKey(variant), displayOrder: order,
         primaryKeyword: clean(s.primary_keyword), usMonthlySv: s.us_monthly_sv,
       },
       [{ field: 'category', sourceId: categorySourceId(catSlug) }],
@@ -282,6 +279,8 @@ export function summarizePlan(seed: Seed, plan: ImportPlan): ImportSummary {
     counts,
     servicesPerCategory: seed.categories.map((c) => ({ category: c.name, count: per.get(c.name) ?? 0 })),
     industryTiers: tally(seed.industries.map((i) => i.tier)),
-    variants: tally(seed.services.map((s) => s.template_variant)),
+    variants: tally(
+      seed.services.map((s) => variantForCategory(seed.categories.find((c) => c.name === s.category)?.slug ?? '')),
+    ),
   }
 }
