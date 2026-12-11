@@ -23,11 +23,17 @@ The redesign uses a deep navy hero, alternating white and near-white sections, d
 
 The hero matches the owner's reference image. The navy is the `night` token turned to the reference's bluer hue (OKLCH 258–268°) with CSS relative colour syntax, and the glow is derived from `plum`. The rules live in `demo.css`, and `tokens.json` is unchanged. Browsers without relative colour syntax get the plain `night` and `plum` tokens. The illustration is a decorative `img` (`alt=""`) with `srcset`, intrinsic dimensions and `fetchpriority="high"`; a CSS mask feathers its edges into the background, and from 64em it extends into the margin beyond the content column.
 
+Header (shared by every page, markup in `packages/ui/src/index.ts`, behaviour in `navigation.js`):
+
+- **Below 64em:** a compact, sticky white header in one row: hamburger with a small "Menu" label, the light-background logo and the "Let's Talk" action (taken from the CMS utility menu). Safe-area insets are respected (`viewport-fit=cover`). The menu opens as a slide-out drawer that restyles the same CMS navigation list: top-level items and service categories are exclusive accordions, there is a close button, Escape and backdrop close it, focus is moved in and restored, the rest of the page is `inert`, and background scrolling is locked. Without JavaScript the list is shown inline instead (`noscript` rule). The two-panel Services dropdown now starts at 64em.
+- **64em and wider:** pages keep the dark bar. On the homepage the bar is a floating white bar over the hero background (16 px from the top, about 68 px high, 12 px radius, aligned with the hero content). The header takes no layout height there; the hero adds the matching top clearance.
+- Logos: the homepage masthead and every compact header use `enosis-logo-light.svg` (dark artwork for white backgrounds). Inner pages choose between the two with `<picture>`, so only one file is fetched.
+
 | Width | Layout |
 | --- | --- |
-| Below 48em | Text and full-width actions first, illustration below (at most 30rem wide). Actions stack below 30em. |
-| 48em to 64em | Two columns (11:9). Actions fill the text column. |
-| 64em and wider | Two columns (7:5). The H1 scales up to `--step-5` and the illustration grows to 44rem. |
+| Below 48em | Centred, content-height hero: eyebrow, H1, description, full-width actions, then the illustration (at most 300 px, 78% of the content width). |
+| 48em to 64em | Two columns (11:9), left aligned. Actions fill the text column. |
+| 64em and wider | Two columns (11:9, about 55 / 45). The H1 scales up to `--step-5`; the illustration is capped at 31.5rem (about 20% smaller than before), centred against the text, with its glow lightly reduced. Hero height is about 670 px. |
 
 This treatment departs from doc 07 §1, which rules out gradients, glow effects and AI-generated hero art. It needs design-lead approval at G3, along with whether the derived navy should become a token. The illustration source is 724 px wide, so it renders slightly soft on high-density desktop screens. Replace it with a higher-resolution export of the same artwork when one is available.
 

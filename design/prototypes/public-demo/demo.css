@@ -161,7 +161,7 @@ html:has(body.demo) {
   color: var(--color-muted);
 }
 
-@media (min-width: 48em) {
+@media (min-width: 64em) {
   .demo .mast nav > ul > li > details {
     position: static;
   }
@@ -179,7 +179,7 @@ html:has(body.demo) {
   }
 }
 
-@media (min-width: 48em) and (min-height: 35em) {
+@media (min-width: 64em) and (min-height: 35em) {
   .demo .mast nav > ul > li > .services-menu > ul {
     --category-width: 40%;
     max-block-size: none;
@@ -243,30 +243,6 @@ html:has(body.demo) {
   }
   .demo .wordmark {
     justify-self: start;
-  }
-}
-
-@media (max-width: 36em) {
-  .demo .mast-inner {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--space-3);
-  }
-  .demo .wordmark img {
-    inline-size: min(8rem, 100%);
-  }
-  .demo .mast nav {
-    grid-column: 1 / -1;
-    order: 1;
-  }
-  .demo .mast nav > ul > li > details {
-    position: static;
-  }
-  .demo .mast nav > ul > li > details > ul {
-    inset-block-start: 100%;
-    inset-inline: 0;
-    inline-size: auto;
-    max-inline-size: none;
   }
 }
 
@@ -345,16 +321,6 @@ html:has(body.demo) {
   }
   .demo .home-contact .home-band-inner > p { grid-column: 1; margin-block-start: 0; }
   .demo .home-contact-actions { grid-area: 1 / 2 / span 2; justify-content: end; margin-block-start: 0; }
-}
-
-@media (48em <= width < 64em) {
-  .demo-redesigned-home .mast-inner {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    column-gap: var(--space-3);
-  }
-  .demo-redesigned-home .mast nav > ul { gap: 0 var(--space-2); }
-  .demo-redesigned-home .wordmark img { inline-size: 8rem; }
 }
 
 @media (min-width: 64em) {
@@ -693,9 +659,264 @@ html:has(body.demo) {
   .demo .site-footer-main { grid-template-columns: minmax(0, 1fr) minmax(0, 4fr); }
 }
 
-/* Homepage hero: deep navy, crimson corner light, a faint arc and the engineering illustration.
+/* ---------------------------------------------------------------------------------------------
+   Header. Below 64em (mobile and tablet) every page gets a compact white header (hamburger, logo,
+   CTA in one row) and a slide-out drawer. The drawer is the same CMS-driven nav list, restyled.
+   From 64em the desktop header applies: dark bar on inner pages, floating white bar on the homepage.
+   --------------------------------------------------------------------------------------------- */
+.demo .nav-toggle,
+.demo .nav-close,
+.demo .nav-backdrop { display: none; }
+
+@media (max-width: 63.99em) {
+  html.nav-open,
+  html.nav-open body { overflow: hidden; }
+
+  .demo .mast {
+    padding: env(safe-area-inset-top) 0 0;
+    background: var(--color-surface);
+    border-block-end: thin solid var(--color-rule);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .demo .mast .mast-inner {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-2);
+    inline-size: 100%;
+    max-inline-size: none;
+    min-block-size: 4rem;
+    margin: 0;
+    padding: 0 max(0.75rem, env(safe-area-inset-right)) 0 max(0.75rem, env(safe-area-inset-left));
+    border-radius: 0;
+    background: transparent;
+    color: var(--color-night);
+  }
+
+  .demo .mast :focus-visible { outline-color: var(--color-focus); }
+
+  .demo .nav-toggle {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3125rem;
+    min-inline-size: var(--target-min-touch);
+    min-block-size: var(--target-min-touch);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-night);
+    font: 500 0.625rem / 1 var(--font-body);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .demo .nav-toggle-icon {
+    inline-size: 1.5rem;
+    block-size: 1.125rem;
+    background:
+      linear-gradient(currentColor, currentColor) 0 0 / 100% 0.125rem no-repeat,
+      linear-gradient(currentColor, currentColor) 0 50% / 100% 0.125rem no-repeat,
+      linear-gradient(currentColor, currentColor) 0 100% / 100% 0.125rem no-repeat;
+  }
+
+  .demo .wordmark { flex: 0 1 auto; min-inline-size: 0; }
+  .demo .wordmark img { inline-size: clamp(6.25rem, 30vw, 7.25rem); }
+
+  .demo .mast .mast-cta {
+    flex: none;
+    margin-inline-start: auto;
+    min-block-size: var(--target-min-touch);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    color: var(--color-on-night);
+    font: 600 0.875rem / 1 var(--font-display);
+    white-space: nowrap;
+  }
+
+  .demo .mast .mast-cta:hover { background: var(--color-accent-hover); }
+
+  .demo .nav-backdrop {
+    display: block;
+    position: fixed;
+    z-index: 3;
+    inset: 0;
+    background: color-mix(in oklab, var(--color-night) 55%, transparent);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--motion-duration-base) var(--motion-ease), visibility 0s linear var(--motion-duration-base);
+  }
+
+  html.nav-open .demo .nav-backdrop { opacity: 1; visibility: visible; transition-delay: 0s; }
+
+  /* Drawer */
+  .demo .mast nav {
+    position: fixed;
+    z-index: 4;
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: flex;
+    flex-direction: column;
+    inline-size: min(22rem, 88vw);
+    padding-block-end: env(safe-area-inset-bottom);
+    padding-inline-start: env(safe-area-inset-left);
+    background: var(--color-surface);
+    color: var(--color-night);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform var(--motion-duration-base) var(--motion-ease), visibility 0s linear var(--motion-duration-base);
+  }
+
+  .demo .mast nav[data-open] {
+    visibility: visible;
+    transform: none;
+    box-shadow: var(--shadow-float);
+    transition-delay: 0s;
+  }
+
+  .demo .nav-close {
+    position: relative;
+    display: block;
+    flex: none;
+    align-self: flex-end;
+    inline-size: var(--target-min-touch);
+    block-size: var(--target-min-touch);
+    margin: calc(var(--space-2) + env(safe-area-inset-top)) var(--space-2) 0 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--color-night);
+    cursor: pointer;
+  }
+
+  .demo .nav-close::before,
+  .demo .nav-close::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: 1.25rem;
+    block-size: 0.125rem;
+    margin: -0.0625rem 0 0 -0.625rem;
+    background: currentColor;
+    transform: rotate(45deg);
+  }
+
+  .demo .nav-close::after { transform: rotate(-45deg); }
+
+  .demo .mast nav > ul {
+    display: block;
+    margin: 0;
+    padding: var(--space-2) var(--space-5) var(--space-6);
+  }
+
+  .demo .mast nav > ul > li { border-block-end: thin solid var(--color-rule); }
+
+  .demo .mast nav > ul > li > a,
+  .demo .mast nav > ul > li > details > summary {
+    justify-content: space-between;
+    min-block-size: 3.25rem;
+    font: 600 var(--step-1) / 1.3 var(--font-display);
+    text-decoration: none;
+  }
+
+  .demo .mast :is(.section-current, details[open]) > summary {
+    color: var(--color-link);
+    text-decoration: none;
+  }
+
+  .demo .mast nav > ul > li > details > ul,
+  .demo .mast .service-category > ul {
+    position: static;
+    inset: auto;
+    display: block;
+    inline-size: auto;
+    max-inline-size: none;
+    max-block-size: none;
+    overflow: visible;
+    padding: 0 0 var(--space-3);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+  }
+
+  .demo .mast .service-category > ul { padding-inline-start: var(--space-4); }
+  .demo .mast nav > ul > li > details > ul > li { padding-inline: 0; }
+
+  .demo .mast nav > ul > li > details > ul a,
+  .demo .mast .service-category > summary {
+    min-block-size: var(--target-min-touch);
+    font: 500 var(--step-0) / 1.4 var(--font-body);
+  }
+
+  .demo .mast .service-category summary::after { margin-inline-start: auto; }
+}
+
+@media (max-width: 63.99em) and (prefers-reduced-motion: reduce) {
+  .demo .mast nav,
+  .demo .nav-backdrop { transition: none; }
+}
+
+@media (max-width: 22.5em) {
+  .demo .mast .mast-cta { padding-inline: var(--space-3); }
+}
+
+/* Desktop homepage: the hero background runs behind a floating white bar. The header takes no layout
+   height, so the hero starts at the top of the page; the hero adds the matching top clearance. */
+@media (min-width: 64em) {
+  .demo-redesigned-home {
+    --bar-offset: var(--space-4);
+    --bar-height: 4.25rem;
+  }
+
+  .demo-redesigned-home .mast {
+    block-size: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  .demo-redesigned-home .mast .mast-inner {
+    inset-block-start: var(--bar-offset);
+    min-block-size: var(--bar-height);
+    padding-block: 0;
+    max-inline-size: min(calc(var(--grid-max) - 2 * var(--grid-gutter)), calc(100% - 2 * var(--grid-gutter)));
+    border: thin solid color-mix(in oklab, var(--color-night) 8%, transparent);
+    border-radius: 0.75rem;
+    background: var(--color-surface);
+    color: var(--color-night);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .demo-redesigned-home .mast :focus-visible { outline-color: var(--color-focus); }
+  .demo-redesigned-home .mast nav > ul { gap: 0 var(--space-5); }
+  .demo-redesigned-home .mast nav > ul > li > details > summary,
+  .demo-redesigned-home .mast nav > ul > li > a { font-weight: 500; }
+  .demo-redesigned-home .wordmark img { inline-size: 10rem; }
+
+  .demo-redesigned-home .mast .mast-cta {
+    min-block-size: var(--target-min-touch);
+    padding-inline: var(--space-5);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-bright);
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+
+  .demo-redesigned-home .mast .mast-cta:hover { background: var(--color-accent); }
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Homepage hero: deep navy, crimson corner light, a faint arc and the engineering illustration.
    The reference navy is the night token at a bluer hue. It is derived here so tokens.json stays the
-   only source; browsers without relative colour syntax keep the plain token colours. */
+   only source; browsers without relative colour syntax keep the plain token colours.
+   --------------------------------------------------------------------------------------------- */
 .demo .home-hero {
   --hero-navy: var(--color-night);
   --hero-light: color-mix(in oklab, var(--color-night), var(--color-primary) 18%);
@@ -736,58 +957,35 @@ html:has(body.demo) {
   mask-image: linear-gradient(to right, transparent 30%, black 75%);
 }
 
-.demo .home-hero .wrap.hero-inner {
-  padding-block: clamp(var(--space-7), 6vw, var(--space-8)) clamp(var(--space-5), 4vw, var(--space-7));
-}
-
 .demo .home-hero-grid {
   display: grid;
   align-items: center;
-  gap: var(--space-5);
 }
 
 .demo .home-hero .eyebrow {
-  margin-block-end: var(--space-4);
   color: var(--color-accent-on-night);
-  font-size: clamp(var(--step-0), 0.8rem + 0.5vw, var(--step-1));
   font-weight: 500;
 }
 
 .demo .home-hero h1 {
-  max-inline-size: 18ch;
-  font-size: clamp(var(--step-2), 0.9rem + 3.4vw, var(--step-4));
-  line-height: 1.08;
+  line-height: 1.12;
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
-.demo .home-hero .lede {
-  margin-block-start: var(--space-5);
-  max-inline-size: 52ch;
-  color: var(--color-on-night);
-  font-size: clamp(var(--step-0), 0.9rem + 0.35vw, var(--step-1));
-  line-height: 1.6;
-}
+.demo .home-hero .lede { color: var(--color-on-night); line-height: 1.55; }
 
-.demo .home-hero .hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-4);
-  margin-block-start: clamp(var(--space-6), 3vw, var(--space-7));
-}
+.demo .home-hero .hero-actions { display: flex; }
 
 .demo .home-hero .hero-actions .button {
   gap: var(--space-3);
   justify-content: center;
   margin: 0;
-  min-block-size: calc(var(--target-min-touch) + var(--space-2));
-  padding: var(--space-3) var(--space-6);
   border: calc(var(--space-1) / 2) solid transparent;
   border-radius: var(--radius-pill);
   background: var(--color-accent-bright);
   color: var(--color-on-night);
   font-family: var(--font-display);
-  font-size: clamp(var(--step-0), 0.85rem + 0.3vw, var(--step-1));
   font-weight: 600;
   text-decoration: none;
 }
@@ -812,42 +1010,82 @@ html:has(body.demo) {
   }
 }
 
-/* Feather the artwork into the hero background on every side. */
+/* Artwork: feathered into the background on every side; never cropped or stretched. */
 .demo .home-hero .home-hero-art {
-  justify-self: center;
   inline-size: 100%;
-  max-inline-size: 30rem;
-  margin-block-start: calc(-1 * var(--space-5));
   mask-image:
     linear-gradient(to right, transparent, black 16%, black 86%, transparent),
     linear-gradient(to bottom, transparent, black 8%, black 80%, transparent);
   mask-composite: intersect;
 }
 
-@media (max-width: 29.99em) {
-  .demo .home-hero .hero-actions { flex-direction: column; }
+/* Mobile (below 48em): content-height hero, centred, actions full width, artwork last. */
+.demo .home-hero .wrap.hero-inner {
+  padding: var(--space-6) max(1.25rem, var(--grid-gutter)) var(--space-5);
 }
 
-@media (max-width: 63.99em) {
-  .demo .home-hero .hero-actions .button { flex: 1 1 auto; }
+.demo .home-hero-grid { gap: var(--space-5); text-align: center; }
+.demo .home-hero .eyebrow { margin-block-end: var(--space-4); font-size: 0.875rem; }
+
+.demo .home-hero h1 {
+  max-inline-size: none;
+  margin-inline: auto;
+  font-size: clamp(1.75rem, 1.02rem + 3.64vw, 2rem);
 }
 
+.demo .home-hero .lede {
+  max-inline-size: 36rem;
+  margin: var(--space-4) auto 0;
+  font-size: clamp(0.9375rem, 0.88rem + 0.3vw, 1rem);
+}
+
+.demo .home-hero .hero-actions {
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-block-start: var(--space-5);
+}
+
+.demo .home-hero .hero-actions .button {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 3.25rem;
+  padding: var(--space-2) var(--space-5);
+  font-size: 1rem;
+}
+
+.demo .home-hero .home-hero-art {
+  inline-size: min(78%, 18.75rem);
+  margin: calc(-1 * var(--space-4)) auto calc(-1 * var(--space-4));
+}
+
+/* Tablet (48em to 64em): two columns, left aligned. */
 @media (min-width: 48em) {
-  .demo .home-hero-grid { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: var(--space-4); }
-  .demo .home-hero .home-hero-art { max-inline-size: none; margin-block-start: 0; }
+  .demo .home-hero .wrap.hero-inner { padding-block: var(--space-7) var(--space-6); }
+  .demo .home-hero-grid { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: var(--space-4); text-align: start; }
+  .demo .home-hero .eyebrow { font-size: var(--step-0); }
+  .demo .home-hero h1 { max-inline-size: 18ch; margin-inline: 0; font-size: clamp(2rem, 4.4vw, 2.75rem); }
+  .demo .home-hero .lede { margin-inline: 0; font-size: var(--step-0); }
+  .demo .home-hero .hero-actions { flex-flow: row wrap; gap: var(--space-3) var(--space-4); margin-block-start: var(--space-6); }
+  .demo .home-hero .hero-actions .button { flex: 1 1 auto; inline-size: auto; padding-inline: var(--space-6); }
+  .demo .home-hero .home-hero-art { inline-size: 100%; max-inline-size: 26rem; margin: 0; justify-self: center; }
 }
 
+/* Desktop (64em and up): 55 / 45 split, artwork about 20% smaller and centred against the text. */
 @media (min-width: 64em) {
-  .demo .home-hero .wrap.hero-inner { padding-block: var(--space-7) var(--space-5); }
-  .demo .home-hero-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .demo .home-hero .wrap.hero-inner {
+    padding: calc(var(--space-4) + 4.25rem + var(--space-6)) var(--grid-gutter) var(--space-6);
+  }
+
+  .demo .home-hero-grid { gap: var(--space-6); }
+  .demo .home-hero .eyebrow { font-size: clamp(var(--step-0), 0.8rem + 0.5vw, var(--step-1)); }
   .demo .home-hero h1 { font-size: clamp(var(--step-4), 4.15vw, var(--step-5)); }
-  /* Let the artwork run into the margin beyond the content column, as in the approved reference. */
+  .demo .home-hero .lede { margin-block-start: var(--space-5); font-size: clamp(var(--step-0), 0.9rem + 0.35vw, var(--step-1)); }
+  .demo .home-hero .hero-actions { flex-wrap: wrap; margin-block-start: var(--space-6); }
+  .demo .home-hero .hero-actions .button { flex: 0 0 auto; min-block-size: 3.5rem; font-size: clamp(var(--step-0), 0.85rem + 0.3vw, var(--step-1)); }
+
   .demo .home-hero .home-hero-art {
-    inline-size: calc(100% + var(--space-7) + max(0rem, (100vw - var(--grid-max)) / 2));
-    max-inline-size: 44rem;
-    justify-self: start;
-    mask-image:
-      linear-gradient(to right, transparent, black 16%, black 94%, transparent),
-      linear-gradient(to bottom, transparent, black 8%, black 80%, transparent);
+    max-inline-size: 31.5rem;
+    margin-block: calc(-1 * var(--space-5)) calc(-1 * var(--space-6));
+    filter: saturate(0.92) brightness(0.93);
   }
 }
