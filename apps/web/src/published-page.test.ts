@@ -47,6 +47,12 @@ describe('published homepage', () => {
     const html = await renderPublished(home, shell)
     expect(html.match(/<h1\b/g)).toHaveLength(1)
     expect(html).toContain('CMS hero introduction')
+    expect(html).toContain(
+      'src="/site-assets/hero-engineering.webp" srcset="/site-assets/hero-engineering-480.webp 480w, /site-assets/hero-engineering.webp 724w"',
+    )
+    expect(html).toMatch(
+      /<img class="home-illustration home-hero-art"[^>]*alt="" width="724" height="828" fetchpriority="high"/,
+    )
     expect(html).toContain('CMS social title')
     expect(html).toContain('"@type":"Organization"')
     expect(html).toContain('href="/contact">Get in touch')
@@ -61,7 +67,7 @@ describe('published homepage', () => {
     expect(html.match(/<h1\b/g)).toHaveLength(1)
     expect(html.indexOf('Quick start explanation')).toBeLessThan(html.indexOf('Editable overview'))
     expect(html).not.toContain('Custom eyebrow')
-    expect(html).not.toContain('hero-engineering.svg')
+    expect(html).not.toContain('hero-engineering')
     expect(html).not.toContain('Get in touch')
   })
 
