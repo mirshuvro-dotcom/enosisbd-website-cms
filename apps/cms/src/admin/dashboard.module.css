@@ -36,6 +36,7 @@
   border: thin solid var(--theme-elevation-150);
   border-radius: var(--radius-2);
   background: var(--theme-elevation-0);
+  box-shadow: var(--shadow-raised);
 }
 .card[data-zero='true'] .num {
   color: var(--theme-elevation-400);
