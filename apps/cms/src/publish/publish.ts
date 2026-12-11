@@ -77,6 +77,8 @@ interface PublishInput {
   /** A retry with the same key returns the committed batch instead of publishing again. */
   idempotencyKey?: string
   requestId?: string
+  /** Restore the last publication only if the route still has the observed withdrawn state. */
+  restoreSnapshotId?: string
 }
 
 interface PublishResult {
@@ -256,6 +258,22 @@ export async function publishBatch(db: Database, source: PublishSource, input: P
       // Re-checked UNDER the lock (the endpoint's precondition read is not): two concurrent publishes of the same revision
       // serialise here, and the loser is refused instead of writing a duplicate batch (T03-e).
       for (const i of input.items) {
+        if (input.restoreSnapshotId) {
+          const previous = (
+            await q(
+              `select s.id, s.revision_id from cms.route r join pub.snapshot s
+                 on s.entity_type=r.entity_type and s.entity_id=r.entity_id and s.path=r.path
+               where r.entity_type=$1 and r.entity_id=$2 and r.state='withdrawn'
+               order by s.published_at desc, s.id desc limit 1`,
+              [i.entityType, i.entityId],
+            )
+          ).rows[0]
+          if (previous?.['id'] !== input.restoreSnapshotId || previous['revision_id'] !== i.revisionId)
+            throw new PublishError(
+              'superseded',
+              'The last publication or route state changed. Reload the publish screen.',
+            )
+        }
         const live = (
           await q(
             `select 1 from pub.snapshot where entity_type = $1 and entity_id = $2 and revision_id = $3 and is_current`,

@@ -18,6 +18,7 @@ import {
   type SettingsSource,
 } from '../publish/settings'
 import { changeRoutePath } from '../publish/slug'
+import { withdrawPublication } from '../publish/visibility'
 import {
   activateRedirects,
   dryRunRedirects,
@@ -485,11 +486,46 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
       }),
   }
 
+  const visibilityEndpoint: Endpoint = {
+    path: '/admin/v1/:entityType/:id/publication',
+    method: 'post',
+    handler: (req) =>
+      guard(req, async () => {
+        const actor = actorOf(req)
+        if (!actor || !canWithMfa(req.user, 'publish')) return problem(403, 'Forbidden', req)
+        const entityType = entityTypeOf(req)
+        const entityId = UUID.safeParse(param(req, 'id')).data
+        if (!entityType || !entityId) return problem(404, 'Unknown page', req)
+        const base = { snapshotId: UUID, reason: z.string().trim().min(1).max(500) }
+        const parsed = z
+          .discriminatedUnion('action', [
+            z.object({ ...base, action: z.literal('withdraw') }),
+            z.object({ ...base, action: z.literal('restore'), revisionId: UUID }),
+          ])
+          .safeParse(await body(req))
+        if (!parsed.success) return problem(400, 'Select a publication and provide an audit reason', req)
+        const { reason, snapshotId } = parsed.data
+        const requestId = requestIdOf(req.headers)
+        const context = { actor, reason, ...(requestId ? { requestId } : {}) }
+        if (parsed.data.action === 'withdraw') {
+          return Response.json(await withdrawPublication(dbOf(req), { ...context, entityType, entityId, snapshotId }))
+        }
+        return Response.json(
+          await publishBatch(dbOf(req), sourceFor(), {
+            ...context,
+            items: [{ entityType, entityId, revisionId: parsed.data.revisionId }],
+            restoreSnapshotId: snapshotId,
+          }),
+        )
+      }),
+  }
+
   return [
     reviewQueueEndpoint,
     settingsPublishEndpoint,
     settingsImpactEndpoint,
     navigationEndpoint,
+    visibilityEndpoint,
     submitReviewEndpoint,
     decisionEndpoint,
     publishQueueEndpoint,

@@ -9,24 +9,47 @@ const pageSchema = z.object({
   path: pagePath,
   entityType: z.string().optional(),
   template: z.object({ key: z.string() }),
-  design: z.object({ slug: z.string(), key: z.string().optional(), copyOffset: z.number().int().min(0) }).optional(),
+  design: z
+    .object({
+      slug: z.string(),
+      key: z.string().optional(),
+      copyOffset: z.number().int().min(0),
+      homepageRedesign: z.boolean().optional(),
+    })
+    .optional(),
   h1: z.string().min(1),
   summary: z.string().optional(),
   seo: z.object({
     title: z.string(),
     description: z.string(),
+    openGraph: z.object({ title: z.string().optional(), description: z.string().optional() }).optional(),
     canonical: z.url({ protocol: /^https?$/ }),
     robots: z.string().optional(),
   }),
-  sections: z.array(z.object({ id: z.string().optional(), anchor: z.string().optional(), type: z.string(), data: z.unknown() })),
+  sections: z.array(
+    z.object({
+      id: z.string().optional(),
+      anchor: z.string().optional(),
+      heading: z.string().optional(),
+      type: z.string(),
+      data: z.unknown(),
+    }),
+  ),
   links: z.record(z.string(), z.object({ path: pagePath, title: z.string() })).default({}),
-  related: z.record(z.string(), z.object({ items: z.array(z.object({ path: pagePath, title: z.string() })) })).default({}),
+  related: z
+    .record(z.string(), z.object({ items: z.array(z.object({ path: pagePath, title: z.string() })) }))
+    .default({}),
 })
 
 export type PublishedPage = z.infer<typeof pageSchema>
 type MenuItem = { id: string; label: string; href?: string | undefined; children?: MenuItem[] | undefined }
 const menuItemSchema: z.ZodType<MenuItem> = z.lazy(() =>
-  z.object({ id: z.string().default(''), label: z.string(), href: menuHref.optional(), children: z.array(menuItemSchema).optional() }),
+  z.object({
+    id: z.string().default(''),
+    label: z.string(),
+    href: menuHref.optional(),
+    children: z.array(menuItemSchema).optional(),
+  }),
 )
 const navigationSchema = z.object({
   header: z.array(menuItemSchema),
@@ -36,10 +59,17 @@ const navigationSchema = z.object({
 const siteShellSchema = z.object({
   navigation: navigationSchema.nullable(),
   settings: z.unknown(),
-  pages: z.array(z.object({
-    path: pagePath, collection: z.string(), title: z.string(), summary: z.string().optional(),
-    category: z.string().optional(), slug: z.string().optional(), designKey: z.string().optional(),
-  })),
+  pages: z.array(
+    z.object({
+      path: pagePath,
+      collection: z.string(),
+      title: z.string(),
+      summary: z.string().optional(),
+      category: z.string().optional(),
+      slug: z.string().optional(),
+      designKey: z.string().optional(),
+    }),
+  ),
 })
 export type SiteShell = z.infer<typeof siteShellSchema>
 

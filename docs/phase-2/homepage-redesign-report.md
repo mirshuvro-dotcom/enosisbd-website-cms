@@ -1,0 +1,57 @@
+# Enosis Solutions homepage implementation
+
+## Review locally
+
+- [Homepage draft preview](http://localhost:3001/api/admin/v1/site-preview/index) uses the existing CMS session. Select **Edit in CMS** to edit the saved Home record.
+- [Public homepage](http://localhost:3000/) reads a published snapshot from the CMS. The local Home and About drafts still require the publishing workflow before their public paths return 200.
+- [Publishing controls](http://localhost:3001/admin/publish) use the existing Publisher capabilities. The [editor handbook](editor-handbook.md) covers the controls and audit reasons.
+
+## Implementation
+
+The redesign uses a navy hero, alternating white and near-white sections, dark text and the Enosis red action color. The hero pairs a software system illustration with the primary contact action and an outlined secondary work link. Editorial links inside the page use a quieter treatment. The final conversion section has a pale blue background and a white enquiry form study, followed by a white footer. On narrow screens the reading order stays linear. The shared sticky header, menus, footer, tokens and self-hosted fonts remain part of the rendering path.
+
+| Area | Implementation |
+| --- | --- |
+| CMS | `data/seed/homepage-redesign.json` and `apps/cms/src/import/homepage.ts` add a draft revision using 13 existing sections. The section composer controls content, headings, order, visibility and entity references for the main calls to action. There are no database migrations. |
+| Rendering and design | `packages/ui/src/homepage.ts`, `packages/ui/src/index.ts` and `design/prototypes/public-demo/demo.css` share the redesigned homepage between the HTML draft and public renderers. Existing layouts use the shared shell. The hero and AI illustrations come from the original redesign kit. |
+| Published data | The public Next.js renderer consumes current page snapshots and the published site shell. It filters header, footer, Quick-Start and related links against current destinations. The publish screen can release navigation and settings, withdraw pages and restore the last published revision after revalidation. |
+| Search and conversion | The homepage renders one H1, headings and answers in HTML, CMS title and description, canonical and Open Graph tags, and WebPage, WebSite and Organization JSON-LD. It uses the published contact target or public email where available. Local indexing stays disabled. |
+
+`AGENTS.md`, `CLAUDE.md`, the redesign kit, and the follow-up section-by-section content plan informed this work. The Enosis Outsourcing homepage served as a palette reference. The fourteen supplied PNGs are displayed in the design review as labelled concept illustrations for case, industry and article cards. The preview uses 480- and 960-pixel WebP derivatives. Use approved CMS media with each confirmed record. Use an authentic approved office or team photo if one becomes available for About.
+
+## Sixteen-section design review
+
+The local CMS preview uses the existing draft where content is available. The design review supplements empty publication-dependent sections. The supplement does not generate a public snapshot, and the published renderer cannot include it.
+
+| # | Section | Representation |
+| --- | --- | --- |
+| 1 | Hero | Navy background, architecture illustration, Contact and Our Work actions. |
+| 2 | Trust and credibility | Attributed founding year, headquarters, rating and review count. |
+| 3 | About | Company overview and About link. The brief calls for an authentic team or office photo when one is approved. |
+| 4 | Business challenges | Six buyer challenges and engineering responses. |
+| 5 | Services | Seven capability groups and CMS service links. |
+| 6 | Featured work | Three supplied concept illustrations and a link to the public project portfolio. |
+| 7 | AI-enabled engineering | Engineering oversight copy, supplied diagram and the methodology link. |
+| 8 | Industries | Eight illustrated themes, a link to the industry hub and links to matching CMS pages where available. |
+| 9 | Quick-start | Six assessments and audit or proof-of-concept options with CMS links. |
+| 10 | Engagement models | Four engagement models and a link for comparison. |
+| 11 | Why Enosis | Engineering decisions, lifecycle support and continuity. |
+| 12 | Process | Six numbered stages in HTML. |
+| 13 | Client reviews and recognition | Rating linked to Clutch. Quotes, client logos and award artwork await approval. |
+| 14 | Insights | Three illustrated article and guide concepts and a Blog link. |
+| 15 | FAQ | Eight buyer questions in a keyboard-accessible accordion. Publishing requires the nominated reviewer and the CMS FAQ limits. |
+| 16 | Final conversion | Distinct panel, working Contact action and a non-submitting enquiry form study. |
+
+## Verification
+
+- The public production build completed. Automated publishing tests passed against a disposable PostgreSQL database, including withdrawal, restoration, Publisher authorization and stale snapshot protection.
+- The authenticated CMS renderer returned all 26 imported demo pages. The actual homepage opened in the side tab and its primary action opened the CMS Contact page. Anonymous requests to the draft preview were redirected to sign-in.
+- Chromium checked widths of 320, 375, 390, 768, 1024 and 1440 CSS pixels using CMS-rendered HTML and the live preview assets. Checks covered section backgrounds, one H1, asset loading, horizontal overflow, skip-link focus and menu dismissal. Axe reported zero violations for the tested rules on those views. Desktop and mobile screenshots accompany the implementation handoff.
+- The 16-section revision was reviewed against Impeccable’s critique and polish guides. Impeccable engine 0.1.42 reported no layout findings for the homepage renderer and styles. The side tab uses a loopback design preview built from project fixtures. The **Open editable CMS preview** link retains normal CMS authentication.
+- The npm advisory audit reported no known vulnerabilities. The OpenAPI YAML parsed with the new endpoints. Field Core Web Vitals, full screen-reader coverage and a production crawl remain release checks.
+
+## Publication dependencies
+
+- The review uses the [Clutch profile](https://clutch.co/profile/enosis-solutions) as the source for the rated evidence and the [Enosis project portfolio](https://enosisoutsourcing.com/profile/enosis-solutions/projects) for public project examples. Publication of trust statistics, customer logos, quotes and awards requires approved evidence and usage. Featured work, industry and insights blocks need approved CMS records. The FAQ needs reviewed answers and the required reviewer information.
+- The primary draft link opens the CMS Contact preview and the secondary opens the Case Studies preview. Public links depend on the corresponding published records. The closing action uses Contact. Form intake, booking and analytics depend on approved consent and integration decisions. The draft makes no response-time or delivery promise.
+- Production indexing, sitemap presentation, route and redirect inventory, design approval, and end-to-end launch checks remain open in the [Phase 2 release record](release-readiness.md). No production deployment or local publication was performed.

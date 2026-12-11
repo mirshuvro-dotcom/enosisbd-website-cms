@@ -54,9 +54,18 @@ export async function servePage(path: string): Promise<Response> {
   }
   clear()
   const title = { 404: 'Page not found', 410: 'Page retired', 503: 'Content temporarily unavailable' }[status]
-  const html = renderSite({ key: '', current: path, doc: { title }, blocks: [], otherSections: '',
-    nav: { header: [], footer: [], utility: [] }, settings: null, catalogue: '', articles: '',
-    assetPath: '/site-assets/', homeHref: '/',
+  const html = renderSite({
+    key: '',
+    current: path,
+    doc: { title },
+    blocks: [],
+    otherSections: '',
+    nav: { header: [], footer: [], utility: [] },
+    settings: null,
+    catalogue: '',
+    articles: '',
+    assetPath: '/site-assets/',
+    homeHref: '/',
   })
   return new Response(html, { headers, status })
 }

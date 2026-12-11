@@ -1,6 +1,6 @@
 # Phase 2 release readiness
 
-The Phase 2 release is open. The [implementation backlog](../phase-0/09-backlog.md#phase-2--public-mvp-p0) defines acceptance. Use this record to distinguish local demonstrations from evidence for release.
+The Phase 2 release is open. The [implementation backlog](../phase-0/09-backlog.md#phase-2--public-mvp-p0) defines acceptance. The [homepage implementation report](homepage-redesign-report.md) records the current local preview and publication checks.
 
 | Item | Current evidence | Remaining acceptance |
 | --- | --- | --- |
@@ -9,8 +9,8 @@ The Phase 2 release is open. The [implementation backlog](../phase-0/09-backlog.
 | UI-02 | Section registry and fixtures exist. The published About slice renders its overview. | Production renderer and viewport/axe coverage for every supported type and variant. |
 | WEB-01 | Local About resolver reads published snapshots. About returns 404 while unpublished. Route tests cover the 24-hour stale fallback, known retirements and redirects, and cold-outage 503 with `Retry-After`. | General route and template resolution, signed cache invalidation and canonicalization with the approved route map. |
 | WEB-02 | Provisional service preset review views exist. | Published and signed-preview rendering for all service presets, plus fixture verification. |
-| WEB-03 | The local, session-protected CMS site renders 26 draft pages from CMS records. The imported page layouts reuse the corporate demo styling. The published web app has an About renderer. | Published rendering for the remaining templates, approved production routes and full template fixture coverage. |
-| SMD-01 | About emits canonical, description, Open Graph tags and `AboutPage` JSON-LD built from its visible published overview. The CMS serves the published-snapshot sitemap API. | Public XML sitemap and environment robots rules, shared metadata and schema for all public templates, crawl checks and owner review of bot policy. |
+| WEB-03 | The local CMS renders 26 draft pages, including the redesigned homepage. The web app resolves published CMS paths and uses the shared site shell. | Approved production routes, complete section-variant fixture coverage, and end-to-end publishing evidence with approved launch content. |
+| SMD-01 | The public renderer emits CMS metadata, canonical and Open Graph tags. About and Home render structured data from published facts. The CMS serves the published-snapshot sitemap API. | Public XML sitemap and environment robots rules, structured data for the remaining templates, crawl checks and owner review of bot policy. |
 | SMD-02 | Primary keyword is editable in the CMS. | Ownership and duplicate/orphan checks with reviewer workflow and evidence. |
 | NVG-03 | The local CMS draft site renders its header, footer and utility links from Menu items and its logo and contact details from Site settings. About consumes published navigation when available. | Publish approved navigation and site settings, render them on all public templates and complete browser T01 lifecycle evidence. |
 | LEAD-01 | Intake entities appear in the reference schema. | Approved consent and integration parameters, intake implementation, abuse and error checks. |

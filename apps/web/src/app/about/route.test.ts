@@ -11,6 +11,11 @@ const page = {
   },
   sections: [],
 }
+const shell = {
+  navigation: { header: [], utility: [], footer: [] },
+  settings: null,
+  pages: [{ path: page.path, title: page.h1, collection: 'page' }],
+}
 
 describe('About page during a content outage', () => {
   const fetchContent = vi.fn<typeof fetch>()
@@ -27,9 +32,7 @@ describe('About page during a content outage', () => {
   })
 
   function publishResponse() {
-    fetchContent
-      .mockResolvedValueOnce(Response.json(page))
-      .mockResolvedValueOnce(Response.json({ header: [], utility: [], footer: [] }))
+    fetchContent.mockResolvedValueOnce(Response.json(page)).mockResolvedValueOnce(Response.json(shell))
   }
 
   it('serves the last published page during a transient outage', async () => {
@@ -58,7 +61,7 @@ describe('About page during a content outage', () => {
     fetchContent.mockResolvedValueOnce(
       Response.json({ ...page, sections: [{ type: 'direct_summary', data: { text: summary } }] }),
     )
-    fetchContent.mockResolvedValueOnce(Response.json({ header: [], utility: [], footer: [] }))
+    fetchContent.mockResolvedValueOnce(Response.json(shell))
     const html = await (await GET()).text()
 
     expect(html).toContain('<meta property="og:title" content="About Enosis Solutions">')
@@ -71,6 +74,24 @@ describe('About page during a content outage', () => {
       url: page.seo.canonical,
       description: summary,
     })
+  })
+
+  it('removes withdrawn pages from a previously published header and footer', async () => {
+    const { GET } = await import('./route')
+    const live = { id: 'live', label: 'Company Overview', href: '/about' }
+    const withdrawn = { id: 'offline', label: 'Withdrawn Service', href: '/services/offline' }
+    fetchContent.mockResolvedValueOnce(Response.json(page)).mockResolvedValueOnce(
+      Response.json({
+        ...shell,
+        navigation: { header: [live, withdrawn], utility: [], footer: [live, withdrawn] },
+      }),
+    )
+    const response = await GET()
+    expect(response.status).toBe(200)
+    const html = await response.text()
+    expect(html).toContain('Company Overview')
+    expect(html).not.toContain('Withdrawn Service')
+    expect(html).not.toContain('/services/offline')
   })
 
   it.each([301, 404, 410])('discards the cached page after receiving %i', async (status) => {

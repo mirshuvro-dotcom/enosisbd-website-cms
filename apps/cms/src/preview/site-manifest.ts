@@ -7,7 +7,7 @@ export const previewPath = '/api/admin/v1/site-preview/'
 export const assetPath = '/api/admin/v1/site-preview-assets/'
 export const demoDirectory = resolve(process.cwd(), '../../design/prototypes/public-demo')
 const menu = z.record(z.string(), z.array(z.tuple([z.string(), z.string()])))
-export const demoBlock = z.object({ kind: z.enum(BLOCK_KINDS), text: z.string() })
+const demoBlock = z.object({ kind: z.enum(BLOCK_KINDS), text: z.string() })
 const manifest = z.object({
   pages: z.record(
     z.string(),

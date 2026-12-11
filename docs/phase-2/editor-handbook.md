@@ -31,7 +31,15 @@ Open the [CMS draft website](http://localhost:3001/api/admin/v1/site-preview/ind
 - **Pages, Services, Industries, Case studies and Articles** own titles, summaries and sections. In the imported layouts, edit **Rich text** rows in place to preserve their placement. Restructuring the rows or creating a fresh page uses the general preview layout. The CMS Blog lists draft Articles automatically.
 - **Menu items** controls link labels, order, nesting, destination, timing and visibility in the header, footer and utility menu. Turn off **Enabled** to hide a link. To show a newly created page or service in a dropdown, add an internal menu item and select the record. The draft catalogue follows the Services menu groups.
 - **Site settings** controls the organization name, footer contact details and logo for dark backgrounds. The preview uses the Enosis logo when there is no CMS logo. The template controls the layout.
-- This view is development-only and uses existing CMS permissions. Publication still requires the review workflow. The public web app currently renders the About template.
+- This view is development-only and uses existing CMS permissions. Publication still requires the review workflow.
+
+For the redesigned Home draft, edit the page H1, summary and SEO fields on the document. Edit, enable and reorder the sections in the section composer. Use the block label for a section heading and the entity picker for the hero and closing calls to action. Save and refresh **Preview website**. The local homepage import is a one-time draft starter. It skips a Home draft that already has a hero.
+
+## Public website controls
+
+Open [Publish](http://localhost:3001/admin/publish) with an enrolled Publisher account. After approving the relevant revisions, publish the destination pages first. Use **Publish navigation** to release the header and footer, and **Publish site settings** to release the global contact details. Enter a reason for each change. Check the [local public site](http://localhost:3000/) by opening the registered path.
+
+**Withdraw** takes the selected live revision offline and removes its destination from the rendered menu and published lists. **Restore last publication** attempts to republish the last released revision after revalidating it. Both actions are audited. Edit and submit a new revision if restoration reports a validation failure. Menu visibility is controlled independently through **Menu items**.
 
 To rebuild the design manifest, run `python scripts/design/build_cms_preview.py`. Run `pnpm --filter @enosis/cms import:site-preview` for a plan, or add `--apply` to create missing drafts, add design copy to eligible drafts and seed empty menus and site settings. The importer preserves existing sections and revisions in review.
 

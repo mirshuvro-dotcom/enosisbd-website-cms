@@ -53,6 +53,37 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SiteSettingsSnapshot'}}}}
         '503': {$ref: '#/components/responses/Unavailable'}
+  /api/public/v1/site-shell:
+    get:
+      tags: [Public]
+      operationId: getPublishedSiteShell
+      security: []
+      summary: Read the published menus, settings and active page destinations together
+      responses:
+        '200':
+          description: Published site shell and page index
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [navigation, settings, pages]
+                properties:
+                  navigation: {anyOf: [{$ref: '#/components/schemas/NavigationSnapshot'}, {type: 'null'}]}
+                  settings: {anyOf: [{$ref: '#/components/schemas/SiteSettingsSnapshot'}, {type: 'null'}]}
+                  pages:
+                    type: array
+                    items:
+                      type: object
+                      required: [path, collection, title]
+                      properties:
+                        path: {type: string}
+                        collection: {type: string}
+                        title: {type: string}
+                        summary: {type: string}
+                        slug: {type: string}
+                        designKey: {type: string}
+                        category: {type: string}
+        '503': {$ref: '#/components/responses/Unavailable'}
   /api/public/v1/lists/{collection}:
     get:
       tags: [Public]
@@ -161,6 +192,37 @@ paths:
         '201': {description: Recorded}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {description: Revision hash changed since review began, content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+  /api/admin/v1/{entityType}/{id}/publication:
+    post:
+      tags: [Workflow]
+      operationId: changePublicationVisibility
+      summary: Withdraw a live page or restore its last published revision
+      description: Requires Publisher with two-step sign-in. Restoration revalidates the last published revision under the publish lock. The editable draft is independent.
+      parameters:
+        - {name: entityType, in: path, required: true, schema: {type: string}}
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, snapshotId, reason]
+              properties:
+                action: {enum: [withdraw, restore]}
+                snapshotId: {type: string, format: uuid}
+                revisionId: {type: string, format: uuid, description: Required for restoration}
+                reason: {type: string, minLength: 1, maxLength: 500}
+              if: {properties: {action: {const: restore}}}
+              then: {required: [revisionId]}
+      responses:
+        '200': {description: Publication state updated}
+        '400': {description: Invalid action or missing reason}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {description: Publication changed since the screen was loaded}
+        '422': {description: Restoration failed validation}
   /api/admin/v1/publish-queue:
     get:
       tags: [Workflow]
@@ -416,6 +478,7 @@ components:
         schemaVersion: {type: integer, minimum: 1}
         variant: {type: string}
         anchor: {type: string}
+        heading: {type: string}
         data: {type: object}
     PageSnapshot:
       type: object
@@ -427,6 +490,8 @@ components:
         template: {type: object, required: [key], properties: {key: {type: string}, variant: {type: string}}}
         h1: {type: string}
         summary: {type: string}
+        design: {type: object, properties: {slug: {type: string}, key: {type: string}, copyOffset: {type: integer, minimum: 0}, homepageRedesign: {type: boolean}}}
+        articleCategory: {type: string}
         hero: {$ref: '#/components/schemas/MediaRef'}
         seo: {$ref: '#/components/schemas/SeoSnapshot'}
         toc: {type: array, items: {type: object, required: [anchor, label], properties: {anchor: {type: string}, label: {type: string}}}}

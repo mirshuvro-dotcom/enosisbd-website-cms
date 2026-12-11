@@ -8,11 +8,18 @@ const assets = new Map([
   ['concepts.css', { path: design + '/phase-2/concepts.css', type: 'text/css' }],
   ['demo.css', { path: design + '/public-demo/demo.css', type: 'text/css' }],
   ['navigation.js', { path: design + '/public-demo/navigation.js', type: 'text/javascript; charset=utf-8' }],
-  ['hero-engineering.svg', { path: design + '/public-demo/homepage-assets/hero-engineering.svg', type: 'image/svg+xml' }],
+  [
+    'hero-engineering.svg',
+    { path: design + '/public-demo/homepage-assets/hero-engineering.svg', type: 'image/svg+xml' },
+  ],
   ['ai-engineering.svg', { path: design + '/public-demo/homepage-assets/ai-engineering.svg', type: 'image/svg+xml' }],
   ['outfit-latin-wght-normal.woff2', { path: font + 'outfit-latin-wght-normal.woff2', type: 'font/woff2' }],
   ['poppins-latin-400-normal.woff2', { path: font + 'poppins-latin-400-normal.woff2', type: 'font/woff2' }],
   ['enosis-logo.png', { path: design + '/service-templates/assets/brand/enosis-logo.png', type: 'image/png' }],
+  [
+    'enosis-logo-light.svg',
+    { path: design + '/service-templates/assets/brand/enosis-logo-light.svg', type: 'image/svg+xml' },
+  ],
 ])
 
 export async function GET(_request: Request, { params }: { params: Promise<{ name: string }> }) {

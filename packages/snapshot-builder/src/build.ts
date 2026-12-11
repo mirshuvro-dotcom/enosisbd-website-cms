@@ -32,7 +32,14 @@ export interface PageInput {
   template: { key: string; variant?: string }
   h1: string
   summary?: string
-  seo: { title: string; description: string; canonical?: string | null; indexPolicy: 'index' | 'noindex' }
+  seo: {
+    title: string
+    description: string
+    ogTitle?: string
+    ogDescription?: string
+    canonical?: string | null
+    indexPolicy: 'index' | 'noindex'
+  }
   sections: readonly StoredSection[]
   breadcrumbs?: readonly { label: string; path: string }[]
 }
@@ -142,7 +149,7 @@ export interface PageSnapshotBody {
   template: { key: string; variant?: string }
   h1: string
   summary?: string
-  design?: { slug: string; key?: string; copyOffset: number }
+  design?: { slug: string; key?: string; copyOffset: number; homepageRedesign?: boolean }
   articleCategory?: string
   seo: {
     title: string
@@ -150,9 +157,18 @@ export interface PageSnapshotBody {
     canonical: string
     robots: string
     breadcrumbs: { label: string; path: string }[]
+    openGraph?: { title?: string; description?: string }
   }
   toc: { anchor: string; label: string }[]
-  sections: { id: string; type: string; schemaVersion: number; variant?: string; anchor: string; heading?: string; data: unknown }[]
+  sections: {
+    id: string
+    type: string
+    schemaVersion: number
+    variant?: string
+    anchor: string
+    heading?: string
+    data: unknown
+  }[]
   /** Resolved entity references used by the sections' data (published targets only). */
   links: Record<string, { path: string; title: string }>
   /** Related cards per related-section id; absent when there is nothing to show (the section is then omitted). */
@@ -429,6 +445,14 @@ export function buildPageSnapshot(page: PageInput, ctx: BuildContext): BuildResu
       seo: {
         title: page.seo.title,
         description: page.seo.description,
+        ...(page.seo.ogTitle || page.seo.ogDescription
+          ? {
+              openGraph: {
+                ...(page.seo.ogTitle ? { title: page.seo.ogTitle } : {}),
+                ...(page.seo.ogDescription ? { description: page.seo.ogDescription } : {}),
+              },
+            }
+          : {}),
         canonical,
         robots: page.seo.indexPolicy === 'index' ? 'index,follow' : 'noindex,follow',
         breadcrumbs: (page.breadcrumbs ?? []).map((b) => ({ label: b.label, path: b.path })),

@@ -117,6 +117,8 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
       seo: {
         title: str(seo['metaTitle']) || str(doc['title']),
         description: str(seo['metaDescription']),
+        ...(str(seo['ogTitle']) ? { ogTitle: str(seo['ogTitle']) } : {}),
+        ...(str(seo['ogDescription']) ? { ogDescription: str(seo['ogDescription']) } : {}),
         canonical: str(seo['canonicalOverride']) || null,
         indexPolicy: seo['indexPolicy'] === 'noindex' ? 'noindex' : 'index',
       },
@@ -363,6 +365,18 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
       ...(contacts ? { contacts } : {}),
     })
 
+    if (templateKey === 'page-home' && Array.isArray(doc['sections'])) {
+      const headings = new Map(
+        (doc['sections'] as Doc[]).map((section) => [str(section['id']), str(section['blockName'])]),
+      )
+      built.snapshot.sections = built.snapshot.sections.map((section) => {
+        const heading = headings.get(section.id)
+        return heading && !heading.includes('[website-copy:') ? { ...section, heading } : section
+      })
+      if (sections.some((section) => section.type === 'hero')) {
+        built.snapshot.design = { slug: str(doc['slug']), copyOffset: 0, homepageRedesign: true }
+      }
+    }
     return { page, built, sections, seo, templateKey, path }
   }
 
@@ -412,14 +426,21 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
       route: { path },
       approvals,
     }
-    const rich = Array.isArray(doc['sections']) ? (doc['sections'] as Doc[]).find((row) => row['blockType'] === 'rich_text') : undefined
+    const rich = Array.isArray(doc['sections'])
+      ? (doc['sections'] as Doc[]).find((row) => row['blockType'] === 'rich_text')
+      : undefined
     const offset = /\[website-copy:(\d+)\]$/.exec(str(rich?.['blockName']))?.[1]
     const designKey = /^site-demo:([a-z0-9-]+)$/.exec(str(doc['sourceId']))?.[1]
     const category = item.entityType === 'article' ? str(doc['category']) : ''
     return {
       snapshot: {
         ...built.snapshot,
-        design: { slug: str(doc['slug']), copyOffset: Number(offset ?? 0), ...(designKey ? { key: designKey } : {}) },
+        design: {
+          ...built.snapshot.design,
+          slug: str(doc['slug']),
+          copyOffset: Number(offset ?? 0),
+          ...(designKey ? { key: designKey } : {}),
+        },
         ...(category ? { articleCategory: category } : {}),
       },
       facts,

@@ -13,6 +13,7 @@ import {
   type PublishSource,
 } from '../../src/publish/publish'
 import { cancelSchedule, runDueSchedules, schedulePublish } from '../../src/publish/schedule'
+import { publicationRoutes, withdrawPublication } from '../../src/publish/visibility'
 import { reserveRoute, type SqlRunner } from '../../src/routes/registry'
 import { createRevision } from '../../src/workflow/revisions'
 import { startTestDb } from './helpers'
@@ -113,6 +114,24 @@ const code = (p: Promise<unknown>) =>
   )
 
 describe('PUB-02 atomic publish', () => {
+  it('withdraws only the observed publication and can restore its reviewed revision', async () => {
+    const page = await entity()
+    const reviewed = await revision(page, 'Reviewed')
+    await pub([reviewed])
+    const first = (await publicationRoutes(q)).find(({ path }) => path === page.path)
+    expect(first?.live).toBe(true)
+    const input = { ...reviewed, snapshotId: first?.snapshotId ?? '', reason: 'Take offline locally' }
+    expect(await code(withdrawPublication(pool, { ...input, actor: editor() }))).toBe('forbidden')
+    await withdrawPublication(pool, { ...input, actor: publisher() })
+    expect(await current(page.entityId)).toBeUndefined()
+    expect(await routeState(page.entityId)).toBe('withdrawn')
+    await revision(page, 'Unreviewed edit')
+    await pub([reviewed], { restoreSnapshotId: input.snapshotId })
+    expect((await current(page.entityId))?.['marker']).toBe('Reviewed')
+    expect(await routeState(page.entityId)).toBe('live')
+    expect(await code(withdrawPublication(pool, { ...input, actor: publisher() }))).toBe('superseded')
+  })
+
   it('publishes a batch: snapshots current, routes live, audit row, committed batch with report', async () => {
     const a = await entity(),
       b = await entity()

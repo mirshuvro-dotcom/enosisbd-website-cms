@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "version": "0.0.0",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "dependencies": {
     "@enosis/content-rules": "workspace:*",
     "@enosis/sections": "workspace:*",

@@ -13,6 +13,7 @@ export default {
       '../../design/prototypes/public-demo/homepage-assets/*.svg',
       '../../design/prototypes/service-templates/assets/fonts/*.woff2',
       '../../design/prototypes/service-templates/assets/brand/enosis-logo.png',
+      '../../design/prototypes/service-templates/assets/brand/enosis-logo-light.svg',
     ],
     '/*': ['../../design/prototypes/public-demo/public-layouts.json'],
   },

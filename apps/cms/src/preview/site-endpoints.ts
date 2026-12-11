@@ -14,10 +14,12 @@ import {
   renderArticles,
   renderCatalogue,
   renderDraftSection,
+  renderHomepage,
   renderSite,
   renderTextSection,
 } from './site-content'
 import { assetPath, demoDirectory, loadSiteManifest, originalCopyCount, previewPath } from './site-manifest'
+import { homepageReviewAssets, homepageReviewSections } from './homepage-review'
 
 const collections = ['page', 'industry', 'case_study', 'service', 'service_category', 'article'] as const
 const selection = { slug: true, title: true, sourceId: true, workflowStatus: true, summary: true } as const
@@ -27,11 +29,14 @@ const privacy = {
   'referrer-policy': 'no-referrer',
 }
 const assetFiles = new Map<string, [string, string]>([
+  ['hero-engineering.svg', ['homepage-assets/hero-engineering.svg', 'image/svg+xml']],
+  ['ai-engineering.svg', ['homepage-assets/ai-engineering.svg', 'image/svg+xml']],
   ['demo.css', ['demo.css', 'text/css']],
   ['concepts.css', ['../phase-2/concepts.css', 'text/css']],
   ['tokens.css', ['../../../packages/tokens/tokens.css', 'text/css']],
   ['navigation.js', ['navigation.js', 'text/javascript']],
   ['enosis-logo.png', ['../service-templates/assets/brand/enosis-logo.png', 'image/png']],
+  ['enosis-logo-light.svg', ['../service-templates/assets/brand/enosis-logo-light.svg', 'image/svg+xml']],
   [
     'outfit-latin-wght-normal.woff2',
     ['../service-templates/assets/fonts/outfit-latin-wght-normal.woff2', 'font/woff2'],
@@ -49,7 +54,7 @@ const str = (value: unknown) => (typeof value === 'string' ? value : '')
 const unavailable = (status: number, message: string) => new Response(message, { status, headers: privacy })
 
 const faqSchema = z.object({ items: z.array(z.object({ question: z.string(), answer: z.string() })) })
-const logoSelection = z.object({ logos: z.object({ dark: z.uuid().nullish() }).nullish() })
+const logoSelection = z.object({ logos: z.object({ light: z.uuid().nullish(), dark: z.uuid().nullish() }).nullish() })
 const logoFile = z.object({
   filename: z.string().min(1),
   width: z.number().int().positive(),
@@ -62,7 +67,8 @@ export const cmsSiteEndpoints: Endpoint[] = [
     method: 'get',
     handler: async (req) => {
       if (process.env.NODE_ENV !== 'development') return unavailable(404, 'Not found')
-      const asset = assetFiles.get(located(req, 'name'))
+      const name = located(req, 'name')
+      const asset = assetFiles.get(name) ?? homepageReviewAssets.get(name)
       if (!asset) return unavailable(404, 'Not found')
       const [file, type] = asset
       const data = await readFile(resolve(demoDirectory, file))
@@ -224,32 +230,63 @@ export const cmsSiteEndpoints: Endpoint[] = [
               )
             : ''
         const siteSettings = settings.docs[0]
-        const logoId = logoSelection.safeParse(siteSettings).data?.logos?.dark
-        const logo = logoId
-          ? logoFile.safeParse(
-              await req.payload.findByID({
-                ...access,
-                collection: 'media',
-                id: logoId,
-                disableErrors: true,
-                select: { filename: true, width: true, height: true },
-              }),
-            ).data
-          : undefined
+        const logos = logoSelection.safeParse(siteSettings).data?.logos
+        const loadLogo = async (id: string | null | undefined) => {
+          if (!id) return undefined
+          const file = logoFile.safeParse(
+            await req.payload.findByID({
+              ...access,
+              collection: 'media',
+              id,
+              disableErrors: true,
+              select: { filename: true, width: true, height: true },
+            }),
+          ).data
+          return file ? { ...file, src: `/api/media/file/${encodeURIComponent(file.filename)}` } : undefined
+        }
+        const [logo, footerLogo] = await Promise.all([
+          loadLogo(logos?.dark),
+          loadLogo(snapshot.design?.homepageRedesign ? logos?.light : undefined),
+        ])
         const html = renderSite({
           key,
           assetPath,
+          homepage:
+            snapshot.template.key === 'page-home'
+              ? renderHomepage({
+                  h1: snapshot.h1,
+                  summary: snapshot.summary,
+                  assetPath,
+                  sections: snapshot.sections,
+                  review: homepageReviewSections,
+                  redesign: snapshot.design?.homepageRedesign,
+                  resolve: (id) => targets.find((item) => item.id === id)?.path,
+                  resources: new Map(
+                    targets.flatMap((item) => [
+                      [item.title, item.path],
+                      [item.routeKey, item.path],
+                    ]),
+                  ),
+                  related: snapshot.related,
+                  email:
+                    z.object({ contacts: z.object({ email: z.email().nullish() }).nullish() }).safeParse(siteSettings)
+                      .data?.contacts?.email ?? undefined,
+                })
+              : undefined,
           homeHref: `${previewPath}index`,
           current: target.path,
           doc,
-          layout: target.layout ? { layout: target.layout.layout, kinds: target.layout.blocks.map((entry) => entry.kind) } : undefined,
+          layout: target.layout
+            ? { layout: target.layout.layout, kinds: target.layout.blocks.map((entry) => entry.kind) }
+            : undefined,
           blocks,
           otherSections:
             (originalCount ? renderTextSection('Additional information', allCopy.slice(0, originalCount)) : '') +
             otherSections,
           nav,
           settings: siteSettings,
-          logo: logo ? { ...logo, src: `/api/media/file/${encodeURIComponent(logo.filename)}` } : undefined,
+          logo,
+          footerLogo,
           catalogue,
           articles: key === 'blog' ? renderArticles(targets.filter((item) => item.collection === 'article')) : '',
           editHref: `/admin/collections/${target.collection}/${target.id}`,

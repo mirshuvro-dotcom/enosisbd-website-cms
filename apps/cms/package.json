@@ -41,6 +41,7 @@
     "db": "node --env-file-if-exists=../../.env --import tsx src/db/cli.ts",
     "import:seed": "node --env-file-if-exists=../../.env --import tsx src/import/cli.ts",
     "import:site-preview": "node --env-file-if-exists=../../.env --import tsx src/preview/site-import.ts",
+    "import:homepage": "node --env-file-if-exists=../../.env --import tsx src/import/homepage.ts",
     "worker": "node --env-file-if-exists=../../.env --import tsx src/publish/worker.ts",
     "test:db": "vitest run --config vitest.db.config.ts",
     "dev": "next dev --port 3001",

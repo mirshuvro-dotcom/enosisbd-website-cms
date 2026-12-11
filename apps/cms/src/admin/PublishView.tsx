@@ -5,8 +5,11 @@ import { canWithMfa } from '../access/payload'
 import type { Database } from '../publish/publish'
 import { publishQueue } from '../workflow/publishQueue'
 import { defaultSource } from '../workflow/endpoints'
+import { sqlOf } from '../workflow/service'
+import { publicationRoutes } from '../publish/visibility'
 import { findStaleEmbeds } from '../publish/refresh'
 import { PublishPanel } from './PublishPanel'
+import { PublicationControls } from './PublicationControls'
 import { StalePanel } from './StalePanel'
 import styles from './review.module.css'
 
@@ -16,6 +19,7 @@ export async function PublishView({ initPageResult, params, searchParams }: Admi
   const allowed = req.user ? canWithMfa(req.user, 'publish') : false
   const db = (req.payload.db as unknown as { pool: Database }).pool
   const items = allowed ? await publishQueue(req, db, defaultSource()) : []
+  const routes = allowed ? await publicationRoutes(sqlOf(req.payload)) : []
   let embeds: Awaited<ReturnType<typeof findStaleEmbeds>> = { stale: [], blocked: [] }
   if (allowed) {
     const conn = await db.connect()
@@ -44,6 +48,7 @@ export async function PublishView({ initPageResult, params, searchParams }: Admi
           <p>Publishing needs the Publisher role with two-step sign-in enrolled.</p>
         ) : (
           <>
+            <PublicationControls routes={routes} canPublishGlobals={canWithMfa(req.user, 'publish.global')} />
             {items.length > 0 ? (
               <p className={styles['note']}>
                 Approved documents, checked now with the same rules as the real publish. Publishing re-checks under a

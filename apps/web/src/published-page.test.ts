@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest'
+import type { PublishedPage, SiteShell } from './content'
+import { renderPublished } from './published-page'
+
+const home: PublishedPage = {
+  path: '/',
+  h1: 'Software engineering company',
+  summary: 'Visible CMS summary',
+  template: { key: 'page-home' },
+  design: { slug: 'home', copyOffset: 0, homepageRedesign: true },
+  seo: {
+    title: 'CMS metadata',
+    description: 'CMS description',
+    openGraph: { title: 'CMS social title' },
+    canonical: 'https://example.test/',
+  },
+  links: { contact: { path: '/contact', title: 'Contact' } },
+  related: {},
+  sections: [
+    {
+      type: 'hero',
+      data: {
+        eyebrow: 'Custom eyebrow',
+        lede: 'CMS hero introduction',
+        primary: { label: 'Get in touch', targetRef: 'contact' },
+      },
+    },
+    { type: 'direct_summary', heading: 'Editable overview', data: { text: 'Page overview' } },
+    {
+      type: 'offering',
+      anchor: 'quick-start',
+      data: { text: 'Quick start explanation', bullets: ['Code Audit', 'Hidden Service'] },
+    },
+  ],
+}
+const shell: SiteShell = {
+  settings: { organization: { displayName: 'Enosis Solutions' } },
+  pages: [
+    { path: '/contact', title: 'Contact', collection: 'page' },
+    { path: '/services/code-audit', title: 'Code Audit', collection: 'service' },
+  ],
+  navigation: null,
+}
+
+describe('published homepage', () => {
+  it('uses CMS copy and metadata, and only links to live destinations', async () => {
+    const html = await renderPublished(home, shell)
+    expect(html.match(/<h1\b/g)).toHaveLength(1)
+    expect(html).toContain('CMS hero introduction')
+    expect(html).toContain('CMS social title')
+    expect(html).toContain('"@type":"Organization"')
+    expect(html).toContain('href="/contact">Get in touch')
+    expect(html).toContain('href="/services/code-audit">Code Audit')
+    expect(html).not.toContain('Hidden Service')
+    expect(html).not.toContain('Concept illustration')
+    expect(html).not.toContain('Project enquiry form preview')
+  })
+
+  it('retains the CMS section order and omits hidden hero content while keeping one H1', async () => {
+    const html = await renderPublished({ ...home, sections: home.sections.slice(1).reverse() }, shell)
+    expect(html.match(/<h1\b/g)).toHaveLength(1)
+    expect(html.indexOf('Quick start explanation')).toBeLessThan(html.indexOf('Editable overview'))
+    expect(html).not.toContain('Custom eyebrow')
+    expect(html).not.toContain('hero-engineering.svg')
+    expect(html).not.toContain('Get in touch')
+  })
+
+  it('renders the dark-header logo and offers working contact options in the closing section', async () => {
+    const closing = {
+      type: 'cta_block',
+      anchor: 'contact',
+      data: {
+        headline: 'Discuss your project',
+        cta: { label: 'Get in touch', targetRef: 'contact' },
+      },
+    }
+    const html = await renderPublished(
+      { ...home, sections: [...home.sections, closing] },
+      {
+        ...shell,
+        settings: { contacts: { email: 'hello@example.test' } },
+      },
+    )
+    expect(html).toMatch(/class="wordmark"[^>]*><img src="\/site-assets\/enosis-logo\.png"/)
+    expect(html).toMatch(/class="site-footer-brand"[^>]*><img src="\/site-assets\/enosis-logo-light\.svg"/)
+    const contact = html.slice(html.indexOf('<section id="contact"'))
+    expect(contact).toContain('href="/contact">Get in touch')
+    expect(contact).toContain('href="mailto:hello@example.test">Email Enosis')
+    expect(contact).not.toContain('<fieldset')
+  })
+})
