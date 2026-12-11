@@ -80,6 +80,8 @@ beforeAll(async () => {
   await c2.query('create schema if not exists pub; create schema if not exists ops;')
   await c2.query(readFileSync(resolve(sqlDir, 'baseline.up.sql'), 'utf8'))
   await c2.query(readFileSync(resolve(sqlDir, 'audit_hardening.up.sql'), 'utf8'))
+  await c2.query(readFileSync(resolve(sqlDir, 'roles_enum.up.sql'), 'utf8'))
+  await c2.query(readFileSync(resolve(sqlDir, 'roles_override.up.sql'), 'utf8'))
   await c2.end()
   for (const role of ROLE_KEYS) {
     const u = await payload.create({
@@ -152,6 +154,26 @@ describe('AUTH-01 server-side RBAC (Local API, overrideAccess:false)', () => {
     }
   })
 
+  it('Administrator (content/publishing authority) cannot manage users or grant roles; only Super Admin can', async () => {
+    await denied(
+      payload.create({
+        collection: 'users',
+        ...(await as('administrator')),
+        data: { email: 'n-admin-made@example.test', password: 'Passw0rd!-test', roles: ['superadmin'] },
+      }),
+    )
+    await payload.update({
+      collection: 'users',
+      id: ids.administrator,
+      ...(await as('administrator')),
+      data: { roles: ['superadmin'] },
+    })
+    const after = (await payload.findByID({ collection: 'users', id: ids.administrator, depth: 0 })) as unknown as {
+      roles: string[]
+    }
+    expect(after.roles).toEqual(['administrator'])
+  })
+
   it('anonymous requests are denied everywhere', async () => {
     await denied(payload.find({ collection: 'probes', overrideAccess: false }))
     await denied(payload.create({ collection: 'probes', overrideAccess: false, data: { title: 'x' } }))
@@ -161,7 +183,7 @@ describe('AUTH-01 server-side RBAC (Local API, overrideAccess:false)', () => {
     const own = await payload.find({ collection: 'users', ...(await as('editor')), depth: 0 })
     expect(own.docs.map((d) => String(d.id))).toEqual([ids.editor])
     expect(
-      (await payload.find({ collection: 'users', ...(await as('administrator')), depth: 0 })).totalDocs,
+      (await payload.find({ collection: 'users', ...(await as('superadmin')), depth: 0 })).totalDocs,
     ).toBeGreaterThanOrEqual(ROLE_KEYS.length)
   })
 
@@ -189,11 +211,13 @@ describe('AUTH-01 server-side RBAC (Local API, overrideAccess:false)', () => {
     ).toBe('analyst@example.test')
   })
 
-  it('content: editor creates drafts; analyst/reviewers/publisher cannot (doc 06 matrix)', async () => {
-    await expect(
-      payload.create({ collection: 'probes', ...(await as('editor')), data: { title: 'ok' }, draft: true }),
-    ).resolves.toBeTruthy()
-    for (const role of ROLE_KEYS.filter((r) => r !== 'editor')) {
+  it('content: editor, Administrator and Super Admin create drafts; analyst/reviewers/publisher cannot (doc 06 matrix)', async () => {
+    const mayEdit = ['editor', 'administrator', 'superadmin']
+    for (const role of mayEdit)
+      await expect(
+        payload.create({ collection: 'probes', ...(await as(role as never)), data: { title: 'ok' }, draft: true }),
+      ).resolves.toBeTruthy()
+    for (const role of ROLE_KEYS.filter((r) => !mayEdit.includes(r))) {
       await denied(payload.create({ collection: 'probes', ...(await as(role)), data: { title: 'no' }, draft: true }))
     }
   })
@@ -334,7 +358,7 @@ describe('AUTH-02 MFA enrolment and login enforcement', () => {
       id: editorId,
       depth: 0,
       overrideAccess: false,
-      user: await userOf('administrator'),
+      user: await userOf('superadmin'),
     })) as unknown as Record<string, unknown>
     for (const k of ['mfaSecret', 'mfaPendingSecret', 'mfaLastCounter', 'mfaFailedAttempts', 'mfaLockUntil'])
       expect(api[k], k).toBeUndefined()
@@ -389,7 +413,7 @@ describe('AUTH-02 MFA enrolment and login enforcement', () => {
 
   it('MFA state cannot be set through the API, not even by an administrator', async () => {
     const t = await mk('mfa-target@example.test', ['editor'])
-    await payload.update({ collection: 'users', id: t.id, ...(await as('administrator')), data: { mfaEnrolled: true } })
+    await payload.update({ collection: 'users', id: t.id, ...(await as('superadmin')), data: { mfaEnrolled: true } })
     expect((await stored(String(t.id)))['mfaEnrolled']).toBe(false)
   })
 
@@ -398,7 +422,7 @@ describe('AUTH-02 MFA enrolment and login enforcement', () => {
     const editorUser = await payload.findByID({ collection: 'users', id: ids.editor, depth: 0 })
     expect((await call(reset, editorUser, {}, { id: editorId })).status).toBe(403)
     expect((await stored(editorId))['mfaEnrolled']).toBe(true)
-    const adminUser = await payload.findByID({ collection: 'users', id: ids.administrator, depth: 0 })
+    const adminUser = await payload.findByID({ collection: 'users', id: ids.superadmin, depth: 0 })
     expect((await call(reset, adminUser, {}, { id: String(target.id) })).status).toBe(200)
     const row = await stored(editorId)
     expect([row['mfaEnrolled'], row['mfaSecret'], row['mfaLockUntil']]).toEqual([false, null, null])
@@ -423,7 +447,7 @@ describe('AUTH-02 session invalidation on MFA reset', () => {
       }),
       {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Payload's untyped user contains `any`; test-only
-        user: await userOf('administrator'),
+        user: await userOf('superadmin'),
         payload,
         routeParams: { id: String(t.id) },
       },
@@ -441,7 +465,10 @@ describe('AUTH-02 first-administrator bootstrap (runs last: removes existing adm
   })
 
   it('on a system with no administrator: rejects short passwords, creates one un-enrolled admin, then locks itself', async () => {
-    await payload.delete({ collection: 'users', where: { roles: { contains: 'administrator' } } })
+    await payload.delete({
+      collection: 'users',
+      where: { or: [{ roles: { contains: 'administrator' } }, { roles: { contains: 'superadmin' } }] },
+    })
     await expect(bootstrapAdmin(payload, { email: 'first@example.test', password: 'short' })).rejects.toThrow(
       /12 characters/,
     )
@@ -450,7 +477,7 @@ describe('AUTH-02 first-administrator bootstrap (runs last: removes existing adm
       roles: string[]
       mfaEnrolled: boolean
     }
-    expect(row.roles).toEqual(['administrator'])
+    expect(row.roles).toEqual(['superadmin'])
     expect(row.mfaEnrolled).toBe(false) // powerless until MFA enrolment
     await expect(
       bootstrapAdmin(payload, { email: 'again@example.test', password: 'Long-enough-pass-1' }),

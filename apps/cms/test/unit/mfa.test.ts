@@ -19,3 +19,22 @@ describe('MFA policy', () => {
     expect(mfaSatisfied({ roles: ['analyst'] })).toBe(true)
   })
 })
+
+import { afterEach } from 'vitest'
+import { configureDevMfaExemption, isDevMfaExempt } from '../../src/auth/mfa'
+
+describe('development MFA exemption', () => {
+  afterEach(() => {
+    configureDevMfaExemption([])
+  })
+  it('exempts nobody by default', () => {
+    expect(isDevMfaExempt('dev@example.com')).toBe(false)
+    expect(mfaSatisfied({ email: 'dev@example.com', roles: ['editor'] })).toBe(false)
+  })
+  it('exempts only listed accounts, case-insensitively, and never others', () => {
+    configureDevMfaExemption(['Dev@Example.com'])
+    expect(mfaSatisfied({ email: 'dev@example.com', roles: ['editor'] })).toBe(true)
+    expect(mfaSatisfied({ email: 'other@example.com', roles: ['editor'] })).toBe(false)
+    expect(isDevMfaExempt(undefined)).toBe(false)
+  })
+})

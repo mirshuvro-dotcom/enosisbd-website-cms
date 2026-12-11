@@ -1,13 +1,14 @@
 import type { CollectionConfig } from 'payload'
 import { describe, expect, it } from 'vitest'
 import { collections } from '../../src/collections'
+import { declaredFields } from '../../src/collections/definePageCollection'
 import { Article } from '../../src/collections/Article'
 import { CaseStudy } from '../../src/collections/CaseStudy'
 import { Page } from '../../src/collections/Page'
 import { Testimonial } from '../../src/collections/Testimonial'
 
 const req = (a: unknown) => ((a as { requires?: string[] } | undefined)?.requires ?? []).join('|')
-const field = (c: CollectionConfig, n: string) => c.fields.find((f) => 'name' in f && f.name === n)
+const field = (c: CollectionConfig, n: string) => declaredFields(c).find((f) => 'name' in f && f.name === n)
 const acc = (c: CollectionConfig, n: string) =>
   (field(c, n) as { access?: { create?: unknown; update?: unknown } } | undefined)?.access
 

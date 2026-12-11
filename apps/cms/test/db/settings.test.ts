@@ -94,19 +94,24 @@ describe('SET-01 site settings', () => {
     await expect(t.payload.find({ collection: 'site_settings', ...(await t.as('analyst')) })).resolves.toBeDefined()
   })
 
-  it('integration flags are Administrator-only; editors cannot flip them, admin cannot edit contacts', async () => {
+  it('integration flags are Super-Admin-only; editors and Administrators cannot flip them', async () => {
     await update('editor', { features: { chatbot: true, search: true }, contacts: { email: 'hello@example.test' } })
     let d = rec(await settingsDoc())
     expect(d.features).toMatchObject({ chatbot: false, search: true }) // chatbot silently dropped
     expect(d.contacts.email).toBe('hello@example.test')
+    // Administrator edits content but the integration flags are a protected system setting: silently dropped.
     await update('administrator', {
       features: { chatbot: true, resourceGating: true },
       contacts: { email: 'admin@example.test' },
     })
     d = rec(await settingsDoc())
+    expect(d.features).toMatchObject({ chatbot: false, resourceGating: false })
+    expect(d.contacts.email).toBe('admin@example.test')
+    await update('superadmin', { features: { chatbot: true, resourceGating: true } })
+    d = rec(await settingsDoc())
     expect(d.features).toMatchObject({ chatbot: true, resourceGating: true })
-    expect(d.contacts.email).toBe('hello@example.test') // admin has no content.edit
-    await update('administrator', { features: { chatbot: false, resourceGating: false } })
+    await update('superadmin', { features: { chatbot: false, resourceGating: false } })
+    await update('editor', { contacts: { email: 'hello@example.test' } }) // restore for the tests below
     await expect(update('publisher', { contacts: { email: 'p@example.test' } })).rejects.toThrow()
     await expect(update('subject_reviewer', { contacts: { email: 'p@example.test' } })).rejects.toThrow()
   })

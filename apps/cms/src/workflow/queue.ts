@@ -34,10 +34,15 @@ export interface QueueItem {
     reviewer: string
     comment: string | null
     at: string
+    /** The author approved their own work through the audited override. */
+    override: boolean
+    overrideReason: string | null
   }[]
   missing: ApprovalKind[]
   rejected: boolean
   canDecide: Record<ApprovalKind, boolean>
+  /** The signed-in user wrote this revision: deciding it is an override and needs a reason. */
+  authoredByMe: boolean
 }
 
 const show = (v: unknown): string | null => {
@@ -121,7 +126,7 @@ export async function reviewQueue(req: PayloadRequest): Promise<QueueItem[]> {
       const all = readable(diffDocuments(live ? reviewedView(live['content'] as Record<string, unknown>) : {}, next))
       const decisions = (
         await q(
-          `select a.kind, a.decision, a.comment, a.decided_at, a.reviewer_id, u.email
+          `select a.kind, a.decision, a.comment, a.decided_at, a.reviewer_id, a.override, a.override_reason, u.email
              from cms.approval a left join cms.users u on u.id = a.reviewer_id
             where a.revision_id = $1 order by a.decided_at`,
           [rev['id']],
@@ -139,7 +144,7 @@ export async function reviewQueue(req: PayloadRequest): Promise<QueueItem[]> {
         (Object.keys(KIND_CAPABILITY) as ApprovalKind[]).map((k) => [
           k,
           canWithMfa(req.user, KIND_CAPABILITY[k]) &&
-            author !== me &&
+            (author !== me || canWithMfa(req.user, 'workflow.override')) &&
             !decided(k) &&
             status.missing.includes(k) &&
             !status.rejected,
@@ -171,10 +176,13 @@ export async function reviewQueue(req: PayloadRequest): Promise<QueueItem[]> {
           reviewer: typeof x['email'] === 'string' ? x['email'] : 'unknown',
           comment: typeof x['comment'] === 'string' ? x['comment'] : null,
           at: iso(x['decided_at']),
+          override: x['override'] === true,
+          overrideReason: typeof x['override_reason'] === 'string' ? x['override_reason'] : null,
         })),
         missing: status.missing,
         rejected: status.rejected,
         canDecide,
+        authoredByMe: author === me,
       })
     }
   }

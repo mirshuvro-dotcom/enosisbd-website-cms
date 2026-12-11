@@ -1,6 +1,6 @@
 import type { PayloadRequest } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ROLE_KEYS } from '../../src/access/permissions'
+import { ROLE_KEYS, can } from '../../src/access/permissions'
 import { Article } from '../../src/collections/Article'
 import { Author } from '../../src/collections/Author'
 import { CaseStudy } from '../../src/collections/CaseStudy'
@@ -97,7 +97,7 @@ describe('NVG-01 menu items', () => {
 
   it('only editors change menus; all roles read; items audit as `navigation`', async () => {
     const g = await item()
-    for (const role of ROLE_KEYS.filter((r) => r !== 'editor'))
+    for (const role of ROLE_KEYS.filter((r) => !can({ roles: [r] }, 'content.edit')))
       await expect(item({}, role), role).rejects.toMatchObject({ status: 403 })
     await expect(update(g.id, { label: 'X' }, 'publisher')).rejects.toMatchObject({ status: 403 })
     await update(g.id, { label: 'Renamed' })

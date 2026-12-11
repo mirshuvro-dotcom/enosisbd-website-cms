@@ -9,6 +9,7 @@ import {
 } from '@enosis/content-rules'
 import type { Payload, PayloadRequest } from 'payload'
 import { canWithMfa } from '../access/payload'
+import { writeAudit } from '../audit/write'
 import type { PublishSource } from '../publish/publish'
 import { PublishError } from '../publish/publish'
 import type { SqlRunner } from '../routes/registry'
@@ -130,8 +131,15 @@ export async function recordDecision(
   req: PayloadRequest,
   entityType: string,
   id: string,
-  input: { kind: ApprovalKind; decision: 'approved' | 'rejected'; contentHash: string; comment?: string },
-): Promise<{ status: WorkflowStatus }> {
+  input: {
+    kind: ApprovalKind
+    decision: 'approved' | 'rejected'
+    contentHash: string
+    comment?: string
+    /** Needed only when approving your own work (Administrator / Super Admin). Stored on the approval and audited. */
+    overrideReason?: string
+  },
+): Promise<{ status: WorkflowStatus; override: boolean }> {
   const reviewer = userOf(req)
   if (!reviewer.roles.length || !canWithMfa(req.user, input.kind === 'seo' ? 'review.seo' : 'review.content'))
     throw new HttpError(403, 'Forbidden')
@@ -147,16 +155,22 @@ export async function recordDecision(
   if (!latest) throw new HttpError(409, 'There is no revision to decide on.')
   if (String(latest['content_hash']).trim() !== input.contentHash)
     throw new HttpError(409, 'The revision changed since the review began; review the new revision.')
+  let override = false
   try {
-    await recordApproval(q, {
+    ;({ override } = await recordApproval(q, {
       revisionId: String(latest['id']),
       kind: input.kind,
       decision: input.decision,
       reviewer,
       ...(input.comment ? { comment: input.comment } : {}),
-    })
+      ...(input.overrideReason ? { overrideReason: input.overrideReason } : {}),
+    }))
   } catch (e) {
-    if (e instanceof WorkflowError) throw new HttpError(e.code === 'not_found' ? 404 : 403, e.message)
+    if (e instanceof WorkflowError)
+      throw new HttpError(e.code === 'not_found' ? 404 : e.code === 'override_reason' ? 422 : 403, e.message, {
+        ...(e.code === 'own_revision' ? { overrideRequired: false } : {}),
+        ...(e.code === 'override_reason' ? { overrideRequired: true } : {}),
+      })
     if ((e as { code?: string }).code === '23505')
       throw new HttpError(409, 'You already decided this revision for that kind.')
     throw e
@@ -164,11 +178,64 @@ export async function recordDecision(
   const approval = await revisionApproval(q, String(latest['id']), { seoChanged: true })
   const event: WorkflowEvent | null =
     approval.rejected || input.decision === 'rejected' ? 'reject' : approval.satisfied ? 'approve' : null
-  if (!event) return { status: 'in_review' }
+  if (override)
+    await writeAudit(
+      req,
+      {
+        action: 'workflow.approval_override',
+        collection: entityType,
+        entityId: id,
+        reason: input.overrideReason ?? null,
+        after: { kind: input.kind, contentHash: input.contentHash },
+      },
+      { inTransaction: false },
+    )
+  if (!event) return { status: 'in_review', override }
   const to = transition(doc, event)
   await setStatus(req, entityType, id, to)
-  return { status: to }
+  return { status: to, override }
 }
+
+/**
+ * One action for the common case of a user who may review everything (Administrator / Super Admin): record every review kind
+ * they are allowed to decide. Each is still its own hash-bound approval, and approving your own work still needs the override
+ * reason, which is stored and audited per approval. Kinds already decided by this user are skipped.
+ */
+export async function approveAll(
+  req: PayloadRequest,
+  entityType: string,
+  id: string,
+  input: { contentHash?: string; comment?: string; overrideReason?: string },
+): Promise<{ status: WorkflowStatus; override: boolean }> {
+  const kinds: ApprovalKind[] = (['content', 'seo'] as const).filter((k) =>
+    canWithMfa(req.user, k === 'seo' ? 'review.seo' : 'review.content'),
+  )
+  if (kinds.length === 0) throw new HttpError(403, 'Forbidden')
+  const contentHash =
+    input.contentHash ??
+    hashText(
+      (
+        await sqlOf(req.payload)(
+          `select content_hash from cms.revision where entity_type=$1 and entity_id=$2 order by revision_no desc limit 1`,
+          [entityType, id],
+        )
+      ).rows[0]?.['content_hash'],
+    )
+  let last: { status: WorkflowStatus; override: boolean } = { status: 'in_review', override: false }
+  let anyOverride = false
+  for (const kind of kinds) {
+    try {
+      last = await recordDecision(req, entityType, id, { ...input, contentHash, kind, decision: 'approved' })
+      anyOverride ||= last.override
+    } catch (e) {
+      if (e instanceof HttpError && e.status === 409 && /already decided/.test(e.message)) continue
+      throw e
+    }
+  }
+  return { status: last.status, override: anyOverride }
+}
+
+const hashText = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
 /** After a committed publish: the documents are `published`. Only the state machine's `publish` event is accepted. */
 export async function markPublished(

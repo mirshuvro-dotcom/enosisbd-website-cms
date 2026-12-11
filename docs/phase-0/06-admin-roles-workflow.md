@@ -2,27 +2,28 @@
 
 ## 1. Role × capability matrix (server-enforced; single source `apps/cms/src/access/permissions.ts`)
 
-`✔` allowed · `own` own drafts only · `—` denied. Spec §8. No role is "super"; Administrator cannot bypass approval.
+`✔` allowed · `own` own drafts only · `—` denied. Spec §8. **Super Admin** holds everything, including users/MFA reset, system settings and lead data. **Administrator** holds every content, review, SEO and publishing capability (no role switching) but not the protected security/system ones. Nobody bypasses approval silently: four-eyes stays for everyone, and an Administrator/Super Admin who authored a revision may approve it themselves only through an explicit **override** (reason of 10+ characters) that is stored on the approval row (`cms.approval.override`, `override_reason`), audited as `workflow.approval_override`, and shown in the review queue and audit log.
 
-| Capability | Admin | Editor | SME reviewer | SEO reviewer | Publisher | Analyst |
-|---|---|---|---|---|---|---|
-| Users, roles, MFA reset | ✔ | — | — | — | — | — |
-| System/integration settings (CRM, webhooks, feature flags) | ✔ | — | — | — | — | — |
-| Create/edit drafts (content, sections, media) | — | ✔ | — | — | — | — |
-| Reorder/hide/restore sections, reset to preset (with preview) | — | ✔ | — | — | — | — |
-| Edit navigation drafts | — | ✔ | — | — | — | — |
-| Submit for review | — | ✔ | — | — | — | — |
-| Approve/reject **content & claims** (bound to hash) | — | — | ✔ | — | — | — |
-| Approve/reject **SEO** (URL, intent, metadata, redirects, internal links) | — | — | — | ✔ | — | — |
-| Edit `canonical_override`, `robots` directives, slug of live page | — | — | — | ✔ | — | — |
-| Create redirect (draft) / activate redirect | — | — | — | ✔ / — | — / ✔ | — |
-| Publish, schedule, unpublish, rollback | — | — | — | — | ✔ | — |
-| Publish nav / global settings / shared blocks | — | — | — | — | ✔ | — |
-| Retire permanently (410) | — | — | — | — | ✔ (+SEO approval) | — |
-| Waive a waivable finding | — | — | — | — | ✔ with reason | — |
-| Delete referenced entity | — | — | — | — | — (impact report; archive instead) | — |
-| Read content, reports, audit log | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ (no PII) |
-| Read lead data (`ops.*`) | ✔ (restricted) | — | — | — | — | aggregate only |
+| Capability | Super Admin | Admin | Editor | SME reviewer | SEO reviewer | Publisher | Analyst |
+|---|---|---|---|---|---|---|---|
+| Users, roles, MFA reset | ✔ | — | — | — | — | — | — |
+| System/integration settings (CRM, webhooks, feature flags) | ✔ | — | — | — | — | — | — |
+| Create/edit drafts (content, sections, media) | ✔ | ✔ | ✔ | — | — | — | — |
+| Reorder/hide/restore sections, reset to preset (with preview) | ✔ | ✔ | ✔ | — | — | — | — |
+| Edit navigation drafts | ✔ | ✔ | ✔ | — | — | — | — |
+| Submit for review | ✔ | ✔ | ✔ | — | — | — | — |
+| Approve/reject **content & claims** (bound to hash) | ✔ | ✔ | — | ✔ | — | — | — |
+| Approve/reject **SEO** (URL, intent, metadata, redirects, internal links) | ✔ | ✔ | — | — | ✔ | — | — |
+| Edit `canonical_override`, `robots` directives, slug of live page | ✔ | ✔ | — | — | ✔ | — | — |
+| Create redirect (draft) / activate redirect | ✔ / ✔ | ✔ / ✔ | — | — | ✔ / — | — / ✔ | — |
+| Publish, schedule, unpublish, rollback | ✔ | ✔ | — | — | — | ✔ | — |
+| Publish nav / global settings / shared blocks | ✔ | ✔ | — | — | — | ✔ | — |
+| Retire permanently (410) | ✔ (+SEO approval) | ✔ (+SEO approval) | — | — | — | ✔ (+SEO approval) | — |
+| Waive a waivable finding | ✔ with reason | ✔ with reason | — | — | — | ✔ with reason | — |
+| Delete referenced entity | — | — | — | — | — | — (impact report; archive instead) | — |
+| Read content, reports, audit log | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ (no PII) |
+| Approve your own work (audited override, reason required) | ✔ | ✔ | — | — | — | — | — |
+| Read lead data (`ops.*`) | ✔ (restricted) | — | — | — | — | — | aggregate only |
 
 Rules: reviewer ≠ author of the revision (4-eyes); Publisher ≠ sole approver of own edit; all denials return 403 and are audited; field-level access hides restricted fields in the UI *and* the API. MFA mandatory for all but Analyst; sessions 8 h idle 30 min; no shared accounts.
 

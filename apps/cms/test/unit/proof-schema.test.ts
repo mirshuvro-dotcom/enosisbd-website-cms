@@ -1,14 +1,15 @@
 import type { CollectionConfig } from 'payload'
 import { describe, expect, it } from 'vitest'
 import { collections } from '../../src/collections'
+import { declaredFields } from '../../src/collections/definePageCollection'
 import { Author } from '../../src/collections/Author'
 import { Client } from '../../src/collections/Client'
 import { Industry } from '../../src/collections/Industry'
 import { Technology } from '../../src/collections/Technology'
 
-const names = (c: CollectionConfig) => c.fields.flatMap((f) => ('name' in f ? [f.name] : []))
+const names = (c: CollectionConfig) => declaredFields(c).flatMap((f) => ('name' in f ? [f.name] : []))
 const req = (a: unknown) => ((a as { requires?: string[] } | undefined)?.requires ?? []).join('|')
-const field = (c: CollectionConfig, n: string) => c.fields.find((f) => 'name' in f && f.name === n)
+const field = (c: CollectionConfig, n: string) => declaredFields(c).find((f) => 'name' in f && f.name === n)
 const acc = (c: CollectionConfig, n: string) =>
   (field(c, n) as { access?: { create?: unknown; update?: unknown } } | undefined)?.access
 

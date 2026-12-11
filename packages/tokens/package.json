@@ -4,6 +4,7 @@
   "type": "module",
   "version": "0.0.0",
   "exports": {
-    "./tokens.json": "./tokens.json"
+    "./tokens.json": "./tokens.json",
+    "./tokens.css": "./tokens.css"
   }
 }

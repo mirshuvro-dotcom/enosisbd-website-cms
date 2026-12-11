@@ -14,9 +14,10 @@ import { SiteSettings } from './SiteSettings'
 import { Technology } from './Technology'
 import { Testimonial } from './Testimonial'
 import { Users } from './Users'
+import { ADMIN_ORDER, withAdminMeta } from './adminMeta'
 
 /** Every collection registered with Payload. The audit-coverage test iterates this list: a collection without audit hooks fails CI. */
-export const collections = [
+const registered = [
   Users,
   ServiceCategory,
   Service,
@@ -34,3 +35,7 @@ export const collections = [
   Media,
   SiteSettings,
 ]
+
+export const collections = [...registered]
+  .sort((a, b) => ADMIN_ORDER.indexOf(a.slug) - ADMIN_ORDER.indexOf(b.slug))
+  .map(withAdminMeta)

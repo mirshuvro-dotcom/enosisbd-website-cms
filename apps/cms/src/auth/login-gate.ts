@@ -2,6 +2,7 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import { APIError, type CollectionBeforeOperationHook, type Payload } from 'payload'
 import { emailHash, LOGIN_EMAIL_HASH_KEY } from '../audit/auth-hooks'
 import { writeAudit } from '../audit/write'
+import { isDevMfaExempt } from './mfa'
 import { LOCK_MILLISECONDS, MAX_LOGIN_ATTEMPTS } from './policy'
 import { openSecret, verifyTotp } from './totp'
 
@@ -41,6 +42,15 @@ export const mfaLoginGate: CollectionBeforeOperationHook = async ({ args, operat
   if (!email) return args
   ;(req.context as Record<string, unknown>)[LOGIN_EMAIL_HASH_KEY] = emailHash(email)
   const payload = req.payload
+  if (isDevMfaExempt(email)) {
+    // Local development only (boot-validated allow-list). Password is still checked by Payload; every use is audited.
+    await writeAudit(
+      req,
+      { action: 'auth.mfa_dev_exempt', collection: 'users', entityId: null, actorId: null },
+      { inTransaction: false },
+    ).catch(() => undefined)
+    return args
+  }
   const found = await payload.find({
     collection: 'users',
     where: { email: { equals: email } },

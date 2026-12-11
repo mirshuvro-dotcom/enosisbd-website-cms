@@ -58,6 +58,9 @@ export async function startTestDb(prefix: string, extra: CollectionConfig[], con
   await c.query(readFileSync(resolve(sqlDir, 'audit_hardening.up.sql'), 'utf8'))
   // Collection constraint migrations (ADR-008 §3) are the real SQL files, so tests prove what production runs.
   for (const f of constraintFiles) await c.query(readFileSync(resolve(sqlDir, f), 'utf8'))
+  // Roles (enum value committed in its own batch before anything uses it, as in production).
+  await c.query(readFileSync(resolve(sqlDir, 'roles_enum.up.sql'), 'utf8'))
+  await c.query(readFileSync(resolve(sqlDir, 'roles_override.up.sql'), 'utf8'))
 
   const ids = {} as Record<Role, string>
   for (const role of ROLE_KEYS) {

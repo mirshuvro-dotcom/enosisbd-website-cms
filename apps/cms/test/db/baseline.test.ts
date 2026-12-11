@@ -86,8 +86,9 @@ describe('DB-01 baseline migration', () => {
     const payloadEnum = (
       await rowsOf<{ v: string }>(`select unnest(enum_range(null::cms.enum_users_roles))::text v`)
     ).map((r) => r.v)
-    expect(own).toEqual([...ROLE_KEYS])
-    expect(payloadEnum).toEqual([...ROLE_KEYS])
+    // Postgres appends enum values, so compare as sets (order differs from ROLE_KEYS by design).
+    expect([...own].sort()).toEqual([...ROLE_KEYS].sort())
+    expect([...payloadEnum].sort()).toEqual([...ROLE_KEYS].sort())
   })
 
   it('enforces route and redirect integrity', async () => {

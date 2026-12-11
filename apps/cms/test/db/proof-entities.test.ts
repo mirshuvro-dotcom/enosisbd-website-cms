@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ROLE_KEYS } from '../../src/access/permissions'
+import { ROLE_KEYS, can } from '../../src/access/permissions'
 import { Author } from '../../src/collections/Author'
 import { Client } from '../../src/collections/Client'
 import { Industry } from '../../src/collections/Industry'
@@ -194,7 +194,7 @@ describe('MOD-03 access and audit', () => {
     }
     for (const collection of Object.keys(data) as Coll[]) {
       const doc = await make(collection, { ...data[collection] }, 'editor', collection === 'industry')
-      for (const role of ROLE_KEYS.filter((r) => r !== 'editor'))
+      for (const role of ROLE_KEYS.filter((r) => !can({ roles: [r] }, 'content.edit')))
         await expect(
           make(
             collection,

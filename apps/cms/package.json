@@ -13,6 +13,7 @@
     "@enosis/observability": "workspace:*",
     "@enosis/sections": "workspace:*",
     "@enosis/snapshot-builder": "workspace:*",
+    "@enosis/tokens": "workspace:*",
     "@enosis/ui": "workspace:*",
     "@enosis/webhook": "workspace:*",
     "@payloadcms/db-postgres": "3.95.0",

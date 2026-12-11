@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ROLE_KEYS } from '../../src/access/permissions'
+import { ROLE_KEYS, can } from '../../src/access/permissions'
 import { Industry } from '../../src/collections/Industry'
 import { Service } from '../../src/collections/Service'
 import { ServiceCategory } from '../../src/collections/ServiceCategory'
@@ -165,7 +165,7 @@ describe('MOD-02 access and audit', () => {
     const c = await category()
     const s = await service(c.id)
     const o = await offer(s.id)
-    for (const role of ROLE_KEYS.filter((r) => r !== 'editor')) {
+    for (const role of ROLE_KEYS.filter((r) => !can({ roles: [r] }, 'content.edit'))) {
       await expect(category(role), `category ${role}`).rejects.toMatchObject({ status: 403 })
       await expect(service(c.id, {}, role), `service ${role}`).rejects.toMatchObject({ status: 403 })
       await expect(offer(s.id, {}, role), `offer ${role}`).rejects.toMatchObject({ status: 403 })

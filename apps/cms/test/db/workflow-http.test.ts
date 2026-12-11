@@ -40,7 +40,7 @@ type Role = Parameters<typeof t.as>[0]
 async function call(
   role: Role | null,
   path: string,
-  o: { params?: Record<string, string>; body?: unknown; headers?: Record<string, string> } = {},
+  o: { params?: Record<string, string>; body?: unknown; headers?: Record<string, string>; method?: string } = {},
 ) {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Payload's user type contains `any`
   const user = role ? (await t.as(role)).user : null
@@ -52,7 +52,7 @@ async function call(
     headers: new Headers(o.headers ?? {}),
     json: () => Promise.resolve(o.body),
   } as unknown as PayloadRequest
-  const res = await find(path).handler(req)
+  const res = await find(path, o.method ?? 'post').handler(req)
   return { status: res.status, body: (await res.json()) as Record<string, any> } // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 let n = 0
@@ -282,5 +282,93 @@ describe('workflow and publish endpoints (WFL-01/PUB-02 wiring)', () => {
     expect((await call('publisher', RB, { params, body: { reason: 'Bad release found' }, headers: KEY })).status).toBe(
       409,
     )
+  })
+})
+
+describe('one account, no role switching: Administrator / Super Admin drive the whole flow, own work needs an audited override', () => {
+  const APPROVE_ALL = '/admin/v1/:entityType/:id/approve-all'
+  const STATE = '/admin/v1/:entityType/:id/workflow-state'
+  const params = (id: string) => ({ entityType: 'page', id })
+  const publish = (id: string, revisionId: string, role: Role = 'administrator') =>
+    call(role, '/admin/v1/publish', {
+      headers: KEY,
+      body: { reason: 'test', items: [{ entityType: 'page', entityId: id, revisionId }] },
+    })
+
+  it('an Administrator submits, approves their own page only with a reason, and publishes it; the override is audited', async () => {
+    const p = await newPage()
+    expect((await call('administrator', SUBMIT, { params: params(p.id) })).status).toBe(200)
+    expect((await call('administrator', STATE, { params: params(p.id), method: 'get' })).body).toMatchObject({
+      status: 'in_review',
+      revision: { authorIsMe: true },
+      can: { approve: true, override: true, publish: false },
+    })
+
+    const refused = await call('administrator', APPROVE_ALL, { params: params(p.id), body: {} })
+    expect(refused.status).toBe(422)
+    expect(refused.body['overrideRequired']).toBe(true)
+    const tooShort = await call('administrator', APPROVE_ALL, { params: params(p.id), body: { overrideReason: 'urgent' } })
+    expect(tooShort.status).toBe(422)
+    expect(await status(p.id)).toBe('in_review')
+
+    const ok = await call('administrator', APPROVE_ALL, {
+      params: params(p.id),
+      body: { overrideReason: 'Owner approved the wording on a call' },
+    })
+    expect(ok.status).toBe(201)
+    expect(ok.body).toMatchObject({ status: 'approved', override: true })
+    expect(await status(p.id)).toBe('approved')
+
+    const rows = (
+      await q(
+        `select kind, override, override_reason from cms.approval a join cms.revision r on r.id=a.revision_id where r.entity_id=$1 order by kind`,
+        [p.id],
+      )
+    ).rows
+    expect(rows).toEqual([
+      { kind: 'content', override: true, override_reason: 'Owner approved the wording on a call' },
+      { kind: 'seo', override: true, override_reason: 'Owner approved the wording on a call' },
+    ])
+    const audit = await q(`select reason from ops.audit_log where action='workflow.approval_override' and entity_id=$1`, [p.id])
+    expect(audit.rows).toHaveLength(2)
+
+    const rev = String((await q('select id from cms.revision where entity_id=$1 order by revision_no desc limit 1', [p.id])).rows[0]?.['id'])
+    expect((await publish(p.id, rev)).status).toBe(202)
+    expect(await status(p.id)).toBe('published')
+  })
+
+  it('approving someone else’s work needs no override, in one call, and an editor can never use approve-all', async () => {
+    const p = await newPage()
+    expect((await call('editor', SUBMIT, { params: params(p.id) })).status).toBe(200)
+    expect((await call('editor', APPROVE_ALL, { params: params(p.id), body: {} })).status).toBe(403)
+    expect((await call('superadmin', STATE, { params: params(p.id), method: 'get' })).body).toMatchObject({
+      revision: { authorIsMe: false },
+      can: { approve: true, override: true },
+    })
+    const r = await call('superadmin', APPROVE_ALL, { params: params(p.id), body: {} })
+    expect(r.body).toMatchObject({ status: 'approved', override: false })
+    const none = await q(`select 1 from ops.audit_log where action='workflow.approval_override' and entity_id=$1`, [p.id])
+    expect(none.rows).toHaveLength(0)
+  })
+
+  it('an editor or publisher cannot self-approve even with a reason; a reviewer cannot publish; state shows only what each role may do', async () => {
+    const p = await newPage()
+    expect((await call('editor', STATE, { params: params(p.id), method: 'get' })).body).toMatchObject({
+      status: 'draft',
+      can: { submit: true, approve: false, publish: false, override: false },
+    })
+    expect((await call('editor', SUBMIT, { params: params(p.id) })).status).toBe(200)
+    const self = await call('editor', APPROVE_ALL, { params: params(p.id), body: { overrideReason: 'let me approve it myself' } })
+    expect(self.status).toBe(403)
+    expect((await call('subject_reviewer', STATE, { params: params(p.id), method: 'get' })).body).toMatchObject({
+      can: { approve: true, requestChanges: true, publish: false, override: false },
+    })
+    expect((await call('analyst', STATE, { params: params(p.id), method: 'get' })).body).toMatchObject({
+      can: { submit: false, approve: false, publish: false },
+    })
+    // a reviewer holds only the content review: approve-all records that kind and the page still waits for SEO
+    const partial = await call('subject_reviewer', APPROVE_ALL, { params: params(p.id), body: {} })
+    expect(partial.body).toMatchObject({ status: 'in_review', override: false })
+    expect((await call('analyst', APPROVE_ALL, { params: params(p.id), body: {} })).status).toBe(403)
   })
 })
