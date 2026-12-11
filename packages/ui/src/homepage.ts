@@ -103,11 +103,14 @@ export function renderHomepage(input: {
   const email = z.email().safeParse(input.email).data
   const emailAction = email ? { href: 'mailto:' + email, label: 'Email Enosis' } : undefined
   const heroAction = heroCopy ? (resolve(heroCopy.primary) ?? emailAction) : undefined
-  const illustration = (file: string, width: number, height: number, eager = false) =>
-    `<img class="home-illustration" src="${escape(input.assetPath + file)}" alt="" width="${String(width)}" height="${String(height)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
+  const illustration = (file: string, width: number, height: number) =>
+    `<img class="home-illustration" src="${escape(input.assetPath + file)}" alt="" width="${String(width)}" height="${String(height)}" loading="lazy" decoding="async">`
+  // Decorative: the H1, lede and actions carry the meaning. Sized for the LCP slot at each breakpoint.
+  const art = escape(input.assetPath + 'hero-engineering')
+  const heroArt = `<img class="home-illustration home-hero-art" src="${art}.webp" srcset="${art}-480.webp 480w, ${art}.webp 724w" sizes="(min-width: 64em) min(44rem, 46vw), (min-width: 48em) 42vw, min(92vw, 30rem)" alt="" width="724" height="828" fetchpriority="high" decoding="async">`
   const actions = button(heroAction) + button(resolve(heroCopy?.secondary), true)
   const review = input.published ? undefined : input.review
-  const heroHtml = `<section id="hero" aria-labelledby="home-title" class="hero home-hero"><div class="wrap hero-inner${source ? ' home-hero-grid' : ''}"><div>${heroCopy?.eyebrow ? `<p class="eyebrow">${escape(heroCopy.eyebrow)}</p>` : ''}<h1 id="home-title">${escape(input.h1)}</h1>${heroCopy?.lede || input.summary ? `<p class="lede">${escape(heroCopy?.lede ?? input.summary ?? '')}</p>` : ''}${actions ? `<div class="hero-actions">${actions}</div>` : ''}</div>${source ? illustration('hero-engineering.svg', 900, 640, true) : ''}</div></section>`
+  const heroHtml = `<section id="hero" aria-labelledby="home-title" class="hero home-hero"><div class="wrap hero-inner${source ? ' home-hero-grid' : ''}"><div>${heroCopy?.eyebrow ? `<p class="eyebrow">${escape(heroCopy.eyebrow)}</p>` : ''}<h1 id="home-title">${escape(input.h1)}</h1>${heroCopy?.lede || input.summary ? `<p class="lede">${escape(heroCopy?.lede ?? input.summary ?? '')}</p>` : ''}${actions ? `<div class="hero-actions">${actions}</div>` : ''}</div>${source ? heroArt : ''}</div></section>`
   const livePaths = new Set(input.resources.values())
 
   function sectionBody(section: Section): string {

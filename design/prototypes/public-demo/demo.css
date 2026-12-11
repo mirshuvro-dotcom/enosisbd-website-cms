@@ -278,30 +278,8 @@ html:has(body.demo) {
   background: var(--color-surface);
 }
 
-.demo .home-hero {
-  background: var(--color-night);
-  color: var(--color-on-night);
-  border-block-end: var(--space-1) solid var(--color-brand-red);
-}
-
-.demo .home-hero .eyebrow { color: var(--color-accent-on-night); }
-.demo .home-hero .lede { color: var(--color-muted-on-night); }
-.demo .home-hero h1,
 .demo .home-band h2 { text-wrap: balance; }
-.demo .home-hero h1 { font-size: clamp(var(--step-3), 4.6vw, var(--step-5)); }
-
-.demo .home-hero-grid {
-  display: grid;
-  align-items: center;
-  gap: var(--space-6);
-}
-
-.demo .home-hero .hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-block-start: var(--space-6); }
-.demo .home-hero .hero-actions .button { margin: 0; font-weight: 650; justify-content: center; }
-.demo .home-hero .home-secondary { background: transparent; color: var(--color-on-night); border: thin solid var(--color-muted-on-night); }
-.demo .home-hero .home-secondary:hover { background: var(--color-on-night); color: var(--color-night); }
 .demo .home-illustration { display: block; inline-size: 100%; block-size: auto; }
-.demo .home-hero .home-illustration { border-radius: var(--radius-3); }
 .demo .home-band {
   padding-block: clamp(var(--space-6), 5vw, var(--space-8));
   border-block-end: thin solid var(--color-rule);
@@ -348,7 +326,6 @@ html:has(body.demo) {
 }
 
 @media (min-width: 48em) {
-  .demo .home-hero-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); }
   .demo .home-cards, .demo .home-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .demo .home-ai-content { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .demo .home-ai-content .home-cards { grid-template-columns: 1fr; }
@@ -714,4 +691,163 @@ html:has(body.demo) {
 
 @media (min-width: 72em) {
   .demo .site-footer-main { grid-template-columns: minmax(0, 1fr) minmax(0, 4fr); }
+}
+
+/* Homepage hero: deep navy, crimson corner light, a faint arc and the engineering illustration.
+   The reference navy is the night token at a bluer hue. It is derived here so tokens.json stays the
+   only source; browsers without relative colour syntax keep the plain token colours. */
+.demo .home-hero {
+  --hero-navy: var(--color-night);
+  --hero-light: color-mix(in oklab, var(--color-night), var(--color-primary) 18%);
+  --hero-arc: color-mix(in oklab, var(--color-night), var(--color-primary) 14%);
+  --hero-glow: var(--color-plum);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--color-on-night);
+  background-color: var(--hero-navy);
+  background-image:
+    radial-gradient(ellipse 32% 56% at 0 0, var(--hero-glow), transparent 75%),
+    radial-gradient(ellipse 50% 70% at 0 0, color-mix(in oklab, var(--hero-glow) 32%, transparent), transparent 80%),
+    radial-gradient(ellipse 60% 90% at 84% 58%, var(--hero-light), transparent 80%),
+    radial-gradient(ellipse 75% 26% at 30% 110%, color-mix(in oklab, var(--hero-arc) 70%, transparent), transparent 70%);
+  border-block-end: 0;
+}
+
+@supports (color: oklch(from red l c h)) {
+  .demo .home-hero {
+    --hero-navy: oklch(from var(--color-night) calc(l - 0.017) c 258);
+    --hero-light: oklch(from var(--color-night) calc(l + 0.05) calc(c + 0.012) 266);
+    --hero-arc: oklch(from var(--color-night) calc(l + 0.04) c 268);
+    --hero-glow: oklch(from var(--color-plum) calc(l + 0.02) calc(c + 0.012) 358);
+  }
+}
+
+.demo .home-hero::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-block-start: -118%;
+  inset-inline-start: -14%;
+  inline-size: 74%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 84%, var(--hero-arc) 93%, transparent);
+  mask-image: linear-gradient(to right, transparent 30%, black 75%);
+}
+
+.demo .home-hero .wrap.hero-inner {
+  padding-block: clamp(var(--space-7), 6vw, var(--space-8)) clamp(var(--space-5), 4vw, var(--space-7));
+}
+
+.demo .home-hero-grid {
+  display: grid;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.demo .home-hero .eyebrow {
+  margin-block-end: var(--space-4);
+  color: var(--color-accent-on-night);
+  font-size: clamp(var(--step-0), 0.8rem + 0.5vw, var(--step-1));
+  font-weight: 500;
+}
+
+.demo .home-hero h1 {
+  max-inline-size: 18ch;
+  font-size: clamp(var(--step-2), 0.9rem + 3.4vw, var(--step-4));
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.demo .home-hero .lede {
+  margin-block-start: var(--space-5);
+  max-inline-size: 52ch;
+  color: var(--color-on-night);
+  font-size: clamp(var(--step-0), 0.9rem + 0.35vw, var(--step-1));
+  line-height: 1.6;
+}
+
+.demo .home-hero .hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  margin-block-start: clamp(var(--space-6), 3vw, var(--space-7));
+}
+
+.demo .home-hero .hero-actions .button {
+  gap: var(--space-3);
+  justify-content: center;
+  margin: 0;
+  min-block-size: calc(var(--target-min-touch) + var(--space-2));
+  padding: var(--space-3) var(--space-6);
+  border: calc(var(--space-1) / 2) solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-bright);
+  color: var(--color-on-night);
+  font-family: var(--font-display);
+  font-size: clamp(var(--step-0), 0.85rem + 0.3vw, var(--step-1));
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.demo .home-hero .hero-actions .button::after {
+  content: '';
+  flex: none;
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  border-block-start: calc(var(--space-1) / 2) solid currentColor;
+  border-inline-end: calc(var(--space-1) / 2) solid currentColor;
+  transform: translateX(-25%) rotate(45deg);
+}
+
+.demo .home-hero .hero-actions .button:hover { background: var(--color-accent); }
+.demo .home-hero .hero-actions .home-secondary { background: transparent; border-color: var(--color-on-night); }
+.demo .home-hero .hero-actions .home-secondary:hover { background: var(--color-on-night); color: var(--color-night); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .demo .home-hero .hero-actions .button {
+    transition: background-color var(--motion-duration-fast) var(--motion-ease), color var(--motion-duration-fast) var(--motion-ease);
+  }
+}
+
+/* Feather the artwork into the hero background on every side. */
+.demo .home-hero .home-hero-art {
+  justify-self: center;
+  inline-size: 100%;
+  max-inline-size: 30rem;
+  margin-block-start: calc(-1 * var(--space-5));
+  mask-image:
+    linear-gradient(to right, transparent, black 16%, black 86%, transparent),
+    linear-gradient(to bottom, transparent, black 8%, black 80%, transparent);
+  mask-composite: intersect;
+}
+
+@media (max-width: 29.99em) {
+  .demo .home-hero .hero-actions { flex-direction: column; }
+}
+
+@media (max-width: 63.99em) {
+  .demo .home-hero .hero-actions .button { flex: 1 1 auto; }
+}
+
+@media (min-width: 48em) {
+  .demo .home-hero-grid { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: var(--space-4); }
+  .demo .home-hero .home-hero-art { max-inline-size: none; margin-block-start: 0; }
+}
+
+@media (min-width: 64em) {
+  .demo .home-hero .wrap.hero-inner { padding-block: var(--space-7) var(--space-5); }
+  .demo .home-hero-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .demo .home-hero h1 { font-size: clamp(var(--step-4), 4.15vw, var(--step-5)); }
+  /* Let the artwork run into the margin beyond the content column, as in the approved reference. */
+  .demo .home-hero .home-hero-art {
+    inline-size: calc(100% + var(--space-7) + max(0rem, (100vw - var(--grid-max)) / 2));
+    max-inline-size: 44rem;
+    justify-self: start;
+    mask-image:
+      linear-gradient(to right, transparent, black 16%, black 94%, transparent),
+      linear-gradient(to bottom, transparent, black 8%, black 80%, transparent);
+  }
 }
