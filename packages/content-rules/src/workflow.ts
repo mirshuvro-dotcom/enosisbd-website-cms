@@ -56,12 +56,14 @@ export interface ApprovalFact {
   reviewerId: string
   approvedContentHash: string
   approvedReviewedHash: string
+  /** An explicit, audited self-approval by the author (needs `workflow.override`). Without it the author never counts. */
+  override?: boolean
 }
 
 /**
  * Do the recorded decisions approve `target`? An approval counts when it was made on exactly this content, or on content
  * whose reviewed fields are identical (an edit to a non-reviewed field does not invalidate approval; editing a reviewed
- * field changes `reviewedFieldsHash` and does). The author never counts (4-eyes). A rejection of exactly this content blocks.
+ * field changes `reviewedFieldsHash` and does). The author counts only through an explicit override (4-eyes otherwise). A rejection of exactly this content blocks.
  */
 export function approvalStatus(
   required: readonly ApprovalKind[],
@@ -71,7 +73,7 @@ export function approvalStatus(
   const rejected = facts.some((f) => f.decision === 'rejected' && f.approvedContentHash === target.contentHash)
   const counts = (f: ApprovalFact) =>
     f.decision === 'approved' &&
-    f.reviewerId !== target.authorId &&
+    (f.reviewerId !== target.authorId || f.override === true) &&
     (f.approvedContentHash === target.contentHash || f.approvedReviewedHash === target.reviewedFieldsHash)
   const missing = required.filter((k) => !facts.some((f) => f.kind === k && counts(f)))
   return { satisfied: !rejected && missing.length === 0, missing, rejected }

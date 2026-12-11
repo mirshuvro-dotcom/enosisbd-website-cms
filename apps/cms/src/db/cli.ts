@@ -73,7 +73,7 @@ try {
         password: env.ADMIN_BOOTSTRAP_PASSWORD,
       })
       console.log(
-        `Created administrator ${id}. Sign in and enrol MFA (mandatory); then remove the ADMIN_BOOTSTRAP_* variables.`,
+        `Created Super Admin ${id}. Sign in and enrol MFA (mandatory); then remove the ADMIN_BOOTSTRAP_* variables.`,
       )
       break
     }

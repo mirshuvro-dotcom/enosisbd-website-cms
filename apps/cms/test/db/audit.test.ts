@@ -69,7 +69,7 @@ beforeAll(async () => {
   })
   await payload.db.migrate() // the REAL migrations, not push: exercises the audit table, triggers and indexes
   for (const [key, role] of [
-    ['admin', 'administrator'],
+    ['admin', 'superadmin'],
     ['editor', 'editor'],
   ] as const) {
     const u = await payload.create({
@@ -111,7 +111,7 @@ describe('AUD-01 mutations', () => {
     const [created] = await rows(`action = 'users.create' and entity_id = $1`, [t.id])
     expect(created).toMatchObject({
       actor_id: ids['admin'],
-      actor_roles: ['administrator'],
+      actor_roles: ['superadmin'],
       entity_type: null,
       before: null,
       request_id: 'req-abcdef123',
@@ -206,12 +206,13 @@ describe('AUD-01 denials and authentication events', () => {
       t,
       context: { [LOGIN_EMAIL_HASH_KEY]: emailHash('plain@example.test') },
     })
-    const afterError = collections[0]?.hooks?.afterError?.[0]
+    const usersCollection = collections.find((c) => c.slug === 'users')
+    const afterError = usersCollection?.hooks?.afterError?.[0]
     await afterError?.({
       error: new AuthenticationError(t),
       req,
       context: req.context,
-      collection: collections[0],
+      collection: usersCollection,
     } as never)
     const failed = await rows(`action = 'auth.login_failed'`)
     expect(failed.at(-1)?.after).toEqual({ emailHash: emailHash('plain@example.test') })

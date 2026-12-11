@@ -1,0 +1,385 @@
+/*
+ * Enosis CMS admin theme. Product surface ("Operate" mode): restrained colour, one system font family, dense but readable.
+ * Everything derives from @enosis/tokens (imported before this file in layout.tsx) and is mapped onto Payload's own theme
+ * variables, so Payload's components, our custom views and third-party widgets all follow the same palette in light and dark.
+ * No hex or px literals here: colours/spacing/radius come from tokens, sizes are rem/em so user zoom and font settings work.
+ */
+
+/* ───────── Scale and type ───────── */
+html {
+  font-size: 93.75%; /* Payload ships 13px; 15px at the browser default is the readable floor for long editing sessions */
+}
+:root {
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --admin-measure: 46rem; /* comfortable line length for prose fields */
+  --admin-radius: var(--radius-1);
+  --admin-focus: 0 0 0 0.125rem var(--theme-bg), 0 0 0 0.25rem var(--color-focus);
+  --style-radius-s: var(--radius-1);
+  --style-radius-m: var(--radius-1);
+  --style-radius-l: var(--radius-2);
+}
+body {
+  line-height: 1.55;
+  font-feature-settings: 'tnum' 1;
+}
+h1,
+h2,
+h3 {
+  letter-spacing: -0.01em;
+}
+
+/* ───────── Palette: light (default) ───────── */
+[data-theme='light'] {
+  --theme-bg: var(--color-surface);
+  --theme-text: var(--color-ink);
+  --theme-elevation-0: var(--color-surface);
+  --theme-elevation-50: var(--color-paper);
+  --theme-elevation-100: var(--color-tint);
+  --theme-elevation-150: var(--color-rule);
+  --theme-elevation-200: color-mix(in srgb, var(--color-rule) 80%, var(--color-border-control));
+  --theme-elevation-300: color-mix(in srgb, var(--color-rule) 50%, var(--color-border-control));
+  --theme-elevation-400: var(--color-border-control);
+  --theme-elevation-500: color-mix(in srgb, var(--color-border-control) 70%, var(--color-muted));
+  --theme-elevation-600: var(--color-muted);
+  --theme-elevation-700: color-mix(in srgb, var(--color-muted) 60%, var(--color-ink));
+  --theme-elevation-800: var(--color-ink);
+  --theme-elevation-900: var(--color-ink);
+  --theme-elevation-1000: var(--color-night);
+  --theme-success-500: var(--color-success);
+  --theme-error-500: var(--color-danger);
+  --theme-warning-500: #8a5300; /* tokens carry no warning colour: darkest amber that clears 4.5:1 on white; propose as a token */
+}
+/* ───────── Palette: dark (kept readable; derived from the night tokens) ───────── */
+[data-theme='dark'] {
+  --theme-bg: var(--color-night);
+  --theme-text: var(--color-on-night);
+  --theme-elevation-0: var(--color-night);
+  --theme-elevation-50: color-mix(in srgb, var(--color-night) 88%, var(--color-primary-bright));
+  --theme-elevation-100: color-mix(in srgb, var(--color-night) 78%, var(--color-primary-bright));
+  --theme-elevation-150: color-mix(in srgb, var(--color-night) 68%, var(--color-primary-bright));
+  --theme-elevation-400: color-mix(in srgb, var(--color-night) 40%, var(--color-muted-on-night));
+  --theme-elevation-600: var(--color-muted-on-night);
+  --theme-elevation-800: var(--color-on-night);
+  --theme-elevation-1000: var(--color-on-night);
+  --theme-success-500: color-mix(in srgb, var(--color-success) 40%, white);
+  --theme-error-500: var(--color-accent-on-night);
+  --admin-accent: var(--color-focus-on-night);
+  --color-focus: var(--color-focus-on-night);
+}
+
+/* ───────── Links, focus ───────── */
+a {
+  color: var(--color-link);
+}
+[data-theme='dark'] a {
+  color: var(--color-focus-on-night);
+}
+:focus-visible {
+  outline: none;
+  box-shadow: var(--admin-focus);
+}
+
+/* ───────── Buttons: one primary, calm secondaries ───────── */
+.btn {
+  border-radius: var(--admin-radius);
+  font-weight: 600;
+  min-block-size: 2.25rem;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+.btn--style-primary {
+  background: var(--color-primary);
+  color: var(--color-on-night);
+  border-color: var(--color-primary);
+}
+.btn--style-primary:hover:not(.btn--disabled) {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+[data-theme='dark'] .btn--style-primary {
+  background: var(--color-primary-bright);
+  border-color: var(--color-primary-bright);
+}
+.btn--style-secondary {
+  background: var(--theme-elevation-0);
+  color: var(--color-primary);
+  border: thin solid var(--theme-elevation-400);
+  box-shadow: none;
+}
+.btn--style-secondary:hover:not(.btn--disabled) {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+}
+.btn--style-secondary:hover:not(.btn--disabled) .btn__label {
+  color: var(--color-primary);
+}
+.btn--disabled,
+.btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ───────── Form controls ───────── */
+.field-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--theme-elevation-800);
+}
+.field-description {
+  color: var(--theme-elevation-600);
+  font-size: 0.85rem;
+}
+.field-type input,
+.field-type textarea,
+.field-type .rs__control {
+  border-radius: var(--admin-radius);
+  border-color: var(--theme-elevation-400);
+  background: var(--theme-elevation-0);
+}
+.field-type input:hover,
+.field-type textarea:hover,
+.field-type .rs__control:hover {
+  border-color: var(--theme-elevation-600);
+}
+.field-type input:focus,
+.field-type textarea:focus,
+.field-type .rs__control--is-focused {
+  border-color: var(--color-focus);
+  box-shadow: var(--admin-focus);
+}
+.field-type.textarea textarea,
+.field-type.text input {
+  max-inline-size: none;
+}
+.field-type.read-only input,
+.field-type.read-only textarea {
+  background: var(--theme-elevation-50);
+}
+
+/* ───────── Sidebar ───────── */
+.nav {
+  background: var(--theme-elevation-50);
+  border-inline-end: thin solid var(--theme-elevation-150);
+}
+.nav-group__toggle {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--theme-elevation-600);
+}
+.nav__link {
+  border-radius: var(--admin-radius);
+  padding-block: 0.35rem;
+  font-weight: 500;
+  color: var(--theme-elevation-800);
+}
+.nav__link:hover {
+  background: var(--theme-elevation-100);
+}
+.nav__link:has(.nav__link-indicator) {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+.nav__link-indicator {
+  background: var(--color-primary);
+  inline-size: 0.1875rem;
+  border-radius: var(--radius-1);
+}
+
+/* ───────── Lists and tables ───────── */
+.table table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.table th {
+  position: sticky;
+  inset-block-start: 0;
+  background: var(--theme-elevation-50);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--theme-elevation-600);
+  border-block-end: thin solid var(--theme-elevation-150);
+}
+.table tbody tr:nth-child(odd) {
+  background: transparent;
+}
+.table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--theme-elevation-50) 55%, transparent);
+}
+.table tbody tr:hover {
+  background: var(--color-primary-soft);
+}
+[data-theme='dark'] .table tbody tr:hover {
+  background: var(--theme-elevation-100);
+}
+.table td {
+  padding-block: 0.6rem;
+}
+.table a {
+  text-decoration: none;
+  font-weight: 600;
+}
+.table a:hover {
+  text-decoration: underline;
+}
+
+/* ───────── Document screen ───────── */
+/* Our workflow bar already shows the status chip and next step; Payload's own "Status: Draft" and "Created" repeat it. */
+.doc-controls__status,
+.doc-controls__meta .doc-controls__list-item:nth-child(4) {
+  display: none;
+}
+.doc-header {
+  border-block-end: thin solid var(--theme-elevation-150);
+}
+.doc-controls {
+  background: var(--theme-elevation-50);
+  border-block-end: thin solid var(--theme-elevation-150);
+}
+.doc-tab {
+  color: var(--theme-elevation-600);
+}
+.doc-tabs__tab--active {
+  color: var(--color-primary);
+  box-shadow: inset 0 -0.1875rem 0 var(--color-primary);
+}
+.tabs-field__tabs-wrap {
+  border-block-end: thin solid var(--theme-elevation-150);
+}
+.tabs-field__tab-button {
+  color: var(
+    --theme-elevation-600
+  ); /* Payload's default inactive tab fails 4.5:1 on the page background (it fades the label with opacity) */
+  opacity: 1;
+  font-weight: 600;
+  border-radius: var(--admin-radius) var(--admin-radius) 0 0;
+}
+.tabs-field__tab-button--active {
+  color: var(--color-primary);
+  opacity: 1;
+  box-shadow: inset 0 -0.1875rem 0 var(--color-primary);
+}
+.collapsible {
+  border-radius: var(--admin-radius);
+  border-color: var(--theme-elevation-150);
+}
+
+/* ───────── Rich text (Lexical): comfortable long-form editing ───────── */
+.rich-text-lexical .editor-container,
+.rich-text-lexical__wrap {
+  border-radius: var(--admin-radius);
+  border-color: var(--theme-elevation-400);
+}
+.rich-text-lexical .editor-scroller {
+  min-block-size: 18rem;
+}
+.rich-text-lexical .ContentEditable__root {
+  max-inline-size: var(--admin-measure);
+  margin-inline: auto;
+  padding: var(--space-5) var(--space-5);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+}
+.rich-text-lexical .ContentEditable__root p {
+  margin-block: 0 var(--space-4);
+}
+.rich-text-lexical .ContentEditable__root h2 {
+  margin-block: var(--space-6) var(--space-3);
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+.rich-text-lexical .ContentEditable__root h3 {
+  margin-block: var(--space-5) var(--space-2);
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+.rich-text-lexical .ContentEditable__root ul,
+.rich-text-lexical .ContentEditable__root ol {
+  margin-block: 0 var(--space-4);
+  padding-inline-start: var(--space-5);
+}
+.rich-text-lexical .ContentEditable__root li + li {
+  margin-block-start: var(--space-1);
+}
+.rich-text-lexical .ContentEditable__root blockquote {
+  margin-inline: 0;
+  padding-inline-start: var(--space-4);
+  border-inline-start: 0.25rem solid var(--color-primary-soft);
+  color: var(--theme-elevation-700);
+}
+.rich-text-lexical .fixed-toolbar {
+  background: var(--theme-elevation-50);
+  border-block-end: thin solid var(--theme-elevation-150);
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+/* ───────── Status colours shared by every custom surface (chips, badges) ───────── */
+.enosis-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border: thin solid currentcolor;
+}
+.enosis-status::before {
+  content: '';
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: currentcolor;
+}
+.enosis-status[data-status='draft'] {
+  color: var(--theme-elevation-600);
+  background: var(--theme-elevation-50);
+}
+.enosis-status[data-status='in_review'] {
+  color: var(--theme-warning-500);
+  background: color-mix(in srgb, var(--theme-warning-500) 10%, var(--theme-bg));
+}
+.enosis-status[data-status='changes_requested'] {
+  color: var(--theme-error-500);
+  background: color-mix(in srgb, var(--theme-error-500) 8%, var(--theme-bg));
+}
+.enosis-status[data-status='approved'] {
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+.enosis-status[data-status='scheduled'] {
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+.enosis-status[data-status='published'] {
+  color: var(--theme-success-500);
+  background: color-mix(in srgb, var(--theme-success-500) 10%, var(--theme-bg));
+}
+.enosis-status[data-status='archived'] {
+  color: var(--theme-elevation-600);
+  background: var(--theme-elevation-100);
+}
+
+/* ───────── Small screens: structural, not fluid ───────── */
+@media (max-width: 48em) {
+  html {
+    font-size: 100%;
+  }
+  .rich-text-lexical .ContentEditable__root {
+    padding: var(--space-4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}

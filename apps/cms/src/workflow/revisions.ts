@@ -11,7 +11,7 @@ import { hashOf } from './hash'
 
 export class WorkflowError extends Error {
   constructor(
-    readonly code: 'forbidden' | 'not_found' | 'own_revision' | 'stale_revision',
+    readonly code: 'forbidden' | 'not_found' | 'own_revision' | 'stale_revision' | 'override_reason',
     message: string,
   ) {
     super(message)
@@ -76,19 +76,38 @@ export async function recordApproval(
     decision: 'approved' | 'rejected'
     reviewer: { id: string; roles: string[] }
     comment?: string
+    /** Author approving their own work: needs `workflow.override` and a reason; stored on the approval and audited by the caller. */
+    overrideReason?: string
   },
-): Promise<void> {
+): Promise<{ override: boolean }> {
   if (!can(input.reviewer, KIND_CAPABILITY[input.kind]))
     throw new WorkflowError('forbidden', `Not allowed to review ${input.kind}.`)
   const rev = (await q(`select ${REV_COLS} from cms.revision where id=$1`, [input.revisionId])).rows[0]
   if (!rev) throw new WorkflowError('not_found', 'No such revision.')
   const row = toRevision(rev)
-  if (row.createdBy === input.reviewer.id)
-    throw new WorkflowError('own_revision', 'You cannot review your own revision.')
+  const own = row.createdBy === input.reviewer.id
+  const reason = input.overrideReason?.trim() ?? ''
+  if (own && input.decision === 'approved') {
+    if (!can(input.reviewer, 'workflow.override'))
+      throw new WorkflowError('own_revision', 'You cannot review your own revision.')
+    if (reason.length < 10)
+      throw new WorkflowError('override_reason', 'Approving your own work needs a reason of at least 10 characters.')
+  } else if (own) throw new WorkflowError('own_revision', 'You cannot review your own revision.')
+  const override = own && input.decision === 'approved'
   await q(
-    `insert into cms.approval(revision_id, kind, decision, reviewer_id, comment, content_hash) values ($1,$2,$3,$4,$5,$6)`,
-    [input.revisionId, input.kind, input.decision, input.reviewer.id, input.comment ?? null, row.contentHash],
+    `insert into cms.approval(revision_id, kind, decision, reviewer_id, comment, content_hash, override, override_reason) values ($1,$2,$3,$4,$5,$6,$7,$8)`,
+    [
+      input.revisionId,
+      input.kind,
+      input.decision,
+      input.reviewer.id,
+      input.comment ?? null,
+      row.contentHash,
+      override,
+      override ? reason : null,
+    ],
   )
+  return { override }
 }
 
 /**
@@ -105,7 +124,7 @@ export async function revisionApproval(
   if (!rev) throw new WorkflowError('not_found', 'No such revision.')
   const target = toRevision(rev)
   const res = await q(
-    `select a.kind, a.decision, a.reviewer_id, r.content_hash, r.reviewed_fields_hash
+    `select a.kind, a.decision, a.reviewer_id, a.override, r.content_hash, r.reviewed_fields_hash
        from cms.approval a join cms.revision r on r.id = a.revision_id
       where r.entity_type = $1 and r.entity_id = $2 and r.revision_no <= $3`,
     [rev['entity_type'], rev['entity_id'], target.revisionNo],
@@ -116,6 +135,7 @@ export async function revisionApproval(
     reviewerId: String(x['reviewer_id']),
     approvedContentHash: String(x['content_hash']).trim(),
     approvedReviewedHash: String(x['reviewed_fields_hash']).trim(),
+    override: x['override'] === true,
   }))
   return approvalStatus(
     requiredApprovals(needs),

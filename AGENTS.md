@@ -5,6 +5,8 @@ Corporate website CMS + public site for Enosis Solutions (enosisbd.com). **Not**
 
 **Phase 2 work in progress:** DSN-01 review draft and responsive checks in `design/prototypes/phase-2/` (doc 04 §63, doc 07 §6). The product and design sign-offs required by G3 are pending before UI-01.
 
+**Admin redesign (ADMN-02):** Super Admin role, audited self-approval override, dev-only MFA exemption, role-aware dashboard, grouped sidebar, tabbed editors (doc 04 §66, `docs/phase-2/cms-admin-audit.md`).
+
 **Admin follow-up:** ADMN-01 permission scans use synchronous field access checks while denied field writes retain their audit rows (doc 04 §64).
 
 ## Source of truth (read before changing anything)

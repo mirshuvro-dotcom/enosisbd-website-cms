@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { definePageCollection } from '../../src/collections/definePageCollection'
-import { ROLE_KEYS } from '../../src/access/permissions'
+import { ROLE_KEYS, can } from '../../src/access/permissions'
 import { startTestDb } from './helpers'
 
 // Slug 'article' is a real cms.entity_type, so audit rows also prove the entity mapping.
@@ -92,7 +92,7 @@ describe('MOD-01 page base: who may write what (Local API, access control on)', 
 
   it('other roles cannot create or update; everyone can read; nobody can delete through the API', async () => {
     const doc = await create('editor')
-    for (const role of ROLE_KEYS.filter((r) => r !== 'editor')) {
+    for (const role of ROLE_KEYS.filter((r) => !can({ roles: [r] }, 'content.edit'))) {
       await expect(create(role), `create ${role}`).rejects.toMatchObject({ status: 403 })
       await t.payload.find({ collection: 'article', ...(await t.as(role)) }) // read allowed for all six
     }

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Page } from '../../src/collections/Page'
-import { dashboardCounts } from '../../src/workflow/dashboard'
+import { dashboardOverview } from '../../src/workflow/overview'
 import { draftList } from '../../src/workflow/drafts'
 import { startTestDb } from './helpers'
 
@@ -31,23 +31,21 @@ const make = async (status: string) => {
     } as never)
 }
 
-describe('ADMN-01 dashboard counts', () => {
-  it('counts documents per workflow state for a user who can read content; nothing for one who cannot', async () => {
-    expect(await dashboardCounts(t.payload, (await t.as('editor')).user)).toEqual({
-      draft: 0,
-      in_review: 0,
-      approved: 0,
-    })
+describe('ADMN-01 dashboard overview', () => {
+  it('counts per workflow state and lists recent work, for a user who can read content; nothing for one who cannot', async () => {
+    const empty = await dashboardOverview(t.payload, (await t.as('editor')).user)
+    expect(empty?.counts).toEqual({ draft: 0, changes_requested: 0, in_review: 0, approved: 0 })
+    expect(empty?.recent).toEqual([])
     await make('draft')
     await make('draft')
     await make('in_review')
     await make('approved')
-    expect(await dashboardCounts(t.payload, (await t.as('analyst')).user)).toEqual({
-      draft: 2,
-      in_review: 1,
-      approved: 1,
-    })
-    expect(await dashboardCounts(t.payload, null)).toBeNull()
+    await make('changes_requested')
+    const seen = await dashboardOverview(t.payload, (await t.as('analyst')).user)
+    expect(seen?.counts).toEqual({ draft: 2, changes_requested: 1, in_review: 1, approved: 1 })
+    expect(seen?.recent).toHaveLength(5)
+    expect(seen?.recent[0]).toMatchObject({ collection: 'page', status: expect.any(String) as unknown })
+    expect(await dashboardOverview(t.payload, null)).toBeNull()
   })
 })
 

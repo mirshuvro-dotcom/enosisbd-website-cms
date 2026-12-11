@@ -55,3 +55,29 @@ describe('loadEnv (PLT-02 acceptance)', () => {
     expect(message).not.toContain(weak)
   })
 })
+
+describe('development MFA exemption (DEV_MFA_EXEMPT_EMAILS)', () => {
+  const local = { ...valid, NODE_ENV: 'development', DEV_MFA_EXEMPT_EMAILS: ' Dev@Example.com , ,dev@example.com ' }
+  it('is off by default', () => {
+    expect(loadEnv(valid).DEV_MFA_EXEMPT_EMAILS).toBeUndefined()
+  })
+  it('is accepted only on an isolated local environment', () => {
+    expect(() => loadEnv(local)).not.toThrow()
+    expect(() => loadEnv({ ...local, NODE_ENV: 'test' })).not.toThrow()
+  })
+  it('refuses to boot in production, however the rest is configured', () => {
+    expect(() => loadEnv({ ...local, NODE_ENV: 'production' })).toThrow(/DEV_MFA_EXEMPT_EMAILS: .*NODE_ENV/)
+  })
+  it('refuses a missing NODE_ENV default only when not development (fail closed)', () => {
+    expect(() => loadEnv({ ...local, NODE_ENV: 'staging' })).toThrow()
+  })
+  it('refuses a shared database or public URL (staging reachable by others)', () => {
+    expect(() => loadEnv({ ...local, DATABASE_URI: 'postgresql://u:p@db.internal.example.com:5432/x' })).toThrow(
+      /loopback\) database/,
+    )
+    expect(() => loadEnv({ ...local, PUBLIC_SITE_URL: 'https://staging.enosisbd.com' })).toThrow(/PUBLIC_SITE_URL/)
+  })
+  it('does not echo values in the error', () => {
+    expect(() => loadEnv({ ...local, NODE_ENV: 'production' })).not.toThrow(/dev@example\.com/i)
+  })
+})

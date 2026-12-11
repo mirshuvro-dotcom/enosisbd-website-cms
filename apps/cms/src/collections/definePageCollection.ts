@@ -32,19 +32,74 @@ interface PageCollectionOptions {
  * THE way to declare a page-like collection (service_category, service, industry, case_study, article, page):
  * shared base + SEO fields, drafts, RBAC from the permission matrix, audit hooks, native-publish block, no API delete.
  */
+/** Fields an editor reads and writes every day vs. record keeping that only matters when something is wrong. */
+const RECORD_FIELDS = [
+  'internalName',
+  'workflowStatus',
+  'versionNo',
+  'owner',
+  'reviewer',
+  'sourceId',
+  'createdBy',
+  'updatedBy',
+]
+
+/**
+ * One document screen for every page-like collection: Content (what the page says), Page sections (what it is made of),
+ * Search & sharing (SEO), Record (workflow and bookkeeping). Unnamed tabs only group fields in the UI: data paths, API,
+ * access rules and the section composer are unchanged.
+ */
+function documentTabs(base: Field[], own: Field[], sections: Field): Field {
+  const named = (f: Field) => ('name' in f ? f.name : '')
+  const record = base.filter((f) => RECORD_FIELDS.includes(named(f)))
+  const seo = base.filter((f) => named(f) === 'seo')
+  const content = base.filter((f) => !RECORD_FIELDS.includes(named(f)) && named(f) !== 'seo')
+  const statusColumn = record.map((f) =>
+    named(f) === 'workflowStatus'
+      ? ({ ...f, admin: { ...f.admin, components: { Cell: '/admin/StatusCell#StatusCell' } } } as Field)
+      : f,
+  )
+  return {
+    type: 'tabs',
+    tabs: [
+      {
+        label: 'Content',
+        fields: [
+          {
+            name: 'visibilitySummary',
+            type: 'ui',
+            admin: { components: { Field: '/admin/VisibilitySummary#VisibilitySummary' } },
+          },
+          ...content,
+          ...own,
+        ],
+      },
+      { label: 'Page sections', fields: [sections] },
+      { label: 'Search and sharing', fields: seo },
+      {
+        label: 'Record',
+        fields: statusColumn,
+      },
+    ],
+  }
+}
+
 export function definePageCollection(opts: PageCollectionOptions): CollectionConfig {
   const update: CollectionConfig['access'] = {
     update: allowAny('content.edit', 'seo.canonical.edit', ...(opts.alsoUpdatableBy ?? [])),
   }
+  const base = pageBase({ templateKeys: opts.templateKeys })
+  const own = opts.fields ?? []
+  const sections = sectionsField()
   return {
     slug: opts.slug,
     ...(opts.labels ? { labels: opts.labels } : {}),
-    custom: { pageLike: true },
     // Bulk edit would bypass the base-version check and the workflow; nobody may delete (archive instead). Bulk submit is /admin/drafts.
     disableBulkEdit: true,
     disableBulkDelete: true,
     admin: {
       useAsTitle: 'internalName',
+      defaultColumns: ['internalName', 'title', 'workflowStatus', 'updatedAt'],
       components: {
         edit: {
           // Direct publishing is forbidden (publish happens on /admin/publish): the editor submits for review instead. The slot also carries Preview (Payload's own Preview slot needs a `preview` URL).
@@ -66,6 +121,12 @@ export function definePageCollection(opts: PageCollectionOptions): CollectionCon
       afterChange: auditHooks.afterChange,
       afterDelete: auditHooks.afterDelete,
     },
-    fields: [...pageBase({ templateKeys: opts.templateKeys }), ...(opts.fields ?? []), sectionsField()],
+    // `declaredFields` keeps the flat, ordered definition (the schema contract that tests and docs read); `fields` is the same set laid out in tabs.
+    custom: { pageLike: true, declaredFields: [...base, ...own, sections] },
+    fields: [documentTabs(base, own, sections)],
   }
 }
+
+/** The flat, declared field list of a page-like collection (what the schema contract and tests describe), whatever its tab layout. */
+export const declaredFields = (c: CollectionConfig): Field[] =>
+  (c.custom as { declaredFields?: Field[] } | undefined)?.declaredFields ?? c.fields

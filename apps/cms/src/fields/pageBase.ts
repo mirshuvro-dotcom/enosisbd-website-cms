@@ -53,6 +53,7 @@ export const pageBase = (opts: { templateKeys: readonly [string, ...string[]] })
   { name: 'templateKey', type: 'select', required: true, options: [...opts.templateKeys], access: editorWrites },
   {
     name: 'workflowStatus',
+    label: 'Status',
     type: 'select',
     options: [...CONTENT_STATUSES],
     defaultValue: 'draft',

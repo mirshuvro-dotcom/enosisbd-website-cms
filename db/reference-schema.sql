@@ -17,7 +17,7 @@ CREATE SCHEMA IF NOT EXISTS ops;   -- outbox, leads, consent, audit, import logs
 -- ───────────────────────── enums ─────────────────────────
 CREATE TYPE cms.content_status AS ENUM ('draft','in_review','changes_requested','approved','scheduled','published','archived');
 CREATE TYPE cms.entity_type    AS ENUM ('service_category','service','service_offer','industry','case_study','article','author','page','technology','client','testimonial','resource','form','navigation','site_settings','shared_block');
-CREATE TYPE cms.role_key       AS ENUM ('administrator','editor','subject_reviewer','seo_reviewer','publisher','analyst');
+CREATE TYPE cms.role_key       AS ENUM ('superadmin','administrator','editor','subject_reviewer','seo_reviewer','publisher','analyst');
 CREATE TYPE cms.service_variant AS ENUM ('standard','technical','conversion');   -- the three service templates (docs/phase-0/05 §4)
 CREATE TYPE cms.index_policy   AS ENUM ('index','noindex');
 CREATE TYPE cms.route_state    AS ENUM ('reserved','live','withdrawn','retired');
@@ -299,7 +299,12 @@ BEGIN
 END $$;
 CREATE TRIGGER revision_sequence BEFORE INSERT ON cms.revision FOR EACH ROW EXECUTE FUNCTION cms.revision_sequence();
 
--- An approval is bound to the exact content it was made on, and never by the revision's own author (4-eyes).
+-- An approval is bound to the exact content it was made on, and never by the revision's own author (4-eyes),
+-- except an explicit override (migration roles_override): override=true with a reason of >= 10 characters.
+ALTER TABLE cms.approval
+  ADD COLUMN override boolean NOT NULL DEFAULT false,
+  ADD COLUMN override_reason text,
+  ADD CONSTRAINT approval_override_reason_ck CHECK (NOT override OR length(btrim(coalesce(override_reason, ''))) >= 10);
 CREATE FUNCTION cms.approval_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE r cms.revision%ROWTYPE;
 BEGIN
@@ -307,7 +312,7 @@ BEGIN
   IF NEW.content_hash <> r.content_hash THEN
     RAISE EXCEPTION 'approval content_hash does not match the revision' USING ERRCODE = 'check_violation';
   END IF;
-  IF r.created_by IS NOT NULL AND NEW.reviewer_id = r.created_by THEN
+  IF r.created_by IS NOT NULL AND NEW.reviewer_id = r.created_by AND NOT NEW.override THEN
     RAISE EXCEPTION 'the author of a revision cannot review it' USING ERRCODE = 'check_violation';
   END IF;
   RETURN NEW;

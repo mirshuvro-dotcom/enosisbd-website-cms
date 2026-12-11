@@ -36,10 +36,12 @@ import {
 } from '../publish/publish'
 import { schedulePublish } from '../publish/schedule'
 import { findStaleEmbeds, refreshStaleEmbeds } from '../publish/refresh'
+import { documentWorkflowState } from './documentState'
 import {
   HttpError,
   assertPublishable,
   markPublished,
+  approveAll,
   recordDecision,
   sqlOf,
   submitForReview,
@@ -130,12 +132,23 @@ const guard = async (req: PayloadRequest, fn: () => Promise<Response>): Promise<
   }
 }
 
+const approveAllBody = z.object({
+  /** Optional: when absent the latest revision is approved (a document in review cannot change without leaving review). */
+  contentHash: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
+  comment: z.string().max(2000).optional(),
+  overrideReason: z.string().trim().max(1000).optional(),
+})
+
 const decisionBody = z
   .object({
     kind: z.enum(['content', 'seo', 'legal']),
     decision: z.enum(['approved', 'rejected']),
     contentHash: z.string().regex(/^[a-f0-9]{64}$/),
     comment: z.string().max(2000).optional(),
+    overrideReason: z.string().trim().max(1000).optional(),
   })
   // A rejection tells the editor what to change: it needs a comment (WFL-02).
   .refine((b) => b.decision !== 'rejected' || (b.comment ?? '').trim() !== '', {
@@ -252,8 +265,46 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
           return problem(400, 'Invalid request', req, {
             errors: parsed.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })),
           })
-        const { comment, ...rest } = parsed.data
-        const r = await recordDecision(req, entityType, id, { ...rest, ...(comment ? { comment } : {}) })
+        const { comment, overrideReason, ...rest } = parsed.data
+        const r = await recordDecision(req, entityType, id, {
+          ...rest,
+          ...(comment ? { comment } : {}),
+          ...(overrideReason ? { overrideReason } : {}),
+        })
+        return Response.json(r, { status: 201 })
+      }),
+  }
+
+  const documentStateEndpoint: Endpoint = {
+    path: '/admin/v1/:entityType/:id/workflow-state',
+    method: 'get',
+    handler: (req) =>
+      guard(req, async () => {
+        const entityType = entityTypeOf(req)
+        const id = param(req, 'id')
+        if (!entityType || !UUID.safeParse(id).success) return problem(404, 'Not found', req)
+        return Response.json(await documentWorkflowState(req, entityType, id))
+      }),
+  }
+
+  const approveAllEndpoint: Endpoint = {
+    path: '/admin/v1/:entityType/:id/approve-all',
+    method: 'post',
+    handler: (req) =>
+      guard(req, async () => {
+        const entityType = entityTypeOf(req)
+        const id = param(req, 'id')
+        if (!entityType || !UUID.safeParse(id).success) return problem(404, 'Not found', req)
+        const parsed = approveAllBody.safeParse(await body(req))
+        if (!parsed.success)
+          return problem(400, 'Invalid request', req, {
+            errors: parsed.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })),
+          })
+        const r = await approveAll(req, entityType, id, {
+          ...(parsed.data.contentHash ? { contentHash: parsed.data.contentHash } : {}),
+          ...(parsed.data.comment ? { comment: parsed.data.comment } : {}),
+          ...(parsed.data.overrideReason ? { overrideReason: parsed.data.overrideReason } : {}),
+        })
         return Response.json(r, { status: 201 })
       }),
   }
@@ -528,6 +579,8 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
     visibilityEndpoint,
     submitReviewEndpoint,
     decisionEndpoint,
+    approveAllEndpoint,
+    documentStateEndpoint,
     publishQueueEndpoint,
     publishEndpoint,
     rollbackEndpoint,

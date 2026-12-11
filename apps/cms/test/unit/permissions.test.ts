@@ -21,9 +21,18 @@ const ROWS: Record<string, Capability | [Capability, Capability]> = {
   'Waive a waivable finding': 'findings.waive',
   'Delete referenced entity': 'delete.referenced',
   'Read content, reports, audit log': 'read.content',
+  'Approve your own work (audited override, reason required)': 'workflow.override',
   'Read lead data (`ops.*`)': 'leads.read',
 }
-const COLS: Role[] = ['administrator', 'editor', 'subject_reviewer', 'seo_reviewer', 'publisher', 'analyst']
+const COLS: Role[] = [
+  'superadmin',
+  'administrator',
+  'editor',
+  'subject_reviewer',
+  'seo_reviewer',
+  'publisher',
+  'analyst',
+]
 
 function docMatrix(): { label: string; cells: string[] }[] {
   const md = readFileSync(resolve(import.meta.dirname, '../../../../docs/phase-0/06-admin-roles-workflow.md'), 'utf8')
@@ -86,8 +95,9 @@ describe('permission matrix == docs/phase-0/06 §1 (AUTH-01)', () => {
     expect(can({ roles: ['editor', 'seo_reviewer'] }, 'publish')).toBe(false)
   })
 
-  it('has exactly the six roles from the spec', () => {
+  it('has the spec roles plus Super Admin', () => {
     expect([...ROLE_KEYS]).toEqual([
+      'superadmin',
       'administrator',
       'editor',
       'subject_reviewer',

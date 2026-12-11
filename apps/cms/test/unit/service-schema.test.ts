@@ -4,16 +4,17 @@ import { Service } from '../../src/collections/Service'
 import { ServiceCategory } from '../../src/collections/ServiceCategory'
 import { ServiceOffer } from '../../src/collections/ServiceOffer'
 import { collections } from '../../src/collections'
+import { declaredFields } from '../../src/collections/definePageCollection'
 
 const own = (c: CollectionConfig, skipBase = 0): string[] =>
-  c.fields
+  declaredFields(c)
     .slice(skipBase)
     .flatMap((f: Field) =>
       'name' in f && f.name !== 'sections'
         ? [`${f.name}:${f.type}${'required' in f && f.required === true ? '*' : ''}`]
         : [],
     )
-const baseCount = ServiceCategory.fields.length - 4 // minus 3 own fields and the generated `sections` field
+const baseCount = declaredFields(ServiceCategory).length - 4 // minus 3 own fields and the generated `sections` field
 
 describe('MOD-02 collection schemas', () => {
   it('service category: identity fields only', () => {

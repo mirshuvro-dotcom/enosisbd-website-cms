@@ -1,6 +1,6 @@
 import type { CollectionConfig, Field } from 'payload'
 import { describe, expect, it } from 'vitest'
-import { definePageCollection } from '../../src/collections/definePageCollection'
+import { declaredFields, definePageCollection } from '../../src/collections/definePageCollection'
 import { collections } from '../../src/collections'
 import { PAGE_BASE_FIELD_NAMES } from '../../src/fields/pageBase'
 
@@ -25,7 +25,7 @@ const sample = definePageCollection({ slug: 'samples', templateKeys: ['standard'
 describe('pageBase + seoRecord schema snapshot (MOD-01)', () => {
   it('has exactly these fields with exactly this write policy', () => {
     // - = no field-level rule (collection access applies). server-only = no API caller may write it.
-    expect(rows(sample.fields)).toEqual([
+    expect(rows(declaredFields(sample))).toEqual([
       ['internalName', 'text', 'true', 'content.edit', 'content.edit'],
       ['title', 'text', 'true', 'content.edit', 'content.edit'],
       ['h1', 'text', 'false', 'content.edit', 'content.edit'],
@@ -79,18 +79,18 @@ describe('pageBase + seoRecord schema snapshot (MOD-01)', () => {
       fields: [{ name: 'displayOrder', type: 'number' }],
     })
     expect(
-      rows(c.fields)
+      rows(declaredFields(c))
         .map((r) => r[0])
         .slice(-2),
     ).toEqual(['displayOrder', 'sections']) // own fields come before the generated sections field
-    expect(rows(c.fields).length).toBe(rows(sample.fields).length + 1)
+    expect(rows(declaredFields(c)).length).toBe(rows(declaredFields(sample)).length + 1)
   })
 })
 
 describe('no copy-paste of the page base (MOD-01 acceptance: one shared definition)', () => {
   // A bare `slug`/`workflowStatus` is allowed on plain entities (technology, author); templateKey, internalName and an SEO record mean a routable page.
   const identity = ['templateKey', 'internalName']
-  const names = (c: CollectionConfig) => c.fields.flatMap((f) => ('name' in f ? [f.name] : []))
+  const names = (c: CollectionConfig) => declaredFields(c).flatMap((f) => ('name' in f ? [f.name] : []))
 
   it('every collection that has page identity fields was built by definePageCollection', () => {
     for (const c of collections) {

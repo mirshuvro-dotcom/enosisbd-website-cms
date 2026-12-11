@@ -4,6 +4,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react'
 import { blankValue, checkValue, prune } from '@enosis/sections'
 import type { FormNode, GroupNode, ListNode, TextNode } from '@enosis/sections'
 import styles from './composer.module.css'
+import { toggleMark, type Mark } from './markup'
 
 type Json = Record<string, unknown>
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -273,6 +274,47 @@ function RefPicker(p: NodeProps<TextNode> & { target: NonNullable<TextNode['refT
   )
 }
 
+/**
+ * Bold / italic / code for the narrative blocks (the only inline markup they accept; links go through the entity picker, so no
+ * typed URLs). Works on the textarea's selection and keeps it, so the toolbar never needs to know the markup syntax by heart.
+ */
+function FormatToolbar(props: { target: string; value: string; onChange: (v: string) => void }) {
+  const apply = (mark: Mark) => {
+    const el = document.getElementById(props.target) as HTMLTextAreaElement | null
+    if (!el) return
+    const r = toggleMark(props.value, el.selectionStart, el.selectionEnd, mark)
+    props.onChange(r.value)
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(r.start, r.end)
+    })
+  }
+  const BUTTONS: { mark: Mark; label: string; face: string }[] = [
+    { mark: 'bold', label: 'Bold', face: 'B' },
+    { mark: 'italic', label: 'Italic', face: 'I' },
+    { mark: 'code', label: 'Code', face: '</>' },
+  ]
+  return (
+    <div role="toolbar" aria-label="Text formatting" className={styles['toolbar']}>
+      {BUTTONS.map((b) => (
+        <button
+          key={b.mark}
+          type="button"
+          className={styles['tool']}
+          aria-label={b.label}
+          title={b.label}
+          onClick={() => {
+            apply(b.mark)
+          }}
+        >
+          <span data-mark={b.mark}>{b.face}</span>
+        </button>
+      ))}
+      <span className={styles['toolHint']}>Select words, then format. Lists: one item per line.</span>
+    </div>
+  )
+}
+
 function Text(p: NodeProps<TextNode>) {
   if (p.node.refTarget) return <RefPicker {...p} target={p.node.refTarget} />
   const text = typeof p.value === 'string' ? p.value : ''
@@ -295,14 +337,20 @@ function Text(p: NodeProps<TextNode>) {
       {(id) => (
         <>
           {p.node.multiline ? (
-            <textarea
-              id={id}
-              rows={4}
-              {...common}
-              onChange={(e) => {
-                p.onChange(e.target.value)
-              }}
-            />
+            <>
+              {p.node.key === 'text' && !p.readOnly ? (
+                <FormatToolbar target={id} value={text} onChange={p.onChange} />
+              ) : null}
+              <textarea
+                id={id}
+                rows={p.node.key === 'text' ? 7 : 4}
+                {...common}
+                className={cx(styles['input'], styles['prose'])}
+                onChange={(e) => {
+                  p.onChange(e.target.value)
+                }}
+              />
+            </>
           ) : (
             <input
               id={id}

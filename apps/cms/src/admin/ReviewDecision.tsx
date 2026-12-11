@@ -11,7 +11,13 @@ const LABEL: Record<Kind, string> = { content: 'content and claims', seo: 'SEO',
  * the document meanwhile the server answers 409 and this form says so (it never decides on stale content). A rejection needs a
  * comment; the server enforces both rules, this form only explains them.
  */
-export function ReviewDecision(props: { entityType: string; id: string; contentHash: string; kinds: Kind[] }) {
+export function ReviewDecision(props: {
+  entityType: string
+  id: string
+  contentHash: string
+  kinds: Kind[]
+  needsOverride?: boolean
+}) {
   const router = useRouter()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -21,6 +27,11 @@ export function ReviewDecision(props: { entityType: string; id: string; contentH
     const form = e.currentTarget.form
     const comment = (new FormData(form ?? undefined).get('comment') as string | null)?.trim() ?? ''
     if (!kind) return
+    const reason = (new FormData(form ?? undefined).get('overrideReason') as string | null)?.trim() ?? ''
+    if (props.needsOverride && decision === 'approved' && reason.length < 10) {
+      setError('You wrote this revision. Give a reason of at least 10 characters to approve it yourself.')
+      return
+    }
     if (decision === 'rejected' && comment === '') {
       setError('Say what the editor should change before rejecting.')
       return
@@ -32,7 +43,13 @@ export function ReviewDecision(props: { entityType: string; id: string; contentH
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ kind, decision, contentHash: props.contentHash, ...(comment ? { comment } : {}) }),
+        body: JSON.stringify({
+          kind,
+          decision,
+          contentHash: props.contentHash,
+          ...(comment ? { comment } : {}),
+          ...(props.needsOverride && decision === 'approved' ? { overrideReason: reason } : {}),
+        }),
       })
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { title?: string }
@@ -73,6 +90,12 @@ export function ReviewDecision(props: { entityType: string; id: string; contentH
       ) : (
         <p className={styles['note']}>Your review: {kind ? LABEL[kind] : ''}</p>
       )}
+      {props.needsOverride ? (
+        <>
+          <label htmlFor={`o-${props.id}`}>Reason for approving your own work (recorded and audited)</label>
+          <input id={`o-${props.id}`} name="overrideReason" maxLength={1000} />
+        </>
+      ) : null}
       <label htmlFor={`c-${props.id}`}>Comment (required to reject)</label>
       <textarea id={`c-${props.id}`} name="comment" maxLength={2000} />
       <div className={styles['actions']}>

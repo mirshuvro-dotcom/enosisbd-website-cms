@@ -61,6 +61,9 @@ importers:
       '@enosis/snapshot-builder':
         specifier: workspace:*
         version: link:../../packages/snapshot-builder
+      '@enosis/tokens':
+        specifier: workspace:*
+        version: link:../../packages/tokens
       '@enosis/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -131,12 +134,12 @@ importers:
       '@enosis/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@enosis/seo':
-        specifier: workspace:*
-        version: link:../../packages/seo
       '@enosis/sections':
         specifier: workspace:*
         version: link:../../packages/sections
+      '@enosis/seo':
+        specifier: workspace:*
+        version: link:../../packages/seo
       '@enosis/ui':
         specifier: workspace:*
         version: link:../../packages/ui

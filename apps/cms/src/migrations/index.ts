@@ -40,6 +40,8 @@ import * as migration_20261210_044552_sct_02k_offer_variants from './20261210_04
 import * as migration_20261210_045740_sct_02l_media_text from './20261210_045740_sct_02l_media_text'
 import * as migration_20261210_050442_sct_02m_entity_cards from './20261210_050442_sct_02m_entity_cards'
 import * as migration_20261210_103057_sct_templates from './20261210_103057_sct_templates'
+import * as migration_20261211_100000_roles_enum from './20261211_100000_roles_enum'
+import * as migration_20261211_100100_roles_override from './20261211_100100_roles_override'
 
 export const migrations = [
   {
@@ -246,5 +248,15 @@ export const migrations = [
     up: migration_20261210_103057_sct_templates.up,
     down: migration_20261210_103057_sct_templates.down,
     name: '20261210_103057_sct_templates',
+  },
+  {
+    up: migration_20261211_100000_roles_enum.up,
+    down: migration_20261211_100000_roles_enum.down,
+    name: '20261211_100000_roles_enum',
+  },
+  {
+    up: migration_20261211_100100_roles_override.up,
+    down: migration_20261211_100100_roles_override.down,
+    name: '20261211_100100_roles_override',
   },
 ]
