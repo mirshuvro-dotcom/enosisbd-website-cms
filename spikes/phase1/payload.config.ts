@@ -51,7 +51,7 @@ const publish: Endpoint = { path: '/publish', method: 'post', handler: async (re
 } }
 
 export default buildConfig({
-  secret: 'spike-secret-spike-secret-1234567890',
+  secret: process.env.PAYLOAD_SECRET ?? (() => { throw new Error('PAYLOAD_SECRET is required') })(),
   db: postgresAdapter({ pool: { connectionString: process.env.DATABASE_URI! }, push: true }),
   editor: lexicalEditor(),
   collections: [Users, Services],
