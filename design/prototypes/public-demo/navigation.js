@@ -107,3 +107,50 @@ menu?.addEventListener('keydown', (event) => {
 compact.addEventListener('change', () => {
   if (!compact.matches) setDrawer(false, false)
 })
+
+const trustFigures = document.querySelectorAll(
+  '.demo-redesigned-home #trust .home-evidence dd, .demo-redesigned-home #trust .home-facts dd > strong',
+)
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+function countUp(figure) {
+  const finalValue = figure.textContent
+  const match = /^(\d+)\+?$/.exec(finalValue)
+  if (!match || reducedMotion.matches) return
+  const target = Number(match[1])
+  if (!Number.isSafeInteger(target) || target <= 0) return
+
+  // Keep the final value in the accessibility tree and reserve its layout space.
+  const final = document.createElement('span')
+  final.textContent = finalValue
+  const animated = document.createElement('span')
+  animated.setAttribute('aria-hidden', 'true')
+  animated.textContent = '0'
+  figure.classList.add('home-count')
+  figure.replaceChildren(final, animated)
+
+  const start = performance.now()
+  const duration = 800
+  function frame(now) {
+    const progress = Math.max(0, Math.min(1, (now - start) / duration))
+    if (progress === 1 || reducedMotion.matches) {
+      figure.replaceChildren(finalValue)
+      figure.classList.remove('home-count')
+      return
+    }
+    animated.textContent = String(Math.floor(target * (1 - (1 - progress) ** 3)))
+    requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+}
+
+if (trustFigures.length && 'IntersectionObserver' in window && !reducedMotion.matches) {
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.intersectionRatio < 0.5) continue
+      observer.unobserve(entry.target)
+      countUp(entry.target)
+    }
+  }, { threshold: 0.5 })
+  for (const figure of trustFigures) observer.observe(figure)
+}

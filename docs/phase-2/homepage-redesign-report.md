@@ -44,12 +44,12 @@ The local CMS preview uses the existing draft where content is available. The de
 | # | Section | Representation |
 | --- | --- | --- |
 | 1 | Hero | Deep navy with a crimson corner glow and a faint arc, the reference's isometric engineering illustration feathered into the background, and pill Contact and Our Work actions with chevrons. |
-| 2 | Trust and credibility | Attributed founding year, headquarters, rating and review count. |
-| 3 | About | Company overview and About link. The brief calls for an authentic team or office photo when one is approved. |
-| 4 | Business challenges | Six buyer challenges and engineering responses. |
-| 5 | Services | Seven capability groups and CMS service links. |
+| 2 | Trust and credibility | White background with dark figures and red rules. The four figures come from the Enosis Solutions homepage. Each counts up once when visible, with final values shown immediately for reduced motion. |
+| 3 | About | A solid white panel surrounded by a pale dotted section background. The heading sits beside the CMS overview and About link on wide screens. Mobile stacks the heading and copy. The layout follows the brief's text-only option pending an approved Enosis team or office photo. |
+| 4 | Business challenges | Six CMS challenge and response cards in a responsive grid, followed by a contact action when the contact page is available. |
+| 5 | Services | CMS capability cards with full-card links where destinations are available. The grid adapts from one to three columns, with engineering partnerships featured in a full-width row. The services link sits beside the heading on wide screens and beneath it on mobile. |
 | 6 | Featured work | Three supplied concept illustrations and a link to the public project portfolio. |
-| 7 | AI-enabled engineering | Engineering oversight copy, supplied diagram and the methodology link. |
+| 7 | AI-enabled engineering | CMS principles and outlined Engineering Approach link beside a responsive navy workflow panel. The panel uses the requested tagline and illustrates Assist, Verify and Release with human oversight throughout. |
 | 8 | Industries | Eight illustrated themes, a link to the industry hub and links to matching CMS pages where available. |
 | 9 | Quick-start | Six assessments and audit or proof-of-concept options with CMS links. |
 | 10 | Engagement models | Four engagement models and a link for comparison. |
