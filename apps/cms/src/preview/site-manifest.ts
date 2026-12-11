@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { SOCIAL_NETWORKS } from '@enosis/content-rules'
 import { BLOCK_KINDS } from '@enosis/sections'
 import { z } from 'zod'
 
@@ -36,6 +37,7 @@ const manifest = z.object({
   settings: z.object({
     organization: z.object({ displayName: z.string() }),
     contacts: z.object({ email: z.email(), phone: z.string(), address: z.string() }),
+    social: z.array(z.object({ network: z.enum(SOCIAL_NETWORKS), url: z.url() })).optional(),
   }),
   sources: z.record(z.string(), z.url()),
 })

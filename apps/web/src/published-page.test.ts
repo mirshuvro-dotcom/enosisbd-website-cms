@@ -95,7 +95,7 @@ describe('published homepage', () => {
     expect(await renderPublished(home, shell)).not.toContain('home-ai-workflow')
   })
 
-  it('renders the light-background logo and offers working contact options in the closing section', async () => {
+  it('renders the correct logo on each surface, social links and closing contact options', async () => {
     const closing = {
       type: 'cta_block',
       anchor: 'contact',
@@ -108,11 +108,21 @@ describe('published homepage', () => {
       { ...home, sections: [...home.sections, closing] },
       {
         ...shell,
-        settings: { contacts: { email: 'hello@example.test' } },
+        settings: {
+          contacts: { email: 'hello@example.test' },
+          social: [
+            { network: 'linkedin', url: 'https://www.linkedin.com/company/example' },
+            { network: 'facebook', url: 'https://example.test/invalid-profile' },
+          ],
+        },
       },
     )
     expect(html).toMatch(/class="wordmark"[^>]*><img src="\/site-assets\/enosis-logo-light\.svg"/)
-    expect(html).toMatch(/class="site-footer-brand"[^>]*><img src="\/site-assets\/enosis-logo-light\.svg"/)
+    expect(html).toMatch(/class="site-footer-brand"[^>]*><img src="\/site-assets\/enosis-logo\.png"/)
+    expect(html).toContain('href="https://www.linkedin.com/company/example">LinkedIn')
+    expect(html).not.toContain('invalid-profile')
+    expect(html).toContain('class="site-footer-top" href="#top"')
+    expect(html).toContain('<body id="top" tabindex="-1"')
     const contact = html.slice(html.indexOf('<section id="contact"'))
     expect(contact).toContain('href="/contact">Get in touch')
     expect(contact).toContain('href="mailto:hello@example.test">Email Enosis')
