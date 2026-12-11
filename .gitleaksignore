@@ -1,6 +1,6 @@
 # Reviewed false positive: a throwaway dev string in the Phase 1 spike config
-# (spikes/phase1/payload.config.ts), introduced in f002752. Not a credential and
+# (spikes/phase1/payload.config.ts), introduced in 3d77630. Not a credential and
 # not used by any deployment; the current file reads PAYLOAD_SECRET from the env.
 # History is not rewritten, so this exact finding (commit + file + line) is
 # suppressed. Do not add broader rules or path allowlists here.
-f0027525d16b4eb945aba8d465dd0768e8e291b5:spikes/phase1/payload.config.ts:generic-api-key:54
+3d77630f254f798691e16ca3f5dd4ccc06eda86c:spikes/phase1/payload.config.ts:generic-api-key:54
