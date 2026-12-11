@@ -196,6 +196,7 @@ paths:
     post:
       tags: [Workflow]
       operationId: changePublicationVisibility
+      security: [{session: []}]
       summary: Withdraw a live page or restore its last published revision
       description: Requires Publisher with two-step sign-in. Restoration revalidates the last published revision under the publish lock. The editable draft is independent.
       parameters:

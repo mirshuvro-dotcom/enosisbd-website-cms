@@ -29,7 +29,8 @@ const privacy = {
   'referrer-policy': 'no-referrer',
 }
 const assetFiles = new Map<string, [string, string]>([
-  ['hero-engineering.svg', ['homepage-assets/hero-engineering.svg', 'image/svg+xml']],
+  ['hero-engineering.webp', ['homepage-assets/hero-engineering.webp', 'image/webp']],
+  ['hero-engineering-480.webp', ['homepage-assets/hero-engineering-480.webp', 'image/webp']],
   ['ai-engineering.svg', ['homepage-assets/ai-engineering.svg', 'image/svg+xml']],
   ['demo.css', ['demo.css', 'text/css']],
   ['concepts.css', ['../phase-2/concepts.css', 'text/css']],

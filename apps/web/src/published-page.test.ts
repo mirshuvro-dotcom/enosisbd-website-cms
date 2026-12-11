@@ -47,6 +47,12 @@ describe('published homepage', () => {
     const html = await renderPublished(home, shell)
     expect(html.match(/<h1\b/g)).toHaveLength(1)
     expect(html).toContain('CMS hero introduction')
+    expect(html).toContain(
+      'src="/site-assets/hero-engineering.webp" srcset="/site-assets/hero-engineering-480.webp 480w, /site-assets/hero-engineering.webp 724w"',
+    )
+    expect(html).toMatch(
+      /<img class="home-illustration home-hero-art"[^>]*alt="" width="724" height="828" fetchpriority="high"/,
+    )
     expect(html).toContain('CMS social title')
     expect(html).toContain('"@type":"Organization"')
     expect(html).toContain('href="/contact">Get in touch')
@@ -61,11 +67,11 @@ describe('published homepage', () => {
     expect(html.match(/<h1\b/g)).toHaveLength(1)
     expect(html.indexOf('Quick start explanation')).toBeLessThan(html.indexOf('Editable overview'))
     expect(html).not.toContain('Custom eyebrow')
-    expect(html).not.toContain('hero-engineering.svg')
+    expect(html).not.toContain('hero-engineering')
     expect(html).not.toContain('Get in touch')
   })
 
-  it('renders the dark-header logo and offers working contact options in the closing section', async () => {
+  it('renders the light-background logo and offers working contact options in the closing section', async () => {
     const closing = {
       type: 'cta_block',
       anchor: 'contact',
@@ -81,11 +87,40 @@ describe('published homepage', () => {
         settings: { contacts: { email: 'hello@example.test' } },
       },
     )
-    expect(html).toMatch(/class="wordmark"[^>]*><img src="\/site-assets\/enosis-logo\.png"/)
+    expect(html).toMatch(/class="wordmark"[^>]*><img src="\/site-assets\/enosis-logo-light\.svg"/)
     expect(html).toMatch(/class="site-footer-brand"[^>]*><img src="\/site-assets\/enosis-logo-light\.svg"/)
     const contact = html.slice(html.indexOf('<section id="contact"'))
     expect(contact).toContain('href="/contact">Get in touch')
     expect(contact).toContain('href="mailto:hello@example.test">Email Enosis')
     expect(contact).not.toContain('<fieldset')
+  })
+
+  it('adds a compact-header menu control that drives the CMS navigation list, without duplicating links', async () => {
+    const html = await renderPublished(home, {
+      ...shell,
+      navigation: {
+        header: [
+          {
+            id: 'services',
+            label: 'Services',
+            children: [{ id: 'ca', label: 'Code Audit', href: '/services/code-audit' }],
+          },
+        ],
+        utility: [{ id: 'talk', label: 'Let’s Talk', href: '/contact' }],
+        footer: [],
+      },
+    })
+    expect(html).toContain('width=device-width, initial-scale=1, viewport-fit=cover')
+    expect(html).toMatch(
+      /<button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-navigation">/,
+    )
+    expect(html).toMatch(
+      /<nav id="site-navigation" aria-label="Main navigation"><button type="button" class="nav-close" aria-label="Close menu">/,
+    )
+    const header = html.slice(html.indexOf('<header class="mast">'), html.indexOf('</header>'))
+    expect(header.match(/href="\/services\/code-audit"/g)).toHaveLength(1)
+    expect(html.match(/<nav aria-label="Main navigation"|<nav id="site-navigation"/g)).toHaveLength(1)
+    expect(html).toContain('<noscript><style>')
+    expect(html.match(/<h1\b/g)).toHaveLength(1)
   })
 })

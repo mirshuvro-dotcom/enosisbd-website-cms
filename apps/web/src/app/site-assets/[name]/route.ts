@@ -9,8 +9,12 @@ const assets = new Map([
   ['demo.css', { path: design + '/public-demo/demo.css', type: 'text/css' }],
   ['navigation.js', { path: design + '/public-demo/navigation.js', type: 'text/javascript; charset=utf-8' }],
   [
-    'hero-engineering.svg',
-    { path: design + '/public-demo/homepage-assets/hero-engineering.svg', type: 'image/svg+xml' },
+    'hero-engineering.webp',
+    { path: design + '/public-demo/homepage-assets/hero-engineering.webp', type: 'image/webp' },
+  ],
+  [
+    'hero-engineering-480.webp',
+    { path: design + '/public-demo/homepage-assets/hero-engineering-480.webp', type: 'image/webp' },
   ],
   ['ai-engineering.svg', { path: design + '/public-demo/homepage-assets/ai-engineering.svg', type: 'image/svg+xml' }],
   ['outfit-latin-wght-normal.woff2', { path: font + 'outfit-latin-wght-normal.woff2', type: 'font/woff2' }],
