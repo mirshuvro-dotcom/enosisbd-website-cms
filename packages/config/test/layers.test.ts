@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest'
 
 const root = resolve(import.meta.dirname, '../../..')
 const config = resolve(root, 'packages/config/dependency-cruiser.cjs')
-const bin = resolve(root, 'node_modules/.bin/depcruise')
+const bin = resolve(root, 'node_modules/dependency-cruiser/bin/dependency-cruise.mjs')
 const cruise = (fixture: string) =>
-  spawnSync(bin, ['apps', 'packages', '--config', config, '--output-type', 'err-long'], {
+  spawnSync(process.execPath, [bin, 'apps', 'packages', '--config', config, '--output-type', 'err-long'], {
     cwd: resolve(root, 'packages/config/fixtures', fixture),
     encoding: 'utf8',
   })

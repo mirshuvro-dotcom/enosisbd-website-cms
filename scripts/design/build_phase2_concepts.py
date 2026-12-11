@@ -1,4 +1,4 @@
-"""Generate the DSN-01 review pages from workbook seed identities and labeled copy gaps."""
+"""Generate the DSN-01 review pages from the workbook and corporate demo sources."""
 
 import json
 from html import escape
@@ -7,6 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "design/prototypes/phase-2"
+DEMO = json.loads((OUT.parent / "public-demo/content.json").read_text(encoding="utf-8"))
 
 
 def seed(name):
@@ -43,9 +44,9 @@ def listing(items, extra_class=""):
 
 def page(key, title, label, intro, body, action=""):
     heading = escape(title)
-    brand = '<a class="wordmark" href="index.html">Enosis Solutions</a>'
-    if key == "index":
-        brand = '<span class="wordmark">Enosis Solutions</span>'
+    logo = '<img src="../service-templates/assets/brand/enosis-logo.png" alt="Enosis Solutions" width="599" height="96">'
+    brand = f'<a class="wordmark" href="index.html">{logo}</a>'
+    navigation = '<a href="../public-demo/index.html">Corporate demo</a><a href="index.html">Design review</a>'
     cta = f'<a class="button" href="#content-review">{escape(action)}</a>' if action else ""
     (OUT / f"{key}.html").write_text(f"""<!doctype html>
 <html lang="en">
@@ -59,7 +60,7 @@ def page(key, title, label, intro, body, action=""):
 </head>
 <body class="{key}">
   <a class="skip" href="#main">Skip to main content</a>
-  <header class="shell"><div class="wrap masthead">{brand}<span>Design review · Draft</span></div></header>
+  <header class="review-mast"><div class="wrap masthead">{brand}<nav aria-label="Review navigation">{navigation}</nav></div></header>
   <main id="main" tabindex="-1">
     <div class="hero"><div class="wrap">
       <p class="eyebrow">{escape(label)}</p>
@@ -123,12 +124,15 @@ page("industry", draft["suggested_h1"], industry["name"], draft["meta_draft"],
      + review("Approve the industry copy, case evidence, related-service links and FAQ answers before publication."),
      "Review enquiry placement")
 
-page("case", "Case study layout", "Case study · Evidence pending",
-     "Review the presentation of context, approach and results with the approved case still to be supplied.",
-     f'<div class="split">{panel("Challenge and context", gap("Supply the case title, client context and challenge. Client naming needs permission."))}'
-     f'{panel("Results", gap("Show sourced and approved results here when available."))}</div>'
-     + panel("Solution and delivery", gap("Supply a reviewed account of the solution, delivery approach and verified technologies."))
-     + review("Supply an approved case, its sources and permitted imagery. Confirm links to related work and services."))
+project = DEMO["projects"][0]
+scope = "<p>" + escape(project["scope"]) + "</p>"
+page("case", project["title"], "Case study design review",
+     project["summary"],
+     f'<div class="split">{panel("Project scope", scope)}'
+     f'{panel("Delivery at a glance", facts([("Technology", "React and PostgreSQL"), ("Product", "Research web application")]))}</div>'
+     + panel("Project context", '<p>Researchers needed a web application to collect material and support review and analysis.</p>'
+             f'<p><a href="{escape(project["source"])}">Read the public project listing</a></p>')
+     + review("Verify the case narrative, outcome evidence and permissions before corporate publication."))
 
 links = [
     ("quickstart", "A · Quick-Start", quickstart["name"]),
@@ -136,7 +140,7 @@ links = [
     ("engagement", "C · Engineering engagement", engagement["name"]),
     ("category", "D · Category landing", category["name"]),
     ("industry", "Industry", industry["name"]),
-    ("case", "Case study", "Evidence and client approval pending"),
+    ("case", "Case study", project["title"]),
     ("components", "Component sheet", "Typography, actions and structured content"),
 ]
 index = '<ul class="review-list">' + "".join(

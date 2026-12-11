@@ -1,4 +1,4 @@
-import type { Access, CollectionBeforeChangeHook, FieldAccess } from 'payload'
+import type { Access, CollectionBeforeChangeHook, FieldAccess, FieldAccessArgs, PayloadRequest } from 'payload'
 import { APIError } from 'payload'
 import { auditDenial } from '../audit/hooks'
 import { mfaSatisfied } from '../auth/mfa'
@@ -12,58 +12,49 @@ export const canWithMfa = (user: Parameters<typeof can>[0], capability: Capabili
 type Tagged<T> = T & { requires: readonly string[] }
 const tag = <T extends object>(fn: T, requires: readonly string[]): Tagged<T> => Object.assign(fn, { requires })
 
+function deny(req: PayloadRequest, capability: string, kind: 'collection' | 'field'): false | Promise<false> {
+  return req.user ? auditDenial(req, { capability, kind }).then(() => false as const) : false
+}
+
+function denyField({ req, siblingData }: FieldAccessArgs, capability: string): false | Promise<false> {
+  // Payload passes siblingData for writes. Its permission scans omit it, including scans with document data.
+  return siblingData === undefined ? false : deny(req, capability, 'field')
+}
+
 /** Collection-level access: allowed iff the signed-in user holds the capability. Authenticated denials are audited (AUD-01). */
 export const allow = (capability: Capability): Tagged<Access> =>
-  tag(
-    async ({ req }) => {
-      if (canWithMfa(req.user, capability)) return true
-      await auditDenial(req, { capability, kind: 'collection' })
-      return false
-    },
-    [capability],
-  )
+  tag(({ req }) => canWithMfa(req.user, capability) || deny(req, capability, 'collection'), [capability])
 
-/** Field-level access (create/update only). NB: Payload drops denied field values silently (HTTP 200) — tests assert persistence, not status. */
 /** Collection-level access satisfied by ANY of the capabilities (e.g. editors and SEO reviewers may both update a page; field access narrows it). */
 export const allowAny = (...capabilities: Capability[]): Tagged<Access> =>
-  tag(async ({ req }) => {
-    if (capabilities.some((c) => canWithMfa(req.user, c))) return true
-    await auditDenial(req, { capability: capabilities.join('|'), kind: 'collection' })
-    return false
-  }, capabilities)
+  tag(
+    ({ req }) => capabilities.some((c) => canWithMfa(req.user, c)) || deny(req, capabilities.join('|'), 'collection'),
+    capabilities,
+  )
 
 /** Field access whose required capability depends on the existing document (e.g. slug: editors while draft, SEO once live). */
 export const allowFieldBy = (
   select: (existing: Record<string, unknown> | undefined) => Capability,
   possible: readonly Capability[],
 ): Tagged<FieldAccess> =>
-  tag(async ({ req, doc }) => {
-    const capability = select(doc as Record<string, unknown> | undefined)
-    if (canWithMfa(req.user, capability)) return true
-    await auditDenial(req, { capability, kind: 'field' })
-    return false
+  tag((args) => {
+    const capability = select(args.doc as Record<string, unknown> | undefined)
+    return canWithMfa(args.req.user, capability) || denyField(args, capability)
   }, possible)
 
 /** Fields only the server may write (workflow, importer, stamping hooks): denied for every API caller, silently dropped like any denied field. */
 export const serverOnly: Tagged<FieldAccess> = tag(() => false, ['server-only'])
 
+/** Field-level write access. Payload silently drops denied field values. */
 export const allowField = (capability: Capability): Tagged<FieldAccess> =>
-  tag(
-    async ({ req }) => {
-      if (canWithMfa(req.user, capability)) return true
-      await auditDenial(req, { capability, kind: 'field' })
-      return false
-    },
-    [capability],
-  )
+  tag((args) => canWithMfa(args.req.user, capability) || denyField(args, capability), [capability])
 
 /** Field access satisfied by ANY of the capabilities (e.g. an array both editors and reviewers may touch; its sub-fields narrow who changes what). */
 export const allowFieldAny = (...capabilities: Capability[]): Tagged<FieldAccess> =>
-  tag(async ({ req }) => {
-    if (capabilities.some((c) => canWithMfa(req.user, c))) return true
-    await auditDenial(req, { capability: capabilities.join('|'), kind: 'field' })
-    return false
-  }, capabilities)
+  tag(
+    (args) => capabilities.some((c) => canWithMfa(args.req.user, c)) || denyField(args, capabilities.join('|')),
+    capabilities,
+  )
 
 /** Context flag only the (future, WFL-*) publish workflow may set. Native `_status: 'published'` is workflow bypass (ADR-005). */
 export const PUBLISH_CONTEXT_KEY = 'enosisPublishWorkflow'

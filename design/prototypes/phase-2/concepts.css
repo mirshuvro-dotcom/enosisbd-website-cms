@@ -56,6 +56,12 @@ a { color: var(--color-link); text-underline-offset: var(--space-1); }
 }
 .masthead a { display: inline-flex; align-items: center; min-block-size: var(--target-min-touch); }
 .wordmark { color: var(--color-night); font-size: var(--step-1); font-weight: 700; }
+.review-mast { background: var(--color-night); }
+.review-mast .masthead { gap: 0 var(--space-5); }
+.review-mast img { inline-size: 8rem; block-size: auto; }
+.review-mast nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+.review-mast a { color: var(--color-on-night); }
+.review-mast :focus-visible { outline-color: var(--color-focus-on-night); }
 .hero { background: var(--color-night); color: var(--color-on-night); }
 .hero .wrap { padding-block: clamp(var(--space-6), 8vw, var(--space-9)); }
 .hero .lede { margin-block-start: var(--space-4); color: var(--color-muted-on-night); }

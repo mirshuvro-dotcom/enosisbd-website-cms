@@ -13,6 +13,7 @@
     "@enosis/observability": "workspace:*",
     "@enosis/sections": "workspace:*",
     "@enosis/snapshot-builder": "workspace:*",
+    "@enosis/ui": "workspace:*",
     "@enosis/webhook": "workspace:*",
     "@payloadcms/db-postgres": "3.95.0",
     "@payloadcms/next": "3.95.0",
@@ -39,6 +40,7 @@
   "scripts": {
     "db": "node --env-file-if-exists=../../.env --import tsx src/db/cli.ts",
     "import:seed": "node --env-file-if-exists=../../.env --import tsx src/import/cli.ts",
+    "import:site-preview": "node --env-file-if-exists=../../.env --import tsx src/preview/site-import.ts",
     "worker": "node --env-file-if-exists=../../.env --import tsx src/publish/worker.ts",
     "test:db": "vitest run --config vitest.db.config.ts",
     "dev": "next dev --port 3001",

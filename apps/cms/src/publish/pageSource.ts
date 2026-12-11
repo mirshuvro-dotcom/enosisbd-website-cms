@@ -412,8 +412,16 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
       route: { path },
       approvals,
     }
+    const rich = Array.isArray(doc['sections']) ? (doc['sections'] as Doc[]).find((row) => row['blockType'] === 'rich_text') : undefined
+    const offset = /\[website-copy:(\d+)\]$/.exec(str(rich?.['blockName']))?.[1]
+    const designKey = /^site-demo:([a-z0-9-]+)$/.exec(str(doc['sourceId']))?.[1]
+    const category = item.entityType === 'article' ? str(doc['category']) : ''
     return {
-      snapshot: built.snapshot,
+      snapshot: {
+        ...built.snapshot,
+        design: { slug: str(doc['slug']), copyOffset: Number(offset ?? 0), ...(designKey ? { key: designKey } : {}) },
+        ...(category ? { articleCategory: category } : {}),
+      },
       facts,
       indexable: page.seo.indexPolicy === 'index',
       lastmod: new Date(String(rev['created_at'])),

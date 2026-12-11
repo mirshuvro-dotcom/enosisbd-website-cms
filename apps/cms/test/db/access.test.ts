@@ -199,7 +199,7 @@ describe('AUTH-01 server-side RBAC (Local API, overrideAccess:false)', () => {
   })
 
   it('reports denied field permissions without auditing the schema scan, and audits a denied write', async () => {
-    const editor = await userOf('editor')
+    const editor = await as('editor')
     const db = new pg.Client({ connectionString: uri })
     await db.connect()
     try {
@@ -212,7 +212,7 @@ describe('AUTH-01 server-side RBAC (Local API, overrideAccess:false)', () => {
         return result.rows[0]?.count
       }
       const before = await count()
-      const req = await createLocalReq({ user: editor }, payload)
+      const req = await createLocalReq(editor, payload)
       const permissions = await getAccessResults({ req })
       expect(permissions).toHaveProperty('collections.probes.create', true)
       expect(permissions).not.toHaveProperty('collections.probes.fields.canonical.create')
@@ -220,8 +220,7 @@ describe('AUTH-01 server-side RBAC (Local API, overrideAccess:false)', () => {
 
       const draft = await payload.create({
         collection: 'probes',
-        user: editor,
-        overrideAccess: false,
+        ...editor,
         data: { title: 'Permission scan regression', canonical: 'https://example.test/unauthorized' },
         draft: true,
       })

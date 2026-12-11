@@ -8,6 +8,8 @@ import { loadEnv } from '@enosis/config'
 import { collections } from './collections'
 import { impactEndpoint } from './impact/endpoint'
 import { previewEndpoints } from './preview/endpoints'
+import { cmsSiteEndpoints } from './preview/site-endpoints'
+import { publicContentEndpoints } from './public-content/endpoints'
 import { workflowEndpoints } from './workflow/endpoints'
 import { migrations } from './migrations'
 
@@ -25,7 +27,8 @@ export default buildConfig({
     prodMigrations: migrations, // explicit list: what `pnpm db up` applies
   }),
   admin: {
-    importMap: { baseDir: resolve(process.cwd(), 'src') }, // component paths below are relative to src/
+    // Keep the checked-in map stable during dev renders. Regenerate with `pnpm db importmap` after component changes.
+    importMap: { autoGenerate: false, baseDir: resolve(process.cwd(), 'src') },
     components: {
       beforeDashboard: ['/admin/MfaBanner#MfaBanner', '/admin/WorkDashboard#WorkDashboard'], // ADMN-01
       afterNavLinks: ['/admin/ReviewNavLink#ReviewNavLink'],
@@ -56,6 +59,12 @@ export default buildConfig({
       },
     }),
   ],
-  endpoints: [impactEndpoint, ...workflowEndpoints, ...previewEndpoints],
+  endpoints: [
+    impactEndpoint,
+    ...workflowEndpoints,
+    ...previewEndpoints,
+    ...cmsSiteEndpoints,
+    ...publicContentEndpoints,
+  ],
   typescript: { autoGenerate: false },
 })

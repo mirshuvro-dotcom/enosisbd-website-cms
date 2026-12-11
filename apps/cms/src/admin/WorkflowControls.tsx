@@ -55,6 +55,16 @@ export function SubmitForReviewButton() {
   return (
     <span className={styles['controls']}>
       <span className={styles['chip']}>{LABEL[state] ?? state}</span>
+      {process.env.NODE_ENV === 'development' && id !== undefined && !modified && !processing ? (
+        <a
+          className={styles['btn']}
+          href={`/api/admin/v1/site-preview/${encodeURIComponent(`${String(collectionSlug)}--${String(id)}`)}`}
+          target="_blank"
+          rel="noopener"
+        >
+          Preview website
+        </a>
+      ) : null}
       <PreviewLinkButton />
       {state === 'draft' ? <TemplateResetButton /> : null}
       {state === 'draft' ? (

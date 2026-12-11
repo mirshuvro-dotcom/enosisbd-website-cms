@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280"><title>Six stages of software delivery</title>
+<rect width="1200" height="280" rx="20" fill="#F4F6F8"/>
+<path d="M100 100H1100" stroke="#BCC8D3" stroke-width="3"/>
+<g font-family="Arial,sans-serif" text-anchor="middle" fill="#101B2D">
+<g fill="#101F30"><circle cx="100" cy="100" r="32"/><circle cx="300" cy="100" r="32"/><circle cx="500" cy="100" r="32"/><circle cx="700" cy="100" r="32"/><circle cx="900" cy="100" r="32"/><circle cx="1100" cy="100" r="32"/></g>
+<g fill="white" font-weight="bold" font-size="20"><text x="100" y="107">01</text><text x="300" y="107">02</text><text x="500" y="107">03</text><text x="700" y="107">04</text><text x="900" y="107">05</text><text x="1100" y="107">06</text></g>
+<g font-size="18" font-weight="bold"><text x="100" y="163">Discovery</text><text x="100" y="186">&amp; requirements</text><text x="300" y="163">Architecture</text><text x="300" y="186">&amp; planning</text><text x="500" y="163">Design</text><text x="500" y="186">&amp; development</text><text x="700" y="163">Quality</text><text x="700" y="186">engineering</text><text x="900" y="163">Deployment</text><text x="900" y="186">&amp; release</text><text x="1100" y="163">Continuous</text><text x="1100" y="186">improvement</text></g></g></svg>

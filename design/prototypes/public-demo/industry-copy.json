@@ -1,0 +1,141 @@
+{
+  "IND-01": {
+    "headline": "Software engineering for SaaS product teams",
+    "summary": "Build new product capabilities, modernize an existing platform, and add engineering capacity as your SaaS roadmap grows.",
+    "priorities": ["Scalable multi-tenant architecture", "Modernizing a live product", "Engineering capacity for the roadmap"],
+    "challenge_heading": "What SaaS product teams need to solve",
+    "challenges": [
+      ["Grow without slowing releases", "Identify which product bottlenecks need architecture changes and which can be addressed by adding delivery capacity."],
+      ["Modernize a live platform", "Work out which components can change independently while customers keep using the product."],
+      ["Keep integrations reliable", "Account for changing partner interfaces and test the workflows customers depend on when data moves between systems."]
+    ],
+    "solutions": [
+      ["Multi-tenant platforms", "Plan tenant boundaries, configuration, provisioning and the workflows administrators use to manage accounts."],
+      ["Product integrations", "Design API and data synchronization around approved interfaces and the expected behavior when an integration fails."],
+      ["Product modernization", "Map dependencies and sequence upgrades so the team can verify changes in stages."],
+      ["QA automation", "Build regression checks around onboarding, account configuration and other high-use product paths."]
+    ],
+    "related": ["Core Software Engineering", "Cloud & DevOps Engineering", "Quality Engineering", "Long-Term Engineering Partnerships"],
+    "faq": [
+      ["How can Enosis extend our SaaS engineering team?", "Start by identifying ownership gaps and upcoming work. Define where a dedicated team can contribute, how it will work with the existing team, and who approves changes."],
+      ["Can you modernize an existing SaaS product?", "Start with the existing architecture, production dependencies and tenant workflows. That gives the team a basis for prioritizing upgrades and planning how to validate each rollout."]
+    ],
+    "contact_heading": "Discuss your SaaS product roadmap"
+  },
+  "IND-02": {
+    "headline": "Software engineering for healthcare and dental technology",
+    "summary": "Plan, build or modernize software for patient-facing applications, electronic health record interfaces, virtual care and practice management.",
+    "priorities": ["Interoperability with existing systems", "Handling sensitive data", "Usability in clinical workflows"],
+    "challenge_heading": "What healthcare software teams need to solve",
+    "challenges": [
+      ["Connect existing systems", "Map the interfaces and data that need to move between applications."],
+      ["Protect sensitive data", "Define what information each workflow needs and who should have access to it."],
+      ["Support clinical workflows", "Identify where the product can reduce duplicate entry and make everyday tasks easier to complete."]
+    ],
+    "solutions": [
+      ["Patient applications", "Help people complete tasks such as onboarding and appointment preparation."],
+      ["Electronic health record interfaces", "Plan how existing applications exchange records and handle failed transfers."],
+      ["Telehealth workflows", "Connect scheduling, visit preparation and follow-up in the same workflow."],
+      ["Dental practice management", "Organize scheduling and day-to-day practice workflows around the needs of office staff."]
+    ],
+    "related": ["Core Software Engineering", "Design & Integration", "Quality Engineering"],
+    "faq": [
+      ["Can you integrate with an existing electronic health record system?", "Scoping starts with the systems involved, available interfaces, data formats and required approvals. Those details determine which integrations are feasible."],
+      ["How do you approach sensitive health data?", "Identify what data the software needs, where it flows and which roles require access. Agree on access controls, logging and testing with the product and security teams during scoping."],
+      ["Where should we start with an existing platform?", "A focused architecture review can map dependencies and surface risks before you choose which part of the platform to change first."]
+    ],
+    "contact_heading": "Discuss your healthcare software project"
+  },
+  "IND-03": {
+    "headline": "Software for manufacturing and industrial engineering",
+    "summary": "Modernize engineering desktop applications and build tools that help industrial teams work with simulations, technical data and complex workflows.",
+    "priorities": ["Legacy desktop modernization", "Simulation and visualization workflows", "Compatibility with existing engineering tools"],
+    "challenge_heading": "What industrial software teams need to solve",
+    "challenges": [
+      ["Upgrade tools engineers rely on", "Identify the file formats, workflows and integrations that need to keep working through a desktop modernization."],
+      ["Make technical data easier to use", "Give teams a way to inspect inputs and outputs without relying on repeated manual transfers."],
+      ["Verify complex workflows", "Use representative files and engineering scenarios to check how the updated application behaves."]
+    ],
+    "solutions": [
+      ["Engineering simulation workflows", "Build interfaces for configuring runs, managing inputs and passing results to the next tool in the workflow."],
+      ["Technical visualization", "Help users inspect engineering outputs and compare scenarios in an interface suited to the task."],
+      ["Industrial desktop applications", "Upgrade components and dependencies while preserving the workflows and file compatibility engineers need."],
+      ["Engineering workflow tools", "Connect steps such as job setup, review and handoff so users can follow a consistent process."]
+    ],
+    "related": ["Core Software Engineering", "Design & Integration", "Quality Engineering"],
+    "faq": [
+      ["Can you modernize engineering applications?", "Begin with an inventory of the application, dependencies, representative files and business-critical workflows. Agree on compatibility and acceptance tests before choosing a migration path."],
+      ["Can you integrate simulation workflows?", "First confirm the simulation tools, interfaces, file formats and input and output requirements. Those constraints determine where integration is practical."]
+    ],
+    "contact_heading": "Discuss your industrial software project"
+  },
+  "IND-04": {
+    "headline": "Software for connected devices and IoT products",
+    "summary": "Build and maintain the companion apps, telemetry interfaces and connectivity tools that hardware teams need across the life of a connected product.",
+    "priorities": ["Reliable device connectivity", "Compatibility across device versions", "Ongoing support for the device ecosystem"],
+    "challenge_heading": "What connected product teams need to solve",
+    "challenges": [
+      ["Keep devices connected", "Plan for device setup, interruptions and reconnection when connectivity changes in the field."],
+      ["Make device data actionable", "Decide which telemetry operators need and how the interface should represent delayed or missing readings."],
+      ["Maintain a mixed device ecosystem", "Track supported hardware and firmware combinations so teams can test changes against the devices customers use."]
+    ],
+    "solutions": [
+      ["Device companion apps", "Guide customers through setup, configuration and everyday device interactions."],
+      ["Telemetry dashboards", "Display device status, recent readings and signals operators need to investigate issues."],
+      ["Connectivity tools", "Help teams reproduce pairing, connection and data exchange issues during product validation."],
+      ["Sustaining engineering", "Plan updates and regression testing across supported software, hardware and firmware versions."]
+    ],
+    "related": ["Specialized Engineering", "Core Software Engineering", "Quality Engineering"],
+    "faq": [
+      ["Can you build device companion applications?", "Scoping starts with the supported devices, communication interfaces, operating systems and use cases. Those details determine how the app should handle setup, interaction and recovery."],
+      ["How do you test device integrations?", "Agree on a device and firmware test matrix, then cover setup, reconnection, upgrades and unexpected connectivity changes using representative hardware."]
+    ],
+    "contact_heading": "Discuss your connected product"
+  },
+  "IND-05": {
+    "headline": "Software engineering for HR and workforce platforms",
+    "summary": "Build or extend workforce products that automate HR workflows, give teams access to the right information, and make scheduling and reporting easier to manage.",
+    "priorities": ["Streamlined people workflows", "Controlled access to workforce data", "Integration with existing systems"],
+    "challenge_heading": "What workforce software teams need to solve",
+    "challenges": [
+      ["Reduce manual handoffs", "Identify which requests and approvals involve repeated entry or unclear ownership."],
+      ["Keep workforce records consistent", "Decide which system owns each record and how connected applications should handle incomplete or conflicting updates."],
+      ["Support different users", "Design workflows around what employees, managers and administrators each need to see and do."]
+    ],
+    "solutions": [
+      ["Workforce applications", "Give teams a place to find relevant information, submit requests and track their status."],
+      ["HR workflow automation", "Route requests and approvals to the right people and show where a task is waiting."],
+      ["Workforce reporting", "Turn agreed data definitions into reports that help teams understand staffing and workflow activity."],
+      ["Scheduling tools", "Help managers plan coverage and communicate schedule changes to the people affected."]
+    ],
+    "related": ["Core Software Engineering", "Design & Integration", "Quality Engineering"],
+    "faq": [
+      ["Can you extend an existing HR platform?", "Start by mapping the existing workflow, user permissions and extension points. Then decide which capabilities should live in the platform and which need a separate application."],
+      ["Can you integrate workforce systems?", "Review available interfaces, record ownership and authorized data flows before deciding what to synchronize and how to handle exceptions."]
+    ],
+    "contact_heading": "Discuss your workforce software project"
+  },
+  "IND-06": {
+    "headline": "Software for media, advertising and entertainment teams",
+    "summary": "Build campaign tools, media CRM and analytics interfaces that help teams manage customer data and make information available across their workflows.",
+    "priorities": ["Connected campaign workflows", "Consistent customer and reporting data", "Usable analytics interfaces"],
+    "challenge_heading": "What media and advertising software teams need to solve",
+    "challenges": [
+      ["Coordinate campaign work", "Keep briefs, approvals and launch status visible as work moves between teams."],
+      ["Bring customer data together", "Agree on which systems own customer and campaign records before connecting them."],
+      ["Make reporting consistent", "Define which events and metrics matter, where they come from and how users should interpret missing data."]
+    ],
+    "solutions": [
+      ["Media CRM", "Organize contact, account and campaign context around the workflows used by media teams."],
+      ["Campaign management tools", "Support planning, approval and handoff across campaigns with a shared view of progress."],
+      ["Analytics interfaces", "Combine agreed reporting inputs into dashboards that make key definitions and sources clear."],
+      ["Research platforms", "Give teams a way to collect, review and organize research material for analysis."]
+    ],
+    "related": ["Core Software Engineering", "AI & Data Engineering", "Design & Integration", "Quality Engineering"],
+    "faq": [
+      ["Can you build campaign management tools?", "Start by defining how campaigns move from brief to approval and launch. That helps separate the workflows the product needs to support from those already handled by existing tools."],
+      ["Can you integrate marketing analytics?", "Review the available sources, permitted data, metric definitions and update frequency. Those constraints guide the integration and how the reporting interface presents the data."]
+    ],
+    "contact_heading": "Discuss your media or advertising product"
+  }
+}

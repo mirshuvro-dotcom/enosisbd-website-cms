@@ -7,9 +7,13 @@ const text = (form: FormData, name: string): string => {
   return typeof v === 'string' ? v : ''
 }
 
-/** Only same-site admin paths may be used as a post-login destination (no open redirect). */
+/** Only same-site admin and local site preview paths may be used after sign-in. */
 const safeRedirect = (raw: string | null): string =>
-  raw && /^\/admin(\/|$)/.test(raw) && !raw.startsWith('//') ? raw : '/admin'
+  raw &&
+  (/^\/admin(\/|$)/.test(raw) ||
+    (process.env.NODE_ENV === 'development' && /^\/api\/admin\/v1\/site-preview\/[a-z0-9_-]+$/.test(raw)))
+    ? raw
+    : '/admin'
 
 /**
  * Replaces Payload's login form: identical behaviour plus the authentication-code field the API requires from enrolled

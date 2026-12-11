@@ -27,6 +27,17 @@ export const envSchema = z.object({
 })
 export type Env = z.infer<typeof envSchema>
 
+const publicWebEnvSchema = z.object({
+  CMS_CONTENT_ORIGIN: z.url({ protocol: /^https?$/ }).default('http://localhost:3001'),
+})
+
+/** Keep the public web process independent of the CMS environment and its credentials. */
+export function loadPublicWebEnv(source: Record<string, string | undefined>) {
+  const parsed = publicWebEnvSchema.safeParse(source)
+  if (!parsed.success) throw new Error('CMS_CONTENT_ORIGIN must be an HTTP(S) URL')
+  return parsed.data
+}
+
 /** Fails fast. The error names variables and rules only — never the offending values (they may be secrets). */
 export function loadEnv(source: Record<string, string | undefined>): Env {
   const parsed = envSchema.safeParse(source)

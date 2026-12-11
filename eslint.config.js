@@ -39,4 +39,17 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-unused-vars': 'off' },
   },
   { files: ['**/*.config.{ts,js}'], extends: [tseslint.configs.disableTypeChecked] },
+  {
+    files: ['design/prototypes/public-demo/navigation.js'],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: {
+      globals: {
+        document: 'readonly',
+        Element: 'readonly',
+        HTMLDetailsElement: 'readonly',
+        location: 'readonly',
+        window: 'readonly',
+      },
+    },
+  },
 )

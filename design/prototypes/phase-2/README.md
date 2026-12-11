@@ -11,8 +11,8 @@ Run `python -I scripts/design/check_phase2_concepts.py` with the preinstalled Pl
 | C · Engineering engagement | Service workbook, SVC-32 Dedicated Engineering Teams | Team model beside onboarding, followed by governance |
 | D · Category landing | Service workbook, Core Software Engineering and its members | Service directory before buyer challenges and capabilities |
 | Industry | Roadmap, IND-01 Software & SaaS draft brief | Buyer problem and use cases, with proof and FAQ copy pending |
-| Case | Content and permissions pending | Challenge and context beside approved results, followed by the solution |
+| Case | Anonymized research platform project from the public project directory | Project context beside delivery facts, with outcome evidence left for editorial review |
 
-The concepts use the existing tokens and bundled fonts. The text wordmark stands in for the approved logo. Review links stay inside the prototypes while FND-03 is open. The industry brief remains draft copy. The service workbook supplies names and category membership. Marketing still needs to supply service copy, approved case material and permissions.
+The concepts use the existing tokens, Enosis logo and bundled fonts. Review links point to the prototypes and the cited project listing. The industry brief remains draft copy. The service workbook supplies names and category membership. Marketing still needs to supply service copy, approved case material and permissions. The corporate demo includes the proposed home page, shared dropdown navigation, and the [Quick-Start assessment and pricing concept](../public-demo/software-architecture-review.html).
 
 For G3, review the layout at mobile and desktop widths, confirm the page sequences against the A/B/C/D presets, and approve the brand assets and component states. The component sheet covers the design proposals used here. UI-01 still needs the approved production shell and its keyboard and visual checks.

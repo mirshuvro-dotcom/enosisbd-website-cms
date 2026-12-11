@@ -1,0 +1,155 @@
+{
+  "sources": {
+    "company": "https://www.enosisbd.com/",
+    "contact": "https://www.enosisbd.com/#contact",
+    "careers": "https://careers.enosisbd.com/",
+    "profile": "https://enosisoutsourcing.com/profile/enosis-solutions",
+    "projects": "https://enosisoutsourcing.com/profile/enosis-solutions/projects",
+    "reviews": "https://clutch.co/profile/enosis-solutions"
+  },
+  "office": {
+    "name": "Dhaka office",
+    "address": ["House 27, Road 8", "Gulshan 1, Dhaka 1212, Bangladesh"],
+    "email": "info@enosisbd.com",
+    "phone": "+880 2 4881-5222",
+    "phoneHref": "+880248815222"
+  },
+  "pages": [
+    {
+      "key": "home",
+      "title": "Enosis Solutions",
+      "nav": "Home",
+      "slug": "home",
+      "kind": "home",
+      "headline": "Software engineering for products that need to evolve",
+      "summary": "Enosis Solutions helps teams build new software and improve the systems they already run. Explore product development, application modernization, cloud infrastructure, quality engineering, and dedicated engineering teams."
+    },
+    {
+      "key": "about",
+      "title": "About Enosis Solutions",
+      "nav": "About",
+      "slug": "about-enosis-solutions",
+      "kind": "company",
+      "headline": "About Enosis Solutions",
+      "summary": "Enosis Solutions provides software engineering services for organizations developing new products or improving existing applications. Its services cover digital product engineering, legacy application modernization, cloud infrastructure, and software quality assurance. The service portfolio also includes focused assessments and dedicated engineering teams."
+    },
+    {
+      "key": "services",
+      "title": "Engineering services",
+      "nav": "Services",
+      "slug": "services",
+      "kind": "hub",
+      "headline": "Engineering services",
+      "summary": "Explore the Enosis Solutions service catalogue. It spans focused assessments, product engineering, AI and data, cloud and DevOps, quality engineering, and longer-term engineering engagements."
+    },
+    {
+      "key": "work",
+      "title": "Case Studies",
+      "nav": "Our Work",
+      "slug": "project-examples",
+      "kind": "hub",
+      "headline": "Case Studies",
+      "summary": "Explore project examples in research software and application modernization, including the work described in the original project listings."
+    },
+    {
+      "key": "client-testimonials",
+      "title": "Client Testimonials",
+      "headline": "Client Testimonials",
+      "summary": "Read how clients describe working with Enosis Solutions on software engineering projects."
+    },
+    {
+      "key": "technical-expertise",
+      "title": "Technical Expertise",
+      "headline": "Technical Expertise",
+      "summary": "Explore capabilities across application engineering, data and integrations, cloud and DevOps, and software quality."
+    },
+    {
+      "key": "engineering-approach",
+      "title": "Engineering Approach",
+      "headline": "Engineering Approach",
+      "summary": "Start by agreeing on what the product needs to do, then define how the team will build, verify and support it."
+    },
+    {
+      "key": "industries",
+      "title": "Industries",
+      "nav": "Industries",
+      "slug": "industries",
+      "kind": "hub",
+      "headline": "Industries",
+      "summary": "Explore the sectors in the Enosis Solutions content roadmap and the software problems each sector faces."
+    },
+    {
+      "key": "insights",
+      "title": "Engineering insights",
+      "nav": "Insights",
+      "slug": "engineering-insights",
+      "kind": "hub",
+      "headline": "Engineering insights",
+      "summary": "Plan your next engineering initiative by exploring topics such as application modernization, cloud infrastructure, and software quality."
+    },
+    {
+      "key": "blog",
+      "title": "Blog",
+      "headline": "Blog",
+      "summary": "Short reads on planning a modernization and making software quality part of each release."
+    },
+    {
+      "key": "guides-and-checklist",
+      "title": "Guides & Checklist",
+      "headline": "Guides & Checklist",
+      "summary": "Use these checklists to prepare for a modernization discussion or plan what to verify before release."
+    },
+    {
+      "key": "leadership",
+      "title": "Leadership",
+      "nav": "Leadership",
+      "slug": "leadership",
+      "kind": "company",
+      "headline": "Leadership",
+      "summary": "Leadership profiles are pending editorial approval."
+    },
+    {
+      "key": "engagement-models",
+      "title": "Engagement models",
+      "nav": "Engagement Models",
+      "slug": "engagement-models",
+      "kind": "company",
+      "headline": "Engagement models",
+      "summary": "Explore focused assessments and longer-term engineering support. The service catalogue includes dedicated teams, staff augmentation, application support, and managed DevOps."
+    },
+    {
+      "key": "security-compliance",
+      "title": "Security and compliance",
+      "nav": "Security & Compliance",
+      "slug": "security-and-compliance",
+      "kind": "company",
+      "headline": "Security and compliance",
+      "summary": "Discuss access controls, data handling, security testing, and compliance requirements during project scoping. Supporting policies and certifications are pending editorial review."
+    },
+    {
+      "key": "contact",
+      "title": "Contact Enosis Solutions",
+      "nav": "Contact",
+      "slug": "contact-enosis-solutions",
+      "kind": "contact",
+      "headline": "Contact Enosis Solutions",
+      "summary": "Contact the Dhaka office to discuss a new product, changes to an existing application, or support for your engineering team."
+    }
+  ],
+  "projects": [
+    {
+      "title": "Research platform development",
+      "slug": "research-platform-development",
+      "summary": "The project listing describes a web application for collecting research material and supporting review and analysis. The implementation used React and PostgreSQL.",
+      "scope": "Research data collection, review workflows and application monitoring.",
+      "source": "https://enosisoutsourcing.com/profile/enosis-solutions/projects/research-platform-development-for-technology-consulting-firm"
+    },
+    {
+      "title": "Wi-Fi tools application modernization",
+      "slug": "wifi-tools-application-modernization",
+      "summary": "The project listing describes sustaining engineering for desktop and mobile Wi-Fi troubleshooting tools, with maintenance across C# and .NET codebases.",
+      "scope": "Application maintenance, software testing and release preparation.",
+      "source": "https://enosisoutsourcing.com/profile/enosis-solutions/projects/sustaining-engineering-modernization-for-wifi-tools-software-suite"
+    }
+  ]
+}

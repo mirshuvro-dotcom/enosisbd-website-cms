@@ -127,6 +127,18 @@ export function createPublicApi(opts: PublicApiOptions): { handle(req: Request):
     )
   }
 
+  async function siteShell(requestId: string): Promise<Response> {
+    // One read keeps the menus, site settings and live destinations on the same database snapshot.
+    const row = (await query(`select
+      (select payload from pub.snapshot where entity_type = 'navigation' and is_current) as navigation,
+      (select payload from pub.snapshot where entity_type = 'site_settings' and is_current) as settings,
+      (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+        'path', path, 'collection', entity_type, 'title', payload->>'h1', 'summary', payload->>'summary',
+        'slug', payload->'design'->>'slug', 'designKey', payload->'design'->>'key', 'category', payload->>'articleCategory'
+      )) order by published_at desc, path), '[]'::jsonb) from pub.snapshot where is_current and path is not null) as pages`)).rows[0]
+    return respond(requestId, { navigation: row?.['navigation'] ?? null, settings: row?.['settings'] ?? null, pages: row?.['pages'] ?? [] })
+  }
+
   async function list(req: Request, url: URL, collection: string, requestId: string): Promise<Response> {
     const type = COLLECTIONS[collection]
     if (!type) return problem(404, 'Not found', requestId)
@@ -193,6 +205,7 @@ export function createPublicApi(opts: PublicApiOptions): { handle(req: Request):
         if (route === '/routes/resolve') return await resolve(req, url, requestId)
         if (route === '/navigation') return await navigation(req, requestId)
         if (route === '/site-settings') return await siteSettings(req, requestId)
+        if (route === '/site-shell') return await siteShell(requestId)
         if (route === '/sitemap') return await sitemap(req, url, requestId)
         const m = /^\/lists\/([a-z-]+)$/.exec(route)
         if (m?.[1]) return await list(req, url, m[1], requestId)

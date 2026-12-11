@@ -478,3 +478,15 @@ The owner's Service_Page_Templates brief replaces the earlier S/T/C working defa
 The [review concepts](../../design/prototypes/phase-2/index.html) use service and category identities from the workbook-derived seeds and draft industry copy from the roadmap. The case layout calls out the evidence needed for context, solution and results. Production case proof still derives from approved outcomes and client permissions (§11, §55). Category membership and its links will come from published snapshots (§59, §62). The layout and brand approvals remain open under G3 in doc 07.
 
 Chromium passed the axe, keyboard and overflow checks on the eight review pages at all five viewport widths. Manual assistive-technology review and comparison with an approved visual baseline remain pending.
+
+## 64. Admin permission scans (ADMN-01 follow-up)
+
+Payload builds a field permission tree when rendering the admin. Field permission scans, grants and anonymous denials return booleans synchronously. Field callbacks use the sibling data Payload supplies on writes to distinguish a refused write from a permission scan. Actual authenticated write denials still append an audit row before returning the refusal. The capability matrix and MFA checks apply to both paths. The DB access test checks that scanning an editor's permissions skips an audit write and that attempting the denied canonical-field write adds an audit row.
+
+The checked-in admin import map includes the existing S3 upload component. Runtime regeneration is disabled so dev requests cannot rewrite this source file and trigger a rebuild. Run `pnpm db importmap` from `apps/cms` after changing component registrations.
+
+## 65. Published About page (WEB-01 local slice)
+
+`pnpm --filter @enosis/web dev` serves `/about` on port 3000. The web process reads published snapshots through the CMS Content API. The CMS adapter runs every query inside a read-only transaction as `enosis_public_ro`. The web process receives no database credentials. It returns 404 for an unpublished route and 503 with `Retry-After` when the content backend is unavailable. The renderer covers the Company page identity and direct summary used by About. It uses the existing demo styles and Enosis logo, with published navigation when available.
+
+This slice reuses the pinned Next.js, React and Zod versions already in the workspace. Next provides the App Router entry point and HTTP status handling. Zod validates the response boundary before template rendering. CMS content still needs the normal content and SEO approvals and publish batch before becoming visible at `/about`.

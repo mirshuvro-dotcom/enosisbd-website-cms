@@ -33,6 +33,9 @@
     },
     {
       "path": "packages/observability"
+    },
+    {
+      "path": "packages/ui"
     }
   ]
 }

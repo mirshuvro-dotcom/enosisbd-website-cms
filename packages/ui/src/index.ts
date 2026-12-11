@@ -1,0 +1,218 @@
+import { isSafeExternalUrl } from '@enosis/content-rules'
+import type { NavNode } from '@enosis/snapshot-builder'
+import { BLOCK_KINDS, parseInline, type FormNode } from '@enosis/sections'
+import { z } from 'zod'
+import { escape, localHref } from './html'
+export { renderHomepage } from './homepage'
+const settingsSchema = z.object({
+  organization: z.object({ displayName: z.string().nullish() }).nullish(),
+  contacts: z
+    .object({ email: z.string().nullish(), phone: z.string().nullish(), address: z.string().nullish() })
+    .nullish(),
+})
+export const copySchema = z.object({ blocks: z.array(z.object({ kind: z.enum(BLOCK_KINDS), text: z.string() })) })
+type Copy = z.infer<typeof copySchema>['blocks']
+export const designLayoutSchema = z.object({ layout: z.string(), kinds: z.array(z.enum(BLOCK_KINDS)) })
+type Settings = z.infer<typeof settingsSchema>
+const label = (str: string) => escape(str)
+
+function anchor(title: string, href: string, current?: string): string {
+  if (!localHref(href) && !isSafeExternalUrl(href)) return escape(title)
+  const active = href === current ? ' aria-current="page"' : ''
+  return `<a href="${escape(href)}"${active}>${escape(title)}</a>`
+}
+
+
+function renderList(items: readonly NavNode[], current?: string): string {
+  return `<ul>${items.map((node) => `<li>${node.href ? anchor(node.label, node.href, current) : escape(node.label)}</li>`).join('')}</ul>`
+}
+
+function navItems(items: readonly NavNode[], current: string): string {
+  return items
+    .map((node) => {
+      if (!node.children) return `<li>${node.href ? anchor(node.label, node.href, current) : escape(node.label)}</li>`
+      const grouped = node.children.some((child) => child.children?.length)
+      const categories = node.children
+        .map((child) => {
+          if (!child.children)
+            return `<li>${child.href ? anchor(child.label, child.href, current) : escape(child.label)}</li>`
+          return `<li><details class="service-category" name="category-${escape(node.id)}"><summary>${escape(child.label)}</summary>${renderList(child.children, current)}</details></li>`
+        })
+        .join('')
+      return `<li><details name="site-navigation"${grouped ? ' class="services-menu"' : ''}><summary>${escape(node.label)}</summary><ul>${categories}</ul></details></li>`
+    })
+    .join('')
+}
+
+function address(settings: Settings): string {
+  const office = settings.contacts
+  const parts = [
+    office?.address?.split('\n').map(label).join('<br>'),
+    office?.email && anchor(office.email, 'mailto:' + office.email),
+    office?.phone && anchor(office.phone, 'tel:' + office.phone.replace(/[^\d+]/g, '')),
+  ].filter(Boolean)
+  return parts.length ? `<address>${parts.join('<br>')}</address>` : ''
+}
+
+function inline(value: string): string {
+  const parsed = parseInline(value)
+  if (parsed.error) return escape(value)
+  return parsed.nodes
+    .map((node) => {
+      const safe = escape(node.text)
+      const tag = { bold: 'strong', italic: 'em', code: 'code', text: null, link: null }[node.type]
+      return tag ? `<${tag}>${safe}</${tag}>` : safe
+    })
+    .join('')
+}
+
+function richCopy(blocks: Copy): string {
+  return blocks
+    .map((block) => {
+      if (block.kind === 'bullet_list' || block.kind === 'numbered_list') {
+        const tag = block.kind === 'bullet_list' ? 'ul' : 'ol'
+        return `<${tag}>${block.text
+          .split('\n')
+          .map((item) => `<li>${inline(item)}</li>`)
+          .join('')}</${tag}>`
+      }
+      const tag = { paragraph: 'p', heading2: 'h2', heading3: 'h3', heading4: 'h4', quote: 'blockquote' }[block.kind]
+      return `<${tag}>${inline(block.text)}</${tag}>`
+    })
+    .join('')
+}
+
+const str = (value: unknown) => (typeof value === 'string' ? value : '')
+export function renderSite(input: {
+  key: string
+  current: string
+  doc: Record<string, unknown>
+  layout?: z.infer<typeof designLayoutSchema> | undefined
+  blocks: Copy
+  otherSections: string
+  nav: { header: NavNode[]; footer: NavNode[]; utility: NavNode[] }
+  settings: unknown
+  catalogue: string
+  articles: string
+  logo?: { src: string; width: number; height: number } | undefined
+  editHref?: string | undefined
+  assetPath: string
+  homeHref: string
+  seo?: { description: string; canonical: string; robots: string } | undefined
+  structuredData?: string | undefined
+  homepage?: string | undefined
+}): string {
+  const { doc, layout, blocks, current, nav, assetPath, homeHref } = input
+  const site = settingsSchema.safeParse(input.settings).data ?? {}
+  const company = site.organization?.displayName || 'Enosis Solutions'
+  const h1 = str(doc['h1']) || str(doc['title'])
+  const summary = str(doc['summary'])
+  const logo = input.logo
+    ? `<img src="${escape(input.logo.src)}" alt="${escape(company)}" width="${String(input.logo.width)}" height="${String(input.logo.height)}">`
+    : `<img src="${assetPath}enosis-logo.png" alt="${escape(company)}" width="599" height="96">`
+  const canUseLayout =
+    layout &&
+    layout.kinds.length === blocks.length &&
+    layout.kinds.every((kind, i) => kind === blocks[i]?.kind)
+  const slots = { h1: escape(h1), summary: escape(summary), contact: address(site) }
+  const main = input.homepage ?? (canUseLayout
+    ? layout.layout
+        .replace(/@@(h1|summary|contact|block:(\d+))@@/g, (_match, key: keyof typeof slots, index?: string) =>
+          index === undefined ? slots[key] : inline(blocks[Number(index)]?.text ?? ''),
+        )
+        .replace('<span class="cms-catalogue"></span>', input.catalogue)
+        .replace('<span class="cms-blog"></span>', input.articles)
+        .replace('</main>', input.otherSections ? `<div class="wrap">${input.otherSections}</div></main>` : '</main>')
+    : `<main id="main" tabindex="-1"><div class="hero"><div class="wrap hero-inner"><h1>${escape(h1)}</h1>${summary ? `<p class="lede">${escape(summary)}</p>` : ''}</div></div><div class="wrap"><div class="band">${richCopy(blocks)}${input.otherSections}${input.catalogue}${input.articles}</div></div></main>`)
+  const utility = nav.utility[0]
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="${escape(input.seo?.robots ?? 'noindex, nofollow')}"><title>${escape(str(doc['title']) || h1)}${input.editHref ? ' · CMS preview' : ''}</title>
+  ${input.seo ? `<meta name="description" content="${escape(input.seo.description)}"><link rel="canonical" href="${escape(input.seo.canonical)}"><meta property="og:title" content="${escape(str(doc['title']) || h1)}"><meta property="og:description" content="${escape(input.seo.description)}"><meta property="og:url" content="${escape(input.seo.canonical)}">` : ''}
+  ${input.structuredData ? `<script type="application/ld+json">${input.structuredData.replaceAll('<', '\\u003c')}</script>` : ''}
+  ${['tokens.css', 'concepts.css', 'demo.css'].map((name) => `<link rel="stylesheet" href="${assetPath}${name}">`).join('')}
+  <script src="${assetPath}navigation.js" defer></script></head><body class="demo demo-${escape(input.key)}">
+  <a class="skip" href="#main">Skip to main content</a>
+  ${input.editHref ? `<div class="wrap cms-preview-toolbar"><span>CMS draft preview</span><a href="${escape(input.editHref)}">Edit in CMS</a></div>` : ''}
+  <header class="mast"><div class="wrap mast-inner"><a class="wordmark" href="${escape(homeHref)}">${logo}</a>
+  <nav aria-label="Main navigation"><ul>${navItems(nav.header, current)}</ul></nav>
+  ${utility?.href && (localHref(utility.href) || isSafeExternalUrl(utility.href)) ? `<a class="button mast-cta" href="${escape(utility.href)}">${escape(utility.label)}</a>` : ''}</div></header>
+  ${main}
+  <footer class="site-footer"><div class="wrap"><div class="site-footer-main"><div class="site-footer-office">
+  <a class="site-footer-brand" href="${escape(homeHref)}">${logo}</a>${site.contacts ? `<h2>Office and contact</h2>${address(site)}` : ''}</div>
+  <nav class="site-footer-nav" aria-label="Footer navigation">${nav.footer
+    .filter((item) => item.children)
+    .map((item) => `<section><h2>${escape(item.label)}</h2>${renderList(item.children ?? [], current)}</section>`)
+    .join('')}</nav></div>
+  <div class="site-footer-bottom"><span>© ${escape(company)}</span>${renderList(
+    nav.footer.filter((item) => !item.children),
+    current,
+  )}</div></div></footer>
+  </body></html>`
+}
+
+export function renderCatalogue(items: readonly NavNode[], current: string): string {
+  return items
+    .filter((item) => item.children?.length)
+    .map(
+      (item) =>
+        `<details><summary id="${escape(item.id)}">${escape(item.label)}</summary>${renderList(item.children ?? [], current)}</details>`,
+    )
+    .join('')
+}
+
+export function renderTextSection(heading: string, copy: Copy, id?: string): string {
+  return `<section class="band"${id ? ` id="${escape(id)}"` : ''}><h2>${escape(heading)}</h2>${richCopy(copy)}</section>`
+}
+
+/** A readable review view for sections that do not have a dedicated layout in the local prototype. */
+export function renderDraftSection(heading: string, model: FormNode, data: unknown, id: string): string {
+  function fields(node: FormNode, value: unknown): string {
+    switch (node.kind) {
+      case 'group': {
+        if (typeof value !== 'object' || value === null || Array.isArray(value)) return ''
+        const record = value as Record<string, unknown>
+        return node.fields.map((field) => fields(field, record[field.key])).join('')
+      }
+      case 'list': {
+        if (!Array.isArray(value)) return ''
+        const items = value.map((item: unknown) => fields(node.item, item)).filter(Boolean)
+        return items.length ? `<ul class="work-list">${items.map((html) => `<li>${html}</li>`).join('')}</ul>` : ''
+      }
+      case 'text':
+        return typeof value === 'string' &&
+          value &&
+          !node.entityRef &&
+          !['approvedBy', 'reviewedBy', 'reviewedOn', 'source', 'url'].includes(node.key)
+          ? `<p>${inline(value)}</p>`
+          : ''
+      case 'number':
+        return typeof value === 'number' ? `<p>${escape(node.label)} ${String(value)}</p>` : ''
+      default:
+        return ''
+    }
+  }
+  const content = fields(model, data)
+  return content ? `<section class="band" id="${escape(id)}"><h2>${escape(heading)}</h2>${content}</section>` : ''
+}
+
+export function renderArticles(
+  articles: readonly { title: string; category: string; summary: string; path: string }[],
+): string {
+  if (!articles.length) return ''
+  const topics = [...new Set(articles.map((article) => article.category).filter(Boolean))]
+  const categories = topics.length
+    ? `<nav class="industry-jumps" aria-label="Blog topics"><ul>${topics
+        .map((topic, i) => `<li><a href="#blog-topic-${String(i)}">${escape(topic)}</a></li>`)
+        .join('')}</ul></nav>`
+    : ''
+  const seen = new Set<string>()
+  const cards = articles
+    .map((article) => {
+      const category = topics.indexOf(article.category)
+      const target = category >= 0 && !seen.has(article.category) ? ` id="blog-topic-${String(category)}"` : ''
+      seen.add(article.category)
+      return `<article${target}>${article.category ? `<p class="blog-category">${escape(article.category)}</p>` : ''}<h3>${anchor(article.title, article.path)}</h3>${article.summary ? `<p>${escape(article.summary)}</p>` : ''}</article>`
+    })
+    .join('')
+  return `${categories}<section class="band"><h2>Latest articles</h2><div class="blog-articles">${cards}</div></section>`
+}

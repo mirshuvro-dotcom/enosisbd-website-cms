@@ -3,7 +3,21 @@
   "private": true,
   "type": "module",
   "version": "0.0.0",
-  "exports": {
-    ".": "./src/index.ts"
+  "scripts": {
+    "dev": "next dev --port 3000 --hostname 127.0.0.1",
+    "build": "next build"
+  },
+  "dependencies": {
+    "@enosis/config": "workspace:*",
+    "@enosis/seo": "workspace:*",
+    "@enosis/ui": "workspace:*",
+    "@enosis/sections": "workspace:*",
+    "next": "16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3"
   }
 }

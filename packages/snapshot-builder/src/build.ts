@@ -142,6 +142,8 @@ export interface PageSnapshotBody {
   template: { key: string; variant?: string }
   h1: string
   summary?: string
+  design?: { slug: string; key?: string; copyOffset: number }
+  articleCategory?: string
   seo: {
     title: string
     description: string
@@ -150,7 +152,7 @@ export interface PageSnapshotBody {
     breadcrumbs: { label: string; path: string }[]
   }
   toc: { anchor: string; label: string }[]
-  sections: { id: string; type: string; schemaVersion: number; variant?: string; anchor: string; data: unknown }[]
+  sections: { id: string; type: string; schemaVersion: number; variant?: string; anchor: string; heading?: string; data: unknown }[]
   /** Resolved entity references used by the sections' data (published targets only). */
   links: Record<string, { path: string; title: string }>
   /** Related cards per related-section id; absent when there is nothing to show (the section is then omitted). */

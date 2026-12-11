@@ -2,13 +2,17 @@
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["*.config.{js,ts}"]
+      "entry": ["*.config.{js,ts}", "design/prototypes/public-demo/navigation.js"]
+    },
+    "apps/web": {
+      "entry": ["next.config.mjs", "src/app/**/route.ts"]
     },
     "apps/cms": {
       "payload": false,
       "entry": [
         "src/payload.config.ts",
         "src/db/cli.ts",
+        "src/preview/site-import.ts",
         "src/migrations/index.ts",
         "test/db/*.test.ts",
         "test/unit/*.test.ts",

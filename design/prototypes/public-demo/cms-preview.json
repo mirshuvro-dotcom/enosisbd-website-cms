@@ -1,0 +1,2110 @@
+{
+  "pages": {
+    "index": {
+      "collection": "page",
+      "slug": "home",
+      "kind": "home",
+      "title": "Enosis Solutions",
+      "h1": "Software engineering for products that need to evolve",
+      "summary": "Enosis Solutions helps teams build new software and improve the systems they already run. Explore product development, application modernization, cloud infrastructure, quality engineering, and dedicated engineering teams.",
+      "blocks": [
+        {
+          "kind": "paragraph",
+          "text": "Enosis Solutions"
+        },
+        {
+          "kind": "heading2",
+          "text": "Three ways to work with us"
+        },
+        {
+          "kind": "heading3",
+          "text": "Add a dedicated team"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Bring ongoing engineering capacity to your product roadmap."
+        },
+        {
+          "kind": "heading3",
+          "text": "Build or modernize a product"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Find engineering services for a new application or an existing system."
+        },
+        {
+          "kind": "heading3",
+          "text": "Start with an assessment"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Explore focused reviews for code, architecture, software quality and more."
+        },
+        {
+          "kind": "heading2",
+          "text": "Engineering services"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Quick-Start Services"
+        },
+        {
+          "kind": "paragraph",
+          "text": "AI & Data Engineering"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Core Software Engineering"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Cloud & DevOps Engineering"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Quality Engineering"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Specialized Engineering"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Design & Integration"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Long-Term Engineering Partnerships"
+        },
+        {
+          "kind": "heading2",
+          "text": "Selected project examples"
+        },
+        {
+          "kind": "paragraph",
+          "text": "The project listing describes a web application for collecting research material and supporting review and analysis. The implementation used React and PostgreSQL."
+        },
+        {
+          "kind": "paragraph",
+          "text": "The project listing describes sustaining engineering for desktop and mobile Wi-Fi troubleshooting tools, with maintenance across C# and .NET codebases."
+        },
+        {
+          "kind": "heading2",
+          "text": "Industries"
+        },
+        {
+          "kind": "heading2",
+          "text": "Tell us what you’re building"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Share the application, roadmap or engineering challenge you want to discuss."
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <p class=\"eyebrow\">@@block:0@@</p><h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p><div class=\"hero-actions\"><a href=\"/api/admin/v1/site-preview/contact\" class=\"button\">Discuss your project</a><a href=\"/api/admin/v1/site-preview/index#engagements\" class=\"button button-secondary\">Explore ways to work together</a></div>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\" id=\"engagements\"><h2>@@block:1@@</h2><ul class=\"path-list\"><li><h3>@@block:2@@</h3><p>@@block:3@@</p><a href=\"/api/admin/v1/site-preview/engagement-models\">Explore team models</a></li><li><h3>@@block:4@@</h3><p>@@block:5@@</p><a href=\"/api/admin/v1/site-preview/services\">Browse engineering services</a></li><li><h3>@@block:6@@</h3><p>@@block:7@@</p><a href=\"/api/admin/v1/site-preview/software-architecture-review\">See an example assessment</a></li></ul></section><section class=\"band\"><h2>@@block:8@@</h2><ul class=\"brief-list\"><li>@@block:9@@</li><li>@@block:10@@</li><li>@@block:11@@</li><li>@@block:12@@</li><li>@@block:13@@</li><li>@@block:14@@</li><li>@@block:15@@</li><li>@@block:16@@</li></ul></section><section class=\"band\"><h2>@@block:17@@</h2><ul class=\"work-list\"><li><h3><a href=\"/api/admin/v1/site-preview/research-platform-development\">Research platform development</a></h3><p>@@block:18@@</p></li><li><h3><a href=\"/api/admin/v1/site-preview/wifi-tools-application-modernization\">Wi-Fi tools application modernization</a></h3><p>@@block:19@@</p></li></ul><a href=\"/api/admin/v1/site-preview/work\">Browse project examples</a></section><section class=\"band\"><h2>@@block:20@@</h2><ul class=\"brief-list\"><li><a href=\"/api/admin/v1/site-preview/software-saas\">Software &amp; SaaS</a></li><li><a href=\"/api/admin/v1/site-preview/healthcare\">Healthcare &amp; Dental Technology</a></li><li><a href=\"/api/admin/v1/site-preview/manufacturing\">Manufacturing &amp; Industrial Engineering</a></li><li><a href=\"/api/admin/v1/site-preview/connected-devices\">Connected Devices &amp; IoT Products</a></li><li><a href=\"/api/admin/v1/site-preview/hr-workforce-management\">HR &amp; Workforce Management</a></li><li><a href=\"/api/admin/v1/site-preview/media-advertising\">Media, Advertising &amp; Entertainment</a></li></ul></section><section class=\"band\" id=\"contact\"><h2>@@block:21@@</h2><p>@@block:22@@</p><a href=\"/api/admin/v1/site-preview/contact\" class=\"button\">Discuss your project</a></section></div>\n  </main>"
+    },
+    "about": {
+      "collection": "page",
+      "slug": "about-enosis-solutions",
+      "kind": "company",
+      "title": "About Enosis Solutions",
+      "h1": "About Enosis Solutions",
+      "summary": "Enosis Solutions provides software engineering services for organizations developing new products or improving existing applications. Its services cover digital product engineering, legacy application modernization, cloud infrastructure, and software quality assurance. The service portfolio also includes focused assessments and dedicated engineering teams.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Engineering services"
+        },
+        {
+          "kind": "paragraph",
+          "text": "The service catalogue spans standalone assessments, application development and modernization, and ongoing engineering support."
+        },
+        {
+          "kind": "heading2",
+          "text": "Based in Dhaka"
+        },
+        {
+          "kind": "paragraph",
+          "text": "The company profile and corporate website list Dhaka, Bangladesh as the operating base."
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\"><h2>@@block:0@@</h2><p>@@block:1@@</p><a href=\"/api/admin/v1/site-preview/services\">View the service catalogue</a></section><section class=\"band\"><h2>@@block:2@@</h2>@@contact@@<p>@@block:3@@</p></section></div>\n  </main>"
+    },
+    "services": {
+      "collection": "page",
+      "slug": "services",
+      "kind": "hub",
+      "title": "Engineering services",
+      "h1": "Engineering services",
+      "summary": "Explore the Enosis Solutions service catalogue. It spans focused assessments, product engineering, AI and data, cloud and DevOps, quality engineering, and longer-term engineering engagements.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Service catalogue"
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\"><h2>@@block:0@@</h2><span class=\"cms-catalogue\"></span></section></div></main>"
+    },
+    "work": {
+      "collection": "page",
+      "slug": "project-examples",
+      "kind": "hub",
+      "title": "Case Studies",
+      "h1": "Case Studies",
+      "summary": "Explore project examples in research software and application modernization, including the work described in the original project listings.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Examples from the public project listings"
+        },
+        {
+          "kind": "paragraph",
+          "text": "The project listing describes a web application for collecting research material and supporting review and analysis. The implementation used React and PostgreSQL."
+        },
+        {
+          "kind": "paragraph",
+          "text": "The project listing describes sustaining engineering for desktop and mobile Wi-Fi troubleshooting tools, with maintenance across C# and .NET codebases."
+        },
+        {
+          "kind": "paragraph",
+          "text": "These anonymized summaries are provided for review. Corporate case publication requires approval."
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\"><h2>@@block:0@@</h2><ul class=\"work-list\"><li><h3><a href=\"/api/admin/v1/site-preview/research-platform-development\">Research platform development</a></h3><p>@@block:1@@</p></li><li><h3><a href=\"/api/admin/v1/site-preview/wifi-tools-application-modernization\">Wi-Fi tools application modernization</a></h3><p>@@block:2@@</p></li></ul><p>@@block:3@@</p><a href=\"https://enosisoutsourcing.com/profile/enosis-solutions/projects\">Browse the original project directory</a></section></div>\n  </main>"
+    },
+    "client-testimonials": {
+      "collection": "page",
+      "slug": "client-testimonials",
+      "kind": "company",
+      "title": "Client Testimonials",
+      "h1": "Client Testimonials",
+      "summary": "Read how clients describe working with Enosis Solutions on software engineering projects.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Client reviews on Clutch"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Browse reviews by project scope, collaboration and delivery experience."
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\"><h2>@@block:0@@</h2><p>@@block:1@@</p><a href=\"https://clutch.co/profile/enosis-solutions\" class=\"button\">Read Enosis Solutions reviews on Clutch</a></section></div>\n  </main>"
+    },
+    "technical-expertise": {
+      "collection": "page",
+      "slug": "technical-expertise",
+      "kind": "company",
+      "title": "Technical Expertise",
+      "h1": "Technical Expertise",
+      "summary": "Explore capabilities across application engineering, data and integrations, cloud and DevOps, and software quality.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Engineering capabilities"
+        },
+        {
+          "kind": "paragraph",
+          "text": "AI Consulting and Strategy, Generative AI Development, AI Agent Development, AI Model Integration, Conversational AI and Chatbot Development, Data Engineering and Analytics"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Custom Software Development, Digital Product Engineering, Legacy Application Modernization, Full-Stack Web Development, Mobile Application Development"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Cloud Infrastructure and Engineering, DevOps Engineering"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Software QA and Testing, Test Automation"
+        },
+        {
+          "kind": "paragraph",
+          "text": "AR/VR Development, Embedded Software Development, IoT Development, Blockchain Development"
+        },
+        {
+          "kind": "paragraph",
+          "text": "UI/UX Design, API Development and Integration"
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p><a href=\"/api/admin/v1/site-preview/services\" class=\"button\">Explore services</a>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\"><h2>@@block:0@@</h2><ul class=\"work-list\"><li><h3><a href=\"/api/admin/v1/site-preview/services#ai-data-engineering\">AI &amp; Data Engineering</a></h3><p>@@block:1@@</p></li><li><h3><a href=\"/api/admin/v1/site-preview/services#core-software-engineering\">Core Software Engineering</a></h3><p>@@block:2@@</p></li><li><h3><a href=\"/api/admin/v1/site-preview/services#cloud-devops-engineering\">Cloud &amp; DevOps Engineering</a></h3><p>@@block:3@@</p></li><li><h3><a href=\"/api/admin/v1/site-preview/services#quality-engineering\">Quality Engineering</a></h3><p>@@block:4@@</p></li><li><h3><a href=\"/api/admin/v1/site-preview/services#specialized-engineering\">Specialized Engineering</a></h3><p>@@block:5@@</p></li><li><h3><a href=\"/api/admin/v1/site-preview/services#design-integration\">Design &amp; Integration</a></h3><p>@@block:6@@</p></li></ul></section></div>\n  </main>"
+    },
+    "engineering-approach": {
+      "collection": "page",
+      "slug": "engineering-approach",
+      "kind": "company",
+      "title": "Engineering Approach",
+      "h1": "Engineering Approach",
+      "summary": "Start by agreeing on what the product needs to do, then define how the team will build, verify and support it.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "From discovery to support"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Discovery"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Agree on priorities, constraints and how to measure success."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Design"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Review the architecture, interfaces, delivery sequence and acceptance criteria."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Build and verify"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Work in increments and review progress against the agreed acceptance criteria."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Release and support"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Plan deployment, handover and ongoing ownership."
+        },
+        {
+          "kind": "heading2",
+          "text": "Ways to work together"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Choose a focused assessment, a project or a longer-term engineering engagement."
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p><a href=\"/api/admin/v1/site-preview/contact\" class=\"button\">Discuss your project</a>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\"><h2>@@block:0@@</h2><ol class=\"industry-steps\"><li><strong>@@block:1@@</strong><p>@@block:2@@</p></li><li><strong>@@block:3@@</strong><p>@@block:4@@</p></li><li><strong>@@block:5@@</strong><p>@@block:6@@</p></li><li><strong>@@block:7@@</strong><p>@@block:8@@</p></li></ol></section><section class=\"band\"><h2>@@block:9@@</h2><p>@@block:10@@</p><a href=\"/api/admin/v1/site-preview/engagement-models\">Explore engagement models</a></section></div>\n  </main>"
+    },
+    "industries": {
+      "collection": "page",
+      "slug": "industries",
+      "kind": "hub",
+      "title": "Industries",
+      "h1": "Industries",
+      "summary": "Explore the sectors in the Enosis Solutions content roadmap and the software problems each sector faces.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Industries in the launch roadmap"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Scale engineering capacity; modernize and ship product features"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Interoperability, sensitive data, clinical workflow usability"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Complex engineering workflows and legacy desktop modernization"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Connect software and devices reliably; maintain device ecosystems"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Automate people workflows and manage workforce data"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Manage campaigns, analytics and customer data"
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\"><h2>@@block:0@@</h2><ul class=\"work-list\"><li><h3 id=\"software-saas\"><a href=\"/api/admin/v1/site-preview/software-saas\">Software &amp; SaaS</a></h3><p>@@block:1@@</p></li><li><h3 id=\"healthcare-dental-technology\"><a href=\"/api/admin/v1/site-preview/healthcare\">Healthcare &amp; Dental Technology</a></h3><p>@@block:2@@</p></li><li><h3 id=\"manufacturing-industrial-engineering\"><a href=\"/api/admin/v1/site-preview/manufacturing\">Manufacturing &amp; Industrial Engineering</a></h3><p>@@block:3@@</p></li><li><h3 id=\"connected-devices-iot-products\"><a href=\"/api/admin/v1/site-preview/connected-devices\">Connected Devices &amp; IoT Products</a></h3><p>@@block:4@@</p></li><li><h3 id=\"hr-workforce-management\"><a href=\"/api/admin/v1/site-preview/hr-workforce-management\">HR &amp; Workforce Management</a></h3><p>@@block:5@@</p></li><li><h3 id=\"media-advertising-entertainment\"><a href=\"/api/admin/v1/site-preview/media-advertising\">Media, Advertising &amp; Entertainment</a></h3><p>@@block:6@@</p></li></ul></section></div>\n  </main>"
+    },
+    "insights": {
+      "collection": "page",
+      "slug": "engineering-insights",
+      "kind": "hub",
+      "title": "Engineering insights",
+      "h1": "Engineering insights",
+      "summary": "Plan your next engineering initiative by exploring topics such as application modernization, cloud infrastructure, and software quality.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Blog"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Read short articles on modernization and quality planning."
+        },
+        {
+          "kind": "heading2",
+          "text": "Guides & Checklist"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Prepare for discussions about modernization and release readiness."
+        },
+        {
+          "kind": "heading2",
+          "text": "Application modernization"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Identify the systems and integrations you need to preserve. Use that inventory to decide which components to upgrade first and what to test before release."
+        },
+        {
+          "kind": "heading2",
+          "text": "Quality planning"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Start with the workflows users depend on. Prioritize the tests that would catch a failure in those workflows, then decide which checks belong in each release."
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\"><h2>@@block:0@@</h2><p>@@block:1@@</p><a href=\"/api/admin/v1/site-preview/blog\">Browse the blog</a></section><section class=\"band\"><h2>@@block:2@@</h2><p>@@block:3@@</p><a href=\"/api/admin/v1/site-preview/guides-and-checklist\">View the checklists</a></section><section class=\"band\" id=\"application-modernization\"><h2>@@block:4@@</h2><p>@@block:5@@</p></section><section class=\"band\" id=\"quality-planning\"><h2>@@block:6@@</h2><p>@@block:7@@</p></section></div>\n  </main>"
+    },
+    "blog": {
+      "collection": "page",
+      "slug": "blog",
+      "kind": "company",
+      "title": "Blog",
+      "h1": "Blog",
+      "summary": "Short reads on planning a modernization and making software quality part of each release.",
+      "blocks": [],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p>\n    </div></div>\n    <div class=\"wrap\"><div class=\"blog-feed\"><span class=\"cms-blog\"></span></div></div></main>"
+    },
+    "guides-and-checklist": {
+      "collection": "page",
+      "slug": "guides-and-checklist",
+      "kind": "company",
+      "title": "Guides & Checklist",
+      "h1": "Guides & Checklist",
+      "summary": "Use these checklists to prepare for a modernization discussion or plan what to verify before release.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Modernization scoping checklist"
+        },
+        {
+          "kind": "paragraph",
+          "text": "List the applications, data stores and external integrations in scope."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Identify the workflows that need to keep running during the change."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Record known constraints, including supported platforms and deployment windows."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Choose a first change and agree on how to verify it."
+        },
+        {
+          "kind": "heading2",
+          "text": "Release readiness checklist"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Confirm acceptance criteria and identify who owns the release decision."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Verify critical workflows and their failure paths in a representative environment."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Review unresolved issues and rehearse rollback for the affected parts."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Agree on what to monitor after release and who responds if something fails."
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\" id=\"modernization-checklist\"><h2>@@block:0@@</h2><ul><li>@@block:1@@</li><li>@@block:2@@</li><li>@@block:3@@</li><li>@@block:4@@</li></ul></section><section class=\"band\" id=\"release-checklist\"><h2>@@block:5@@</h2><ul><li>@@block:6@@</li><li>@@block:7@@</li><li>@@block:8@@</li><li>@@block:9@@</li></ul></section></div>\n  </main>"
+    },
+    "leadership": {
+      "collection": "page",
+      "slug": "leadership",
+      "kind": "company",
+      "title": "Leadership",
+      "h1": "Leadership",
+      "summary": "Leadership profiles are pending editorial approval.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Company overview"
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\"><h2>@@block:0@@</h2><a href=\"/api/admin/v1/site-preview/about\">Read about Enosis Solutions</a></section></div>\n  </main>"
+    },
+    "engagement-models": {
+      "collection": "page",
+      "slug": "engagement-models",
+      "kind": "company",
+      "title": "Engagement models",
+      "h1": "Engagement models",
+      "summary": "Explore focused assessments and longer-term engineering support. The service catalogue includes dedicated teams, staff augmentation, application support, and managed DevOps.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Assessments and longer-term services"
+        },
+        {
+          "kind": "paragraph",
+          "text": "AI Readiness Assessment"
+        },
+        {
+          "kind": "paragraph",
+          "text": "AI Proof of Concept (PoC) Development"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Software Code Audit"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Software Architecture Review"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Software QA Audit"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Cloud Infrastructure Assessment"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Cloud Cost Optimization Assessment"
+        },
+        {
+          "kind": "paragraph",
+          "text": "UI/UX Audit"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Interactive Product Prototype"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Data Architecture Assessment"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Dedicated Engineering Teams"
+        },
+        {
+          "kind": "paragraph",
+          "text": "IT Staff Augmentation"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Application Maintenance and Support"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Dedicated QA Teams"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Managed DevOps Services"
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\"><h2>@@block:0@@</h2><ul class=\"brief-list\"><li>@@block:1@@</li><li>@@block:2@@</li><li>@@block:3@@</li><li>@@block:4@@</li><li>@@block:5@@</li><li>@@block:6@@</li><li>@@block:7@@</li><li>@@block:8@@</li><li>@@block:9@@</li><li>@@block:10@@</li><li>@@block:11@@</li><li>@@block:12@@</li><li>@@block:13@@</li><li>@@block:14@@</li><li>@@block:15@@</li></ul></section></div>\n  </main>"
+    },
+    "security-compliance": {
+      "collection": "page",
+      "slug": "security-and-compliance",
+      "kind": "company",
+      "title": "Security and compliance",
+      "h1": "Security and compliance",
+      "summary": "Discuss access controls, data handling, security testing, and compliance requirements during project scoping. Supporting policies and certifications are pending editorial review.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Questions to discuss"
+        },
+        {
+          "kind": "paragraph",
+          "text": "What kind of data will the project handle? Who needs access? What security checks, policy documents, or compliance evidence will your review require?"
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\"><h2>@@block:0@@</h2><p>@@block:1@@</p><a href=\"/api/admin/v1/site-preview/contact\">Discuss your requirements</a></section></div>\n  </main>"
+    },
+    "contact": {
+      "collection": "page",
+      "slug": "contact-enosis-solutions",
+      "kind": "contact",
+      "title": "Contact Enosis Solutions",
+      "h1": "Contact Enosis Solutions",
+      "summary": "Contact the Dhaka office to discuss a new product, changes to an existing application, or support for your engineering team.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Dhaka office"
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\"><h2>@@block:0@@</h2>@@contact@@<a href=\"https://www.enosisbd.com/#contact\">See contact details on the corporate site</a></section></div>\n  </main>"
+    },
+    "software-saas": {
+      "collection": "industry",
+      "slug": "software-saas",
+      "title": "Software & SaaS",
+      "h1": "Software engineering for SaaS product teams",
+      "summary": "Build new product capabilities, modernize an existing platform, and add engineering capacity as your SaaS roadmap grows.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Project priorities"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Scalable multi-tenant architecture"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Modernizing a live product"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Engineering capacity for the roadmap"
+        },
+        {
+          "kind": "heading2",
+          "text": "What SaaS product teams need to solve"
+        },
+        {
+          "kind": "heading3",
+          "text": "Grow without slowing releases"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Identify which product bottlenecks need architecture changes and which can be addressed by adding delivery capacity."
+        },
+        {
+          "kind": "heading3",
+          "text": "Modernize a live platform"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Work out which components can change independently while customers keep using the product."
+        },
+        {
+          "kind": "heading3",
+          "text": "Keep integrations reliable"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Account for changing partner interfaces and test the workflows customers depend on when data moves between systems."
+        },
+        {
+          "kind": "heading2",
+          "text": "What you can build"
+        },
+        {
+          "kind": "heading3",
+          "text": "Multi-tenant platforms"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Plan tenant boundaries, configuration, provisioning and the workflows administrators use to manage accounts."
+        },
+        {
+          "kind": "heading3",
+          "text": "Product integrations"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Design API and data synchronization around approved interfaces and the expected behavior when an integration fails."
+        },
+        {
+          "kind": "heading3",
+          "text": "Product modernization"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Map dependencies and sequence upgrades so the team can verify changes in stages."
+        },
+        {
+          "kind": "heading3",
+          "text": "QA automation"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Build regression checks around onboarding, account configuration and other high-use product paths."
+        },
+        {
+          "kind": "heading2",
+          "text": "Delivery approach"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Discovery"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Map users, workflows and existing systems."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Design"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Agree on interfaces, access controls and what to test."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Build and verify"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Develop in stages and test against the agreed acceptance criteria."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Support"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Plan handover, maintenance and later improvements."
+        },
+        {
+          "kind": "heading2",
+          "text": "Related engineering services"
+        },
+        {
+          "kind": "heading2",
+          "text": "Frequently asked questions"
+        },
+        {
+          "kind": "paragraph",
+          "text": "How can Enosis extend our SaaS engineering team?"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Start by identifying ownership gaps and upcoming work. Define where a dedicated team can contribute, how it will work with the existing team, and who approves changes."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Can you modernize an existing SaaS product?"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Start with the existing architecture, production dependencies and tenant workflows. That gives the team a basis for prioritizing upgrades and planning how to validate each rollout."
+        },
+        {
+          "kind": "heading2",
+          "text": "Discuss your SaaS product roadmap"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Tell us about the product, workflow or integration you are planning."
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <nav class=\"industry-breadcrumb\" aria-label=\"Breadcrumb\"><ol><li><a href=\"/api/admin/v1/site-preview/index\">Home</a></li><li><a href=\"/api/admin/v1/site-preview/industries\">Industries</a></li><li aria-current=\"page\">Software &amp; SaaS</li></ol></nav><div class=\"industry-hero-grid\"><div><h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p><a href=\"#industry-contact\" class=\"button\">Discuss your project</a></div><aside class=\"industry-hero-context\" aria-labelledby=\"industry-hero-context\"><h2 id=\"industry-hero-context\">@@block:0@@</h2><ul><li>@@block:1@@</li><li>@@block:2@@</li><li>@@block:3@@</li></ul></aside></div>\n    </div></div>\n    <div class=\"wrap\"><nav class=\"industry-jumps\" aria-label=\"On this page\"><ul><li><a href=\"#challenges\">What SaaS product teams need to solve</a></li><li><a href=\"#solutions\">What you can build</a></li><li><a href=\"#delivery\">Delivery approach</a></li><li><a href=\"#faq\">Frequently asked questions</a></li></ul></nav><section class=\"band\" id=\"challenges\"><h2>@@block:4@@</h2><ul class=\"work-list\"><li><h3>@@block:5@@</h3><p>@@block:6@@</p></li><li><h3>@@block:7@@</h3><p>@@block:8@@</p></li><li><h3>@@block:9@@</h3><p>@@block:10@@</p></li></ul></section><section class=\"band\" id=\"solutions\"><h2>@@block:11@@</h2><ul class=\"work-list industry-solutions\"><li><h3>@@block:12@@</h3><p>@@block:13@@</p></li><li><h3>@@block:14@@</h3><p>@@block:15@@</p></li><li><h3>@@block:16@@</h3><p>@@block:17@@</p></li><li><h3>@@block:18@@</h3><p>@@block:19@@</p></li></ul></section><div class=\"industry-delivery\"><section class=\"band\" id=\"delivery\"><h2>@@block:20@@</h2><ol class=\"industry-steps\"><li><strong>@@block:21@@</strong><p>@@block:22@@</p></li><li><strong>@@block:23@@</strong><p>@@block:24@@</p></li><li><strong>@@block:25@@</strong><p>@@block:26@@</p></li><li><strong>@@block:27@@</strong><p>@@block:28@@</p></li></ol></section></div><section class=\"band\"><h2>@@block:29@@</h2><ul class=\"brief-list\"><li><a href=\"/api/admin/v1/site-preview/services#core-software-engineering\">Core Software Engineering</a></li><li><a href=\"/api/admin/v1/site-preview/services#cloud-devops-engineering\">Cloud &amp; DevOps Engineering</a></li><li><a href=\"/api/admin/v1/site-preview/services#quality-engineering\">Quality Engineering</a></li><li><a href=\"/api/admin/v1/site-preview/services#long-term-engineering-partnerships\">Long-Term Engineering Partnerships</a></li></ul></section><section class=\"band\" id=\"faq\"><h2>@@block:30@@</h2><details><summary>@@block:31@@</summary><p>@@block:32@@</p></details><details><summary>@@block:33@@</summary><p>@@block:34@@</p></details></section><section class=\"band\" id=\"industry-contact\"><h2>@@block:35@@</h2><p>@@block:36@@</p><a href=\"/api/admin/v1/site-preview/contact\" class=\"button\">Contact Enosis</a></section></div>\n  </main>"
+    },
+    "healthcare": {
+      "collection": "industry",
+      "slug": "healthcare",
+      "title": "Healthcare & Dental Technology",
+      "h1": "Software engineering for healthcare and dental technology",
+      "summary": "Plan, build or modernize software for patient-facing applications, electronic health record interfaces, virtual care and practice management.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Project priorities"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Interoperability with existing systems"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Handling sensitive data"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Usability in clinical workflows"
+        },
+        {
+          "kind": "heading2",
+          "text": "What healthcare software teams need to solve"
+        },
+        {
+          "kind": "heading3",
+          "text": "Connect existing systems"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Map the interfaces and data that need to move between applications."
+        },
+        {
+          "kind": "heading3",
+          "text": "Protect sensitive data"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Define what information each workflow needs and who should have access to it."
+        },
+        {
+          "kind": "heading3",
+          "text": "Support clinical workflows"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Identify where the product can reduce duplicate entry and make everyday tasks easier to complete."
+        },
+        {
+          "kind": "heading2",
+          "text": "What you can build"
+        },
+        {
+          "kind": "heading3",
+          "text": "Patient applications"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Help people complete tasks such as onboarding and appointment preparation."
+        },
+        {
+          "kind": "heading3",
+          "text": "Electronic health record interfaces"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Plan how existing applications exchange records and handle failed transfers."
+        },
+        {
+          "kind": "heading3",
+          "text": "Telehealth workflows"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Connect scheduling, visit preparation and follow-up in the same workflow."
+        },
+        {
+          "kind": "heading3",
+          "text": "Dental practice management"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Organize scheduling and day-to-day practice workflows around the needs of office staff."
+        },
+        {
+          "kind": "heading2",
+          "text": "Delivery approach"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Discovery"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Map users, workflows and existing systems."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Design"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Agree on interfaces, access controls and what to test."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Build and verify"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Develop in stages and test against the agreed acceptance criteria."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Support"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Plan handover, maintenance and later improvements."
+        },
+        {
+          "kind": "heading2",
+          "text": "Related engineering services"
+        },
+        {
+          "kind": "heading2",
+          "text": "Frequently asked questions"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Can you integrate with an existing electronic health record system?"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Scoping starts with the systems involved, available interfaces, data formats and required approvals. Those details determine which integrations are feasible."
+        },
+        {
+          "kind": "paragraph",
+          "text": "How do you approach sensitive health data?"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Identify what data the software needs, where it flows and which roles require access. Agree on access controls, logging and testing with the product and security teams during scoping."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Where should we start with an existing platform?"
+        },
+        {
+          "kind": "paragraph",
+          "text": "A focused architecture review can map dependencies and surface risks before you choose which part of the platform to change first."
+        },
+        {
+          "kind": "heading2",
+          "text": "Discuss your healthcare software project"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Tell us about the product, workflow or integration you are planning."
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <nav class=\"industry-breadcrumb\" aria-label=\"Breadcrumb\"><ol><li><a href=\"/api/admin/v1/site-preview/index\">Home</a></li><li><a href=\"/api/admin/v1/site-preview/industries\">Industries</a></li><li aria-current=\"page\">Healthcare &amp; Dental Technology</li></ol></nav><div class=\"industry-hero-grid\"><div><h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p><a href=\"#industry-contact\" class=\"button\">Discuss your project</a></div><aside class=\"industry-hero-context\" aria-labelledby=\"industry-hero-context\"><h2 id=\"industry-hero-context\">@@block:0@@</h2><ul><li>@@block:1@@</li><li>@@block:2@@</li><li>@@block:3@@</li></ul></aside></div>\n    </div></div>\n    <div class=\"wrap\"><nav class=\"industry-jumps\" aria-label=\"On this page\"><ul><li><a href=\"#challenges\">What healthcare software teams need to solve</a></li><li><a href=\"#solutions\">What you can build</a></li><li><a href=\"#delivery\">Delivery approach</a></li><li><a href=\"#faq\">Frequently asked questions</a></li></ul></nav><section class=\"band\" id=\"challenges\"><h2>@@block:4@@</h2><ul class=\"work-list\"><li><h3>@@block:5@@</h3><p>@@block:6@@</p></li><li><h3>@@block:7@@</h3><p>@@block:8@@</p></li><li><h3>@@block:9@@</h3><p>@@block:10@@</p></li></ul></section><section class=\"band\" id=\"solutions\"><h2>@@block:11@@</h2><ul class=\"work-list industry-solutions\"><li><h3>@@block:12@@</h3><p>@@block:13@@</p></li><li><h3>@@block:14@@</h3><p>@@block:15@@</p></li><li><h3>@@block:16@@</h3><p>@@block:17@@</p></li><li><h3>@@block:18@@</h3><p>@@block:19@@</p></li></ul></section><div class=\"industry-delivery\"><section class=\"band\" id=\"delivery\"><h2>@@block:20@@</h2><ol class=\"industry-steps\"><li><strong>@@block:21@@</strong><p>@@block:22@@</p></li><li><strong>@@block:23@@</strong><p>@@block:24@@</p></li><li><strong>@@block:25@@</strong><p>@@block:26@@</p></li><li><strong>@@block:27@@</strong><p>@@block:28@@</p></li></ol></section></div><section class=\"band\"><h2>@@block:29@@</h2><ul class=\"brief-list\"><li><a href=\"/api/admin/v1/site-preview/services#core-software-engineering\">Core Software Engineering</a></li><li><a href=\"/api/admin/v1/site-preview/services#design-integration\">Design &amp; Integration</a></li><li><a href=\"/api/admin/v1/site-preview/services#quality-engineering\">Quality Engineering</a></li></ul></section><section class=\"band\" id=\"faq\"><h2>@@block:30@@</h2><details><summary>@@block:31@@</summary><p>@@block:32@@</p></details><details><summary>@@block:33@@</summary><p>@@block:34@@</p></details><details><summary>@@block:35@@</summary><p>@@block:36@@</p></details></section><section class=\"band\" id=\"industry-contact\"><h2>@@block:37@@</h2><p>@@block:38@@</p><a href=\"/api/admin/v1/site-preview/contact\" class=\"button\">Contact Enosis</a></section></div>\n  </main>"
+    },
+    "manufacturing": {
+      "collection": "industry",
+      "slug": "manufacturing",
+      "title": "Manufacturing & Industrial Engineering",
+      "h1": "Software for manufacturing and industrial engineering",
+      "summary": "Modernize engineering desktop applications and build tools that help industrial teams work with simulations, technical data and complex workflows.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Project priorities"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Legacy desktop modernization"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Simulation and visualization workflows"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Compatibility with existing engineering tools"
+        },
+        {
+          "kind": "heading2",
+          "text": "What industrial software teams need to solve"
+        },
+        {
+          "kind": "heading3",
+          "text": "Upgrade tools engineers rely on"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Identify the file formats, workflows and integrations that need to keep working through a desktop modernization."
+        },
+        {
+          "kind": "heading3",
+          "text": "Make technical data easier to use"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Give teams a way to inspect inputs and outputs without relying on repeated manual transfers."
+        },
+        {
+          "kind": "heading3",
+          "text": "Verify complex workflows"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Use representative files and engineering scenarios to check how the updated application behaves."
+        },
+        {
+          "kind": "heading2",
+          "text": "What you can build"
+        },
+        {
+          "kind": "heading3",
+          "text": "Engineering simulation workflows"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Build interfaces for configuring runs, managing inputs and passing results to the next tool in the workflow."
+        },
+        {
+          "kind": "heading3",
+          "text": "Technical visualization"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Help users inspect engineering outputs and compare scenarios in an interface suited to the task."
+        },
+        {
+          "kind": "heading3",
+          "text": "Industrial desktop applications"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Upgrade components and dependencies while preserving the workflows and file compatibility engineers need."
+        },
+        {
+          "kind": "heading3",
+          "text": "Engineering workflow tools"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Connect steps such as job setup, review and handoff so users can follow a consistent process."
+        },
+        {
+          "kind": "heading2",
+          "text": "Delivery approach"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Discovery"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Map users, workflows and existing systems."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Design"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Agree on interfaces, access controls and what to test."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Build and verify"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Develop in stages and test against the agreed acceptance criteria."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Support"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Plan handover, maintenance and later improvements."
+        },
+        {
+          "kind": "heading2",
+          "text": "Related engineering services"
+        },
+        {
+          "kind": "heading2",
+          "text": "Frequently asked questions"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Can you modernize engineering applications?"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Begin with an inventory of the application, dependencies, representative files and business-critical workflows. Agree on compatibility and acceptance tests before choosing a migration path."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Can you integrate simulation workflows?"
+        },
+        {
+          "kind": "paragraph",
+          "text": "First confirm the simulation tools, interfaces, file formats and input and output requirements. Those constraints determine where integration is practical."
+        },
+        {
+          "kind": "heading2",
+          "text": "Discuss your industrial software project"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Tell us about the product, workflow or integration you are planning."
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <nav class=\"industry-breadcrumb\" aria-label=\"Breadcrumb\"><ol><li><a href=\"/api/admin/v1/site-preview/index\">Home</a></li><li><a href=\"/api/admin/v1/site-preview/industries\">Industries</a></li><li aria-current=\"page\">Manufacturing &amp; Industrial Engineering</li></ol></nav><div class=\"industry-hero-grid\"><div><h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p><a href=\"#industry-contact\" class=\"button\">Discuss your project</a></div><aside class=\"industry-hero-context\" aria-labelledby=\"industry-hero-context\"><h2 id=\"industry-hero-context\">@@block:0@@</h2><ul><li>@@block:1@@</li><li>@@block:2@@</li><li>@@block:3@@</li></ul></aside></div>\n    </div></div>\n    <div class=\"wrap\"><nav class=\"industry-jumps\" aria-label=\"On this page\"><ul><li><a href=\"#challenges\">What industrial software teams need to solve</a></li><li><a href=\"#solutions\">What you can build</a></li><li><a href=\"#delivery\">Delivery approach</a></li><li><a href=\"#faq\">Frequently asked questions</a></li></ul></nav><section class=\"band\" id=\"challenges\"><h2>@@block:4@@</h2><ul class=\"work-list\"><li><h3>@@block:5@@</h3><p>@@block:6@@</p></li><li><h3>@@block:7@@</h3><p>@@block:8@@</p></li><li><h3>@@block:9@@</h3><p>@@block:10@@</p></li></ul></section><section class=\"band\" id=\"solutions\"><h2>@@block:11@@</h2><ul class=\"work-list industry-solutions\"><li><h3>@@block:12@@</h3><p>@@block:13@@</p></li><li><h3>@@block:14@@</h3><p>@@block:15@@</p></li><li><h3>@@block:16@@</h3><p>@@block:17@@</p></li><li><h3>@@block:18@@</h3><p>@@block:19@@</p></li></ul></section><div class=\"industry-delivery\"><section class=\"band\" id=\"delivery\"><h2>@@block:20@@</h2><ol class=\"industry-steps\"><li><strong>@@block:21@@</strong><p>@@block:22@@</p></li><li><strong>@@block:23@@</strong><p>@@block:24@@</p></li><li><strong>@@block:25@@</strong><p>@@block:26@@</p></li><li><strong>@@block:27@@</strong><p>@@block:28@@</p></li></ol></section></div><section class=\"band\"><h2>@@block:29@@</h2><ul class=\"brief-list\"><li><a href=\"/api/admin/v1/site-preview/services#core-software-engineering\">Core Software Engineering</a></li><li><a href=\"/api/admin/v1/site-preview/services#design-integration\">Design &amp; Integration</a></li><li><a href=\"/api/admin/v1/site-preview/services#quality-engineering\">Quality Engineering</a></li></ul></section><section class=\"band\" id=\"faq\"><h2>@@block:30@@</h2><details><summary>@@block:31@@</summary><p>@@block:32@@</p></details><details><summary>@@block:33@@</summary><p>@@block:34@@</p></details></section><section class=\"band\" id=\"industry-contact\"><h2>@@block:35@@</h2><p>@@block:36@@</p><a href=\"/api/admin/v1/site-preview/contact\" class=\"button\">Contact Enosis</a></section></div>\n  </main>"
+    },
+    "connected-devices": {
+      "collection": "industry",
+      "slug": "connected-devices",
+      "title": "Connected Devices & IoT Products",
+      "h1": "Software for connected devices and IoT products",
+      "summary": "Build and maintain the companion apps, telemetry interfaces and connectivity tools that hardware teams need across the life of a connected product.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Project priorities"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Reliable device connectivity"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Compatibility across device versions"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Ongoing support for the device ecosystem"
+        },
+        {
+          "kind": "heading2",
+          "text": "What connected product teams need to solve"
+        },
+        {
+          "kind": "heading3",
+          "text": "Keep devices connected"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Plan for device setup, interruptions and reconnection when connectivity changes in the field."
+        },
+        {
+          "kind": "heading3",
+          "text": "Make device data actionable"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Decide which telemetry operators need and how the interface should represent delayed or missing readings."
+        },
+        {
+          "kind": "heading3",
+          "text": "Maintain a mixed device ecosystem"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Track supported hardware and firmware combinations so teams can test changes against the devices customers use."
+        },
+        {
+          "kind": "heading2",
+          "text": "What you can build"
+        },
+        {
+          "kind": "heading3",
+          "text": "Device companion apps"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Guide customers through setup, configuration and everyday device interactions."
+        },
+        {
+          "kind": "heading3",
+          "text": "Telemetry dashboards"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Display device status, recent readings and signals operators need to investigate issues."
+        },
+        {
+          "kind": "heading3",
+          "text": "Connectivity tools"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Help teams reproduce pairing, connection and data exchange issues during product validation."
+        },
+        {
+          "kind": "heading3",
+          "text": "Sustaining engineering"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Plan updates and regression testing across supported software, hardware and firmware versions."
+        },
+        {
+          "kind": "heading2",
+          "text": "Delivery approach"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Discovery"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Map users, workflows and existing systems."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Design"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Agree on interfaces, access controls and what to test."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Build and verify"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Develop in stages and test against the agreed acceptance criteria."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Support"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Plan handover, maintenance and later improvements."
+        },
+        {
+          "kind": "heading2",
+          "text": "Related engineering services"
+        },
+        {
+          "kind": "heading2",
+          "text": "Frequently asked questions"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Can you build device companion applications?"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Scoping starts with the supported devices, communication interfaces, operating systems and use cases. Those details determine how the app should handle setup, interaction and recovery."
+        },
+        {
+          "kind": "paragraph",
+          "text": "How do you test device integrations?"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Agree on a device and firmware test matrix, then cover setup, reconnection, upgrades and unexpected connectivity changes using representative hardware."
+        },
+        {
+          "kind": "heading2",
+          "text": "Discuss your connected product"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Tell us about the product, workflow or integration you are planning."
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <nav class=\"industry-breadcrumb\" aria-label=\"Breadcrumb\"><ol><li><a href=\"/api/admin/v1/site-preview/index\">Home</a></li><li><a href=\"/api/admin/v1/site-preview/industries\">Industries</a></li><li aria-current=\"page\">Connected Devices &amp; IoT Products</li></ol></nav><div class=\"industry-hero-grid\"><div><h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p><a href=\"#industry-contact\" class=\"button\">Discuss your project</a></div><aside class=\"industry-hero-context\" aria-labelledby=\"industry-hero-context\"><h2 id=\"industry-hero-context\">@@block:0@@</h2><ul><li>@@block:1@@</li><li>@@block:2@@</li><li>@@block:3@@</li></ul></aside></div>\n    </div></div>\n    <div class=\"wrap\"><nav class=\"industry-jumps\" aria-label=\"On this page\"><ul><li><a href=\"#challenges\">What connected product teams need to solve</a></li><li><a href=\"#solutions\">What you can build</a></li><li><a href=\"#delivery\">Delivery approach</a></li><li><a href=\"#faq\">Frequently asked questions</a></li></ul></nav><section class=\"band\" id=\"challenges\"><h2>@@block:4@@</h2><ul class=\"work-list\"><li><h3>@@block:5@@</h3><p>@@block:6@@</p></li><li><h3>@@block:7@@</h3><p>@@block:8@@</p></li><li><h3>@@block:9@@</h3><p>@@block:10@@</p></li></ul></section><section class=\"band\" id=\"solutions\"><h2>@@block:11@@</h2><ul class=\"work-list industry-solutions\"><li><h3>@@block:12@@</h3><p>@@block:13@@</p></li><li><h3>@@block:14@@</h3><p>@@block:15@@</p></li><li><h3>@@block:16@@</h3><p>@@block:17@@</p></li><li><h3>@@block:18@@</h3><p>@@block:19@@</p></li></ul></section><div class=\"industry-delivery\"><section class=\"band\" id=\"delivery\"><h2>@@block:20@@</h2><ol class=\"industry-steps\"><li><strong>@@block:21@@</strong><p>@@block:22@@</p></li><li><strong>@@block:23@@</strong><p>@@block:24@@</p></li><li><strong>@@block:25@@</strong><p>@@block:26@@</p></li><li><strong>@@block:27@@</strong><p>@@block:28@@</p></li></ol></section></div><section class=\"band\"><h2>@@block:29@@</h2><ul class=\"brief-list\"><li><a href=\"/api/admin/v1/site-preview/services#specialized-engineering\">Specialized Engineering</a></li><li><a href=\"/api/admin/v1/site-preview/services#core-software-engineering\">Core Software Engineering</a></li><li><a href=\"/api/admin/v1/site-preview/services#quality-engineering\">Quality Engineering</a></li></ul></section><section class=\"band\" id=\"faq\"><h2>@@block:30@@</h2><details><summary>@@block:31@@</summary><p>@@block:32@@</p></details><details><summary>@@block:33@@</summary><p>@@block:34@@</p></details></section><section class=\"band\" id=\"industry-contact\"><h2>@@block:35@@</h2><p>@@block:36@@</p><a href=\"/api/admin/v1/site-preview/contact\" class=\"button\">Contact Enosis</a></section></div>\n  </main>"
+    },
+    "hr-workforce-management": {
+      "collection": "industry",
+      "slug": "hr-workforce-management",
+      "title": "HR & Workforce Management",
+      "h1": "Software engineering for HR and workforce platforms",
+      "summary": "Build or extend workforce products that automate HR workflows, give teams access to the right information, and make scheduling and reporting easier to manage.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Project priorities"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Streamlined people workflows"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Controlled access to workforce data"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Integration with existing systems"
+        },
+        {
+          "kind": "heading2",
+          "text": "What workforce software teams need to solve"
+        },
+        {
+          "kind": "heading3",
+          "text": "Reduce manual handoffs"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Identify which requests and approvals involve repeated entry or unclear ownership."
+        },
+        {
+          "kind": "heading3",
+          "text": "Keep workforce records consistent"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Decide which system owns each record and how connected applications should handle incomplete or conflicting updates."
+        },
+        {
+          "kind": "heading3",
+          "text": "Support different users"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Design workflows around what employees, managers and administrators each need to see and do."
+        },
+        {
+          "kind": "heading2",
+          "text": "What you can build"
+        },
+        {
+          "kind": "heading3",
+          "text": "Workforce applications"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Give teams a place to find relevant information, submit requests and track their status."
+        },
+        {
+          "kind": "heading3",
+          "text": "HR workflow automation"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Route requests and approvals to the right people and show where a task is waiting."
+        },
+        {
+          "kind": "heading3",
+          "text": "Workforce reporting"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Turn agreed data definitions into reports that help teams understand staffing and workflow activity."
+        },
+        {
+          "kind": "heading3",
+          "text": "Scheduling tools"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Help managers plan coverage and communicate schedule changes to the people affected."
+        },
+        {
+          "kind": "heading2",
+          "text": "Delivery approach"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Discovery"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Map users, workflows and existing systems."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Design"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Agree on interfaces, access controls and what to test."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Build and verify"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Develop in stages and test against the agreed acceptance criteria."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Support"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Plan handover, maintenance and later improvements."
+        },
+        {
+          "kind": "heading2",
+          "text": "Related engineering services"
+        },
+        {
+          "kind": "heading2",
+          "text": "Frequently asked questions"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Can you extend an existing HR platform?"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Start by mapping the existing workflow, user permissions and extension points. Then decide which capabilities should live in the platform and which need a separate application."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Can you integrate workforce systems?"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Review available interfaces, record ownership and authorized data flows before deciding what to synchronize and how to handle exceptions."
+        },
+        {
+          "kind": "heading2",
+          "text": "Discuss your workforce software project"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Tell us about the product, workflow or integration you are planning."
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <nav class=\"industry-breadcrumb\" aria-label=\"Breadcrumb\"><ol><li><a href=\"/api/admin/v1/site-preview/index\">Home</a></li><li><a href=\"/api/admin/v1/site-preview/industries\">Industries</a></li><li aria-current=\"page\">HR &amp; Workforce Management</li></ol></nav><div class=\"industry-hero-grid\"><div><h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p><a href=\"#industry-contact\" class=\"button\">Discuss your project</a></div><aside class=\"industry-hero-context\" aria-labelledby=\"industry-hero-context\"><h2 id=\"industry-hero-context\">@@block:0@@</h2><ul><li>@@block:1@@</li><li>@@block:2@@</li><li>@@block:3@@</li></ul></aside></div>\n    </div></div>\n    <div class=\"wrap\"><nav class=\"industry-jumps\" aria-label=\"On this page\"><ul><li><a href=\"#challenges\">What workforce software teams need to solve</a></li><li><a href=\"#solutions\">What you can build</a></li><li><a href=\"#delivery\">Delivery approach</a></li><li><a href=\"#faq\">Frequently asked questions</a></li></ul></nav><section class=\"band\" id=\"challenges\"><h2>@@block:4@@</h2><ul class=\"work-list\"><li><h3>@@block:5@@</h3><p>@@block:6@@</p></li><li><h3>@@block:7@@</h3><p>@@block:8@@</p></li><li><h3>@@block:9@@</h3><p>@@block:10@@</p></li></ul></section><section class=\"band\" id=\"solutions\"><h2>@@block:11@@</h2><ul class=\"work-list industry-solutions\"><li><h3>@@block:12@@</h3><p>@@block:13@@</p></li><li><h3>@@block:14@@</h3><p>@@block:15@@</p></li><li><h3>@@block:16@@</h3><p>@@block:17@@</p></li><li><h3>@@block:18@@</h3><p>@@block:19@@</p></li></ul></section><div class=\"industry-delivery\"><section class=\"band\" id=\"delivery\"><h2>@@block:20@@</h2><ol class=\"industry-steps\"><li><strong>@@block:21@@</strong><p>@@block:22@@</p></li><li><strong>@@block:23@@</strong><p>@@block:24@@</p></li><li><strong>@@block:25@@</strong><p>@@block:26@@</p></li><li><strong>@@block:27@@</strong><p>@@block:28@@</p></li></ol></section></div><section class=\"band\"><h2>@@block:29@@</h2><ul class=\"brief-list\"><li><a href=\"/api/admin/v1/site-preview/services#core-software-engineering\">Core Software Engineering</a></li><li><a href=\"/api/admin/v1/site-preview/services#design-integration\">Design &amp; Integration</a></li><li><a href=\"/api/admin/v1/site-preview/services#quality-engineering\">Quality Engineering</a></li></ul></section><section class=\"band\" id=\"faq\"><h2>@@block:30@@</h2><details><summary>@@block:31@@</summary><p>@@block:32@@</p></details><details><summary>@@block:33@@</summary><p>@@block:34@@</p></details></section><section class=\"band\" id=\"industry-contact\"><h2>@@block:35@@</h2><p>@@block:36@@</p><a href=\"/api/admin/v1/site-preview/contact\" class=\"button\">Contact Enosis</a></section></div>\n  </main>"
+    },
+    "media-advertising": {
+      "collection": "industry",
+      "slug": "media-advertising",
+      "title": "Media, Advertising & Entertainment",
+      "h1": "Software for media, advertising and entertainment teams",
+      "summary": "Build campaign tools, media CRM and analytics interfaces that help teams manage customer data and make information available across their workflows.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Project priorities"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Connected campaign workflows"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Consistent customer and reporting data"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Usable analytics interfaces"
+        },
+        {
+          "kind": "heading2",
+          "text": "What media and advertising software teams need to solve"
+        },
+        {
+          "kind": "heading3",
+          "text": "Coordinate campaign work"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Keep briefs, approvals and launch status visible as work moves between teams."
+        },
+        {
+          "kind": "heading3",
+          "text": "Bring customer data together"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Agree on which systems own customer and campaign records before connecting them."
+        },
+        {
+          "kind": "heading3",
+          "text": "Make reporting consistent"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Define which events and metrics matter, where they come from and how users should interpret missing data."
+        },
+        {
+          "kind": "heading2",
+          "text": "What you can build"
+        },
+        {
+          "kind": "heading3",
+          "text": "Media CRM"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Organize contact, account and campaign context around the workflows used by media teams."
+        },
+        {
+          "kind": "heading3",
+          "text": "Campaign management tools"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Support planning, approval and handoff across campaigns with a shared view of progress."
+        },
+        {
+          "kind": "heading3",
+          "text": "Analytics interfaces"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Combine agreed reporting inputs into dashboards that make key definitions and sources clear."
+        },
+        {
+          "kind": "heading3",
+          "text": "Research platforms"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Give teams a way to collect, review and organize research material for analysis."
+        },
+        {
+          "kind": "heading2",
+          "text": "Delivery approach"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Discovery"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Map users, workflows and existing systems."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Design"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Agree on interfaces, access controls and what to test."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Build and verify"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Develop in stages and test against the agreed acceptance criteria."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Support"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Plan handover, maintenance and later improvements."
+        },
+        {
+          "kind": "heading2",
+          "text": "Related engineering services"
+        },
+        {
+          "kind": "heading2",
+          "text": "Frequently asked questions"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Can you build campaign management tools?"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Start by defining how campaigns move from brief to approval and launch. That helps separate the workflows the product needs to support from those already handled by existing tools."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Can you integrate marketing analytics?"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Review the available sources, permitted data, metric definitions and update frequency. Those constraints guide the integration and how the reporting interface presents the data."
+        },
+        {
+          "kind": "heading2",
+          "text": "Discuss your media or advertising product"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Tell us about the product, workflow or integration you are planning."
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <nav class=\"industry-breadcrumb\" aria-label=\"Breadcrumb\"><ol><li><a href=\"/api/admin/v1/site-preview/index\">Home</a></li><li><a href=\"/api/admin/v1/site-preview/industries\">Industries</a></li><li aria-current=\"page\">Media, Advertising &amp; Entertainment</li></ol></nav><div class=\"industry-hero-grid\"><div><h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p><a href=\"#industry-contact\" class=\"button\">Discuss your project</a></div><aside class=\"industry-hero-context\" aria-labelledby=\"industry-hero-context\"><h2 id=\"industry-hero-context\">@@block:0@@</h2><ul><li>@@block:1@@</li><li>@@block:2@@</li><li>@@block:3@@</li></ul></aside></div>\n    </div></div>\n    <div class=\"wrap\"><nav class=\"industry-jumps\" aria-label=\"On this page\"><ul><li><a href=\"#challenges\">What media and advertising software teams need to solve</a></li><li><a href=\"#solutions\">What you can build</a></li><li><a href=\"#delivery\">Delivery approach</a></li><li><a href=\"#faq\">Frequently asked questions</a></li></ul></nav><section class=\"band\" id=\"challenges\"><h2>@@block:4@@</h2><ul class=\"work-list\"><li><h3>@@block:5@@</h3><p>@@block:6@@</p></li><li><h3>@@block:7@@</h3><p>@@block:8@@</p></li><li><h3>@@block:9@@</h3><p>@@block:10@@</p></li></ul></section><section class=\"band\" id=\"solutions\"><h2>@@block:11@@</h2><ul class=\"work-list industry-solutions\"><li><h3>@@block:12@@</h3><p>@@block:13@@</p></li><li><h3>@@block:14@@</h3><p>@@block:15@@</p></li><li><h3>@@block:16@@</h3><p>@@block:17@@</p></li><li><h3>@@block:18@@</h3><p>@@block:19@@</p></li></ul></section><div class=\"industry-delivery\"><section class=\"band\" id=\"delivery\"><h2>@@block:20@@</h2><ol class=\"industry-steps\"><li><strong>@@block:21@@</strong><p>@@block:22@@</p></li><li><strong>@@block:23@@</strong><p>@@block:24@@</p></li><li><strong>@@block:25@@</strong><p>@@block:26@@</p></li><li><strong>@@block:27@@</strong><p>@@block:28@@</p></li></ol></section></div><section class=\"band\"><h2>@@block:29@@</h2><ul class=\"brief-list\"><li><a href=\"/api/admin/v1/site-preview/services#core-software-engineering\">Core Software Engineering</a></li><li><a href=\"/api/admin/v1/site-preview/services#ai-data-engineering\">AI &amp; Data Engineering</a></li><li><a href=\"/api/admin/v1/site-preview/services#design-integration\">Design &amp; Integration</a></li><li><a href=\"/api/admin/v1/site-preview/services#quality-engineering\">Quality Engineering</a></li></ul></section><section class=\"band\" id=\"faq\"><h2>@@block:30@@</h2><details><summary>@@block:31@@</summary><p>@@block:32@@</p></details><details><summary>@@block:33@@</summary><p>@@block:34@@</p></details></section><section class=\"band\" id=\"industry-contact\"><h2>@@block:35@@</h2><p>@@block:36@@</p><a href=\"/api/admin/v1/site-preview/contact\" class=\"button\">Contact Enosis</a></section></div>\n  </main>"
+    },
+    "research-platform-development": {
+      "collection": "case_study",
+      "slug": "research-platform-development",
+      "title": "Research platform development",
+      "sourceUrl": "https://enosisoutsourcing.com/profile/enosis-solutions/projects/research-platform-development-for-technology-consulting-firm",
+      "h1": "Research platform development",
+      "summary": "The project listing describes a web application for collecting research material and supporting review and analysis. The implementation used React and PostgreSQL.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "What the listing describes"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Research data collection, review workflows and application monitoring."
+        },
+        {
+          "kind": "paragraph",
+          "text": "This review preview uses an anonymized project description."
+        },
+        {
+          "kind": "heading2",
+          "text": "More project examples"
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\"><h2>@@block:0@@</h2><p>@@block:1@@</p><p>@@block:2@@</p><a href=\"https://enosisoutsourcing.com/profile/enosis-solutions/projects/research-platform-development-for-technology-consulting-firm\">Read the source project listing</a></section><section class=\"band\"><h2>@@block:3@@</h2><a href=\"/api/admin/v1/site-preview/work\">Back to project examples</a></section></div>\n  </main>"
+    },
+    "wifi-tools-application-modernization": {
+      "collection": "case_study",
+      "slug": "wifi-tools-application-modernization",
+      "title": "Wi-Fi tools application modernization",
+      "sourceUrl": "https://enosisoutsourcing.com/profile/enosis-solutions/projects/sustaining-engineering-modernization-for-wifi-tools-software-suite",
+      "h1": "Wi-Fi tools application modernization",
+      "summary": "The project listing describes sustaining engineering for desktop and mobile Wi-Fi troubleshooting tools, with maintenance across C# and .NET codebases.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "What the listing describes"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Application maintenance, software testing and release preparation."
+        },
+        {
+          "kind": "paragraph",
+          "text": "This review preview uses an anonymized project description."
+        },
+        {
+          "kind": "heading2",
+          "text": "More project examples"
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\"><h2>@@block:0@@</h2><p>@@block:1@@</p><p>@@block:2@@</p><a href=\"https://enosisoutsourcing.com/profile/enosis-solutions/projects/sustaining-engineering-modernization-for-wifi-tools-software-suite\">Read the source project listing</a></section><section class=\"band\"><h2>@@block:3@@</h2><a href=\"/api/admin/v1/site-preview/work\">Back to project examples</a></section></div>\n  </main>"
+    },
+    "software-architecture-review": {
+      "collection": "service",
+      "slug": "software-architecture-review",
+      "title": "Software Architecture Review",
+      "h1": "Software Architecture Review",
+      "summary": "Evaluate the design of an existing application before deciding where to scale, modernize, or invest in a major build.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Who it is for"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Engineering leaders planning a substantial change to an existing application."
+        },
+        {
+          "kind": "heading2",
+          "text": "What to discuss during scoping"
+        },
+        {
+          "kind": "paragraph",
+          "text": "System boundaries and dependencies"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Expected growth and architecture constraints"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Primary decisions and available documentation"
+        },
+        {
+          "kind": "heading2",
+          "text": "What you could receive"
+        },
+        {
+          "kind": "paragraph",
+          "text": "A prioritized summary of architecture risks, decisions to consider, and options for the next stage. Agree the deliverables during scoping."
+        },
+        {
+          "kind": "heading2",
+          "text": "Example campaign pricing"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Standard price"
+        },
+        {
+          "kind": "paragraph",
+          "text": "USD 2,000"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Promotional price"
+        },
+        {
+          "kind": "paragraph",
+          "text": "USD 1,500"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Illustrative amounts for design review. Ask us for current pricing and availability."
+        },
+        {
+          "kind": "heading2",
+          "text": "Discuss your system"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Tell us what you need to decide and what prompted the review."
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p><a href=\"/api/admin/v1/site-preview/contact\" class=\"button\">Discuss this assessment</a>\n    </div></div>\n    <div class=\"wrap\"><div class=\"assessment-grid\"><div><section class=\"band\"><h2>@@block:0@@</h2><p>@@block:1@@</p></section><section class=\"band\"><h2>@@block:2@@</h2><ul><li>@@block:3@@</li><li>@@block:4@@</li><li>@@block:5@@</li></ul></section><section class=\"band\"><h2>@@block:6@@</h2><p>@@block:7@@</p></section></div><aside class=\"assessment-price\" aria-labelledby=\"pricing-heading\"><h2 id=\"pricing-heading\">@@block:8@@</h2><dl><div><dt>@@block:9@@</dt><dd>@@block:10@@</dd></div><div><dt>@@block:11@@</dt><dd><strong>@@block:12@@</strong></dd></div></dl><p>@@block:13@@</p><a href=\"/api/admin/v1/site-preview/contact\" class=\"button\">Discuss this assessment</a></aside></div><section class=\"band\"><h2>@@block:14@@</h2><p>@@block:15@@</p><a href=\"/api/admin/v1/site-preview/contact\" class=\"button\">Contact Enosis</a></section></div>\n  </main>"
+    },
+    "modernization-inventory": {
+      "collection": "article",
+      "slug": "modernization-inventory",
+      "title": "Start a modernization with a system inventory",
+      "category": "Modernization",
+      "h1": "Start a modernization with a system inventory",
+      "summary": "Identify the systems and integrations you need to preserve. Use that inventory to decide which components to upgrade first and what to test before release.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Modernization"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Record which teams own the systems and how they depend on each other. Choose a first change with a clear way to verify that critical workflows still run."
+        },
+        {
+          "kind": "heading2",
+          "text": "More engineering articles"
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\"><h2>@@block:0@@</h2><p>@@block:1@@</p><a href=\"/api/admin/v1/site-preview/guides-and-checklist#modernization-checklist\">Use the modernization checklist</a></section><section class=\"band\"><h2>@@block:2@@</h2><a href=\"/api/admin/v1/site-preview/blog\">Back to the blog</a></section></div>\n  </main>"
+    },
+    "release-testing": {
+      "collection": "article",
+      "slug": "release-testing",
+      "title": "Choose what to test before each release",
+      "category": "Software Quality",
+      "h1": "Choose what to test before each release",
+      "summary": "Start with the workflows users depend on. Prioritize the tests that would catch a failure in those workflows, then decide which checks belong in each release.",
+      "blocks": [
+        {
+          "kind": "heading2",
+          "text": "Software Quality"
+        },
+        {
+          "kind": "paragraph",
+          "text": "Include one or two ways a critical workflow can fail, such as an unavailable integration or a rejected transaction. Agree on who checks the results and who decides whether to release."
+        },
+        {
+          "kind": "heading2",
+          "text": "More engineering articles"
+        }
+      ],
+      "layout": "<main id=\"main\" tabindex=\"-1\">\n    <div class=\"hero\"><div class=\"wrap hero-inner\">\n      <h1>@@h1@@</h1><p class=\"lede\">@@summary@@</p>\n    </div></div>\n    <div class=\"wrap\"><section class=\"band\"><h2>@@block:0@@</h2><p>@@block:1@@</p><a href=\"/api/admin/v1/site-preview/guides-and-checklist#release-checklist\">Use the release checklist</a></section><section class=\"band\"><h2>@@block:2@@</h2><a href=\"/api/admin/v1/site-preview/blog\">Back to the blog</a></section></div>\n  </main>"
+    }
+  },
+  "menus": {
+    "header": {
+      "Services": [
+        [
+          "All services",
+          "services.html"
+        ]
+      ],
+      "Industries": [
+        [
+          "All industries",
+          "industries.html"
+        ],
+        [
+          "Software & SaaS",
+          "software-saas.html"
+        ],
+        [
+          "Healthcare & Dental Technology",
+          "healthcare.html"
+        ],
+        [
+          "Manufacturing & Industrial Engineering",
+          "manufacturing.html"
+        ],
+        [
+          "Connected Devices & IoT Products",
+          "connected-devices.html"
+        ],
+        [
+          "HR & Workforce Management",
+          "hr-workforce-management.html"
+        ],
+        [
+          "Media, Advertising & Entertainment",
+          "media-advertising.html"
+        ]
+      ],
+      "Our Work": [
+        [
+          "Case Studies",
+          "work.html"
+        ],
+        [
+          "Client Testimonials",
+          "client-testimonials.html"
+        ],
+        [
+          "Technical Expertise",
+          "technical-expertise.html"
+        ],
+        [
+          "Engineering Approach",
+          "engineering-approach.html"
+        ]
+      ],
+      "Insights": [
+        [
+          "Blog",
+          "blog.html"
+        ],
+        [
+          "Guides & Checklist",
+          "guides-and-checklist.html"
+        ]
+      ],
+      "Company": [
+        [
+          "About Enosis",
+          "about.html"
+        ],
+        [
+          "Leadership",
+          "leadership.html"
+        ],
+        [
+          "Engagement Models",
+          "engagement-models.html"
+        ],
+        [
+          "Security & Compliance",
+          "security-compliance.html"
+        ],
+        [
+          "Careers",
+          "https://careers.enosisbd.com/"
+        ]
+      ]
+    },
+    "footer": {
+      "Services": [
+        [
+          "All services",
+          "services.html"
+        ],
+        [
+          "Quick-Start Services",
+          "services.html#quick-start-services"
+        ],
+        [
+          "Core Software Engineering",
+          "services.html#core-software-engineering"
+        ],
+        [
+          "AI & Data Engineering",
+          "services.html#ai-data-engineering"
+        ],
+        [
+          "Cloud & DevOps Engineering",
+          "services.html#cloud-devops-engineering"
+        ],
+        [
+          "Quality Engineering",
+          "services.html#quality-engineering"
+        ],
+        [
+          "Long-Term Engineering Partnerships",
+          "services.html#long-term-engineering-partnerships"
+        ]
+      ],
+      "Industries": [
+        [
+          "All industries",
+          "industries.html"
+        ],
+        [
+          "Software & SaaS",
+          "software-saas.html"
+        ],
+        [
+          "Healthcare & Dental Technology",
+          "healthcare.html"
+        ],
+        [
+          "Manufacturing & Industrial Engineering",
+          "manufacturing.html"
+        ],
+        [
+          "Connected Devices & IoT Products",
+          "connected-devices.html"
+        ],
+        [
+          "HR & Workforce Management",
+          "hr-workforce-management.html"
+        ],
+        [
+          "Media, Advertising & Entertainment",
+          "media-advertising.html"
+        ]
+      ],
+      "Our Work & Insights": [
+        [
+          "Case Studies",
+          "work.html"
+        ],
+        [
+          "Client Testimonials",
+          "client-testimonials.html"
+        ],
+        [
+          "Technical Expertise",
+          "technical-expertise.html"
+        ],
+        [
+          "Engineering Approach",
+          "engineering-approach.html"
+        ],
+        [
+          "Blog",
+          "blog.html"
+        ],
+        [
+          "Guides & Checklist",
+          "guides-and-checklist.html"
+        ]
+      ],
+      "Company": [
+        [
+          "About Enosis",
+          "about.html"
+        ],
+        [
+          "Leadership",
+          "leadership.html"
+        ],
+        [
+          "Engagement Models",
+          "engagement-models.html"
+        ],
+        [
+          "Security & Compliance",
+          "security-compliance.html"
+        ],
+        [
+          "Careers",
+          "https://careers.enosisbd.com/"
+        ],
+        [
+          "Contact Enosis",
+          "contact.html"
+        ]
+      ]
+    }
+  },
+  "categories": [
+    {
+      "label": "Quick-Start Services",
+      "slug": "quick-start-services",
+      "anchor": "quick-start-services",
+      "services": [
+        {
+          "label": "AI Readiness Assessment",
+          "slug": "ai-readiness-assessment"
+        },
+        {
+          "label": "AI Proof of Concept (PoC) Development",
+          "slug": "ai-proof-of-concept-poc-development"
+        },
+        {
+          "label": "Software Code Audit",
+          "slug": "software-code-audit"
+        },
+        {
+          "label": "Software Architecture Review",
+          "slug": "software-architecture-review"
+        },
+        {
+          "label": "Software QA Audit",
+          "slug": "software-qa-audit"
+        },
+        {
+          "label": "Cloud Infrastructure Assessment",
+          "slug": "cloud-infrastructure-assessment"
+        },
+        {
+          "label": "Cloud Cost Optimization Assessment",
+          "slug": "cloud-cost-optimization-assessment"
+        },
+        {
+          "label": "UI/UX Audit",
+          "slug": "ui-ux-audit"
+        },
+        {
+          "label": "Interactive Product Prototype",
+          "slug": "interactive-product-prototype"
+        },
+        {
+          "label": "Data Architecture Assessment",
+          "slug": "data-architecture-assessment"
+        }
+      ]
+    },
+    {
+      "label": "AI & Data Engineering",
+      "slug": "ai-and-data-engineering",
+      "anchor": "ai-data-engineering",
+      "services": [
+        {
+          "label": "AI Consulting and Strategy",
+          "slug": "ai-consulting-and-strategy"
+        },
+        {
+          "label": "Generative AI Development",
+          "slug": "generative-ai-development"
+        },
+        {
+          "label": "AI Agent Development",
+          "slug": "ai-agent-development"
+        },
+        {
+          "label": "AI Model Integration",
+          "slug": "ai-model-integration"
+        },
+        {
+          "label": "Conversational AI and Chatbot Development",
+          "slug": "conversational-ai-and-chatbot-development"
+        },
+        {
+          "label": "Data Engineering and Analytics",
+          "slug": "data-engineering-and-analytics"
+        }
+      ]
+    },
+    {
+      "label": "Core Software Engineering",
+      "slug": "core-software-engineering",
+      "anchor": "core-software-engineering",
+      "services": [
+        {
+          "label": "Custom Software Development",
+          "slug": "custom-software-development"
+        },
+        {
+          "label": "Digital Product Engineering",
+          "slug": "digital-product-engineering"
+        },
+        {
+          "label": "Legacy Application Modernization",
+          "slug": "legacy-application-modernization"
+        },
+        {
+          "label": "Full-Stack Web Development",
+          "slug": "full-stack-web-development"
+        },
+        {
+          "label": "Mobile Application Development",
+          "slug": "mobile-application-development"
+        }
+      ]
+    },
+    {
+      "label": "Cloud & DevOps Engineering",
+      "slug": "cloud-and-devops-engineering",
+      "anchor": "cloud-devops-engineering",
+      "services": [
+        {
+          "label": "Cloud Infrastructure and Engineering",
+          "slug": "cloud-infrastructure-and-engineering"
+        },
+        {
+          "label": "DevOps Engineering",
+          "slug": "devops-engineering"
+        }
+      ]
+    },
+    {
+      "label": "Quality Engineering",
+      "slug": "quality-engineering",
+      "anchor": "quality-engineering",
+      "services": [
+        {
+          "label": "Software QA and Testing",
+          "slug": "software-qa-and-testing"
+        },
+        {
+          "label": "Test Automation",
+          "slug": "test-automation"
+        }
+      ]
+    },
+    {
+      "label": "Specialized Engineering",
+      "slug": "specialized-engineering",
+      "anchor": "specialized-engineering",
+      "services": [
+        {
+          "label": "AR/VR Development",
+          "slug": "ar-vr-development"
+        },
+        {
+          "label": "Embedded Software Development",
+          "slug": "embedded-software-development"
+        },
+        {
+          "label": "IoT Development",
+          "slug": "iot-development"
+        },
+        {
+          "label": "Blockchain Development",
+          "slug": "blockchain-development"
+        }
+      ]
+    },
+    {
+      "label": "Design & Integration",
+      "slug": "design-and-integration",
+      "anchor": "design-integration",
+      "services": [
+        {
+          "label": "UI/UX Design",
+          "slug": "ui-ux-design"
+        },
+        {
+          "label": "API Development and Integration",
+          "slug": "api-development-and-integration"
+        }
+      ]
+    },
+    {
+      "label": "Long-Term Engineering Partnerships",
+      "slug": "long-term-engineering-partnerships",
+      "anchor": "long-term-engineering-partnerships",
+      "services": [
+        {
+          "label": "Dedicated Engineering Teams",
+          "slug": "dedicated-engineering-teams"
+        },
+        {
+          "label": "IT Staff Augmentation",
+          "slug": "it-staff-augmentation"
+        },
+        {
+          "label": "Application Maintenance and Support",
+          "slug": "application-maintenance-and-support"
+        },
+        {
+          "label": "Dedicated QA Teams",
+          "slug": "dedicated-qa-teams"
+        },
+        {
+          "label": "Managed DevOps Services",
+          "slug": "managed-devops-services"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "organization": {
+      "displayName": "Enosis Solutions"
+    },
+    "contacts": {
+      "email": "info@enosisbd.com",
+      "phone": "+880 2 4881-5222",
+      "address": "House 27, Road 8\nGulshan 1, Dhaka 1212, Bangladesh"
+    }
+  },
+  "sources": {
+    "company": "https://www.enosisbd.com/",
+    "contact": "https://www.enosisbd.com/#contact",
+    "careers": "https://careers.enosisbd.com/",
+    "profile": "https://enosisoutsourcing.com/profile/enosis-solutions",
+    "projects": "https://enosisoutsourcing.com/profile/enosis-solutions/projects",
+    "reviews": "https://clutch.co/profile/enosis-solutions"
+  }
+}

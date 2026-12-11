@@ -11,6 +11,7 @@ import { PublishView as PublishView_3dbfb1ad91c3db43cde03b790d5fd86e } from '../
 import { DraftsView as DraftsView_d2dfc3e070bca796708243cdb9ac18c9 } from '../../../admin/DraftsView'
 import { HistoryView as HistoryView_952df1f461f4d53e0474eb03279cb119 } from '../../../admin/HistoryView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
@@ -27,4 +28,5 @@ export const importMap = {
   '/admin/DraftsView#DraftsView': DraftsView_d2dfc3e070bca796708243cdb9ac18c9,
   '/admin/HistoryView#HistoryView': HistoryView_952df1f461f4d53e0474eb03279cb119,
   '@payloadcms/next/rsc#CollectionCards': CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
+  '@payloadcms/storage-s3/client#S3ClientUploadHandler': S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24,
 }

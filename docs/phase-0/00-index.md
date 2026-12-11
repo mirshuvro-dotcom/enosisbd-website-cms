@@ -49,3 +49,5 @@
 
 ## Phase 0 exit
 FND-01…06 (doc 09). On approval: PLT-01 starts Phase 1 (`feature/phase-1`), beginning with the spikes.
+
+For current Phase 2 evidence, see [release readiness](../phase-2/release-readiness.md), [the editor handbook](../phase-2/editor-handbook.md), and [operations](../phase-2/operations.md).

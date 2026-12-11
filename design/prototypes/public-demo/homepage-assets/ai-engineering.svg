@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="450" viewBox="0 0 1000 450">
+<title>AI assistance and engineering accountability</title><rect width="1000" height="450" rx="24" fill="#F4F6F8"/>
+<g font-family="Arial,sans-serif"><rect x="40" y="40" width="440" height="300" rx="18" fill="white" stroke="#CBD5E1"/><rect x="520" y="40" width="440" height="300" rx="18" fill="#101F30"/>
+<text x="70" y="92" font-size="24" font-weight="bold" fill="#101B2D">AI-assisted engineering</text><text x="550" y="92" font-size="24" font-weight="bold" fill="white">Human engineering oversight</text>
+<g font-size="19" fill="#475569"><text x="70" y="145">01  Requirements analysis</text><text x="70" y="186">02  Code &amp; refactoring</text><text x="70" y="227">03  Test generation</text><text x="70" y="268">04  Documentation</text></g>
+<g font-size="19" fill="#E2E8F0"><text x="550" y="145">01  Architecture decisions</text><text x="550" y="186">02  Peer review &amp; security</text><text x="550" y="227">03  Quality validation</text><text x="550" y="268">04  Release approval</text></g>
+<path d="M480 190H520" stroke="#C52335" stroke-width="5"/><circle cx="500" cy="190" r="15" fill="#C52335"/><path d="M493 190h14M500 183v14" stroke="white" stroke-width="2"/>
+<text x="500" y="399" text-anchor="middle" font-size="21" font-weight="bold" fill="#101B2D">AI accelerates the work. Engineers own the outcome.</text></g></svg>

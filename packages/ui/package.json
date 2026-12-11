@@ -1,0 +1,13 @@
+{
+  "name": "@enosis/ui",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@enosis/content-rules": "workspace:*",
+    "@enosis/sections": "workspace:*",
+    "@enosis/snapshot-builder": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}
