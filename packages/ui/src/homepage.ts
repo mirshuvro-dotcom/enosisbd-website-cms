@@ -6,7 +6,7 @@ type Question = { question: string; answer: string }
 export interface HomepageReviewSection {
   anchor: string
   before: string
-  heading: string
+  heading?: string
   note?: string
   facts?: readonly { label: string; value: string }[]
   cards?: readonly { title: string; text: string; image: string; alt: string; target?: string }[]
@@ -43,9 +43,9 @@ function faqList(items: readonly Question[]) {
     : ''
 }
 
-const actionLink = (label: string, href: string | undefined) =>
+const actionLink = (label: string, href: string | undefined, outlined = false) =>
   href && (localHref(href) || z.url({ protocol: /^https$/ }).safeParse(href).success)
-    ? `<a class="home-action-link" href="${escape(href)}">${escape(label)}</a>`
+    ? `<a class="home-action-link${outlined ? ' home-action-outline' : ''}" href="${escape(href)}">${escape(label)}</a>`
     : ''
 
 function reviewContent(section: HomepageReviewSection, assets: string, resources: ReadonlyMap<string, string>) {
@@ -64,12 +64,72 @@ function reviewContent(section: HomepageReviewSection, assets: string, resources
 }
 
 function cardList(
-  items: readonly { title: string; text?: string | undefined; href?: string | undefined }[],
+  items: readonly {
+    title: string
+    text?: string | undefined
+    href?: string | undefined
+    bestFor?: string | undefined
+  }[],
   type = 'ul',
 ): string {
   if (!items.length) return ''
   const tag = type === 'ol' ? 'ol' : 'ul'
-  return `<${tag} class="home-cards">${items.map((item) => `<li><h3>${item.href && localHref(item.href) ? `<a href="${escape(item.href)}">${escape(item.title)}</a>` : escape(item.title)}</h3>${item.text ? `<p>${escape(item.text)}</p>` : ''}</li>`).join('')}</${tag}>`
+  return `<${tag} class="home-cards">${items
+    .map((item) => {
+      const title =
+        item.href && localHref(item.href)
+          ? `<a href="${escape(item.href)}">${escape(item.title)}</a>`
+          : escape(item.title)
+      const description = item.text ? `<p>${escape(item.text)}</p>` : ''
+      const bestFor = item.bestFor
+        ? `<p class="home-card-detail"><strong>Best for</strong> ${escape(item.bestFor)}</p>`
+        : ''
+      return `<li><h3>${title}</h3>${description}${bestFor}</li>`
+    })
+    .join('')}</${tag}>`
+}
+
+function serviceCards(items: readonly { title: string; text: string; href: string | undefined }[]): string {
+  if (!items.length) return ''
+  const partnership = items.find(({ title }) => title === 'Long-Term Engineering Partnerships')
+  const ordered = partnership ? [...items.filter((item) => item !== partnership), partnership] : items
+  return `<ul class="home-service-grid">${ordered
+    .map((item) => {
+      const title =
+        item.href && localHref(item.href)
+          ? `<a href="${escape(item.href)}">${escape(item.title)}</a>`
+          : escape(item.title)
+      const card = `<div class="home-service-card"><h3>${title}</h3><p>${escape(item.text)}</p></div>`
+      return `<li${item === partnership ? ' class="home-service-featured"' : ''}>${card}</li>`
+    })
+    .join('')}</ul>`
+}
+
+const principleIcons = [
+  '<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/>',
+  '<path d="M12 22s7-3 7-10V5l-7-3-7 3v7c0 7 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/>',
+  '<path d="M5 6h14M5 12h14M5 18h14M9 4v4m6 2v4m-5 2v4"/>',
+] as const
+
+function aiDelivery(items: readonly z.infer<typeof row>[], link: string): string {
+  const intro = items[0]?.text
+  if (!intro) return ''
+  const principles = items
+    .map(({ title, text: description }, index) => {
+      const icon = principleIcons[index] ?? principleIcons[2]
+      return `<li><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><div><h3>${escape(title)}</h3>${index === 0 ? '' : `<p>${escape(description)}</p>`}</div></li>`
+    })
+    .join('')
+  return `<div class="home-ai-principles"><p>${escape(intro)}</p><ul>${principles}</ul>${link}</div>
+    <figure class="home-ai-workflow">
+      <figcaption>AI accelerates the work. Engineers own the outcome.</figcaption>
+      <p>Human oversight at every stage</p>
+      <ol role="list">
+        <li><strong>Assist</strong><span>AI supports engineering tasks.</span></li>
+        <li><strong>Verify</strong><span>Engineers review changes and test the software.</span></li>
+        <li><strong>Release</strong><span>Engineers approve software that meets release criteria.</span></li>
+      </ol>
+    </figure>`
 }
 
 export function renderHomepage(input: {
@@ -113,32 +173,46 @@ export function renderHomepage(input: {
   const heroHtml = `<section id="hero" aria-labelledby="home-title" class="hero home-hero"><div class="wrap hero-inner${source ? ' home-hero-grid' : ''}"><div>${heroCopy?.eyebrow ? `<p class="eyebrow">${escape(heroCopy.eyebrow)}</p>` : ''}<h1 id="home-title">${escape(input.h1)}</h1>${heroCopy?.lede || input.summary ? `<p class="lede">${escape(heroCopy?.lede ?? input.summary ?? '')}</p>` : ''}${actions ? `<div class="hero-actions">${actions}</div>` : ''}</div>${source ? heroArt : ''}</div></section>`
   const livePaths = new Set(input.resources.values())
 
-  function sectionBody(section: Section): string {
+  function sectionBody(section: Section, link: string): string {
     const data = section.data
     switch (section.type) {
       case 'direct_summary': {
         const overview = text.safeParse(data).data
+        if (!overview) return ''
         const about = input.resources.get('about')
-        return overview
-          ? `<p>${escape(overview.text)}</p>${about && localHref(about) ? `<p><a href="${escape(about)}">About Enosis Solutions</a></p>` : ''}`
-          : ''
+        const summary = `<p>${escape(overview.text)}</p>`
+        if (section.anchor === 'about') {
+          const link = about && localHref(about) ? actionLink('About Enosis Solutions', about, true) : ''
+          return `<div class="home-about-copy">${summary}${link}</div>`
+        }
+        return (
+          summary + (about && localHref(about) ? `<p><a href="${escape(about)}">About Enosis Solutions</a></p>` : '')
+        )
       }
-      case 'challenges':
-        return cardList(
+      case 'challenges': {
+        const cards = cardList(
           z
             .object({ pairs: z.array(z.object({ problem: z.string(), response: z.string() })) })
             .safeParse(data)
             .data?.pairs.map(({ problem, response }) => ({ title: problem, text: response })) ?? [],
         )
+        if (!cards || section.anchor !== 'challenges') return cards
+        const contact = input.resources.get('contact')
+        const talk = contact && localHref(contact) ? actionLink('Talk to our team', contact, true) : ''
+        return cards + (talk ? `<div class="home-challenges-contact"><p>Not sure where to start?</p>${talk}</div>` : '')
+      }
       case 'capabilities': {
         const groups =
           z.object({ groups: z.array(z.object({ items: z.array(row) })) }).safeParse(data).data?.groups ?? []
-        return cardList(
-          groups.flatMap(({ items }) => items.map((item) => ({ ...item, href: input.resources.get(item.title) }))),
+        const items = groups.flatMap(({ items }) =>
+          items.map((item) => ({ ...item, href: input.resources.get(item.title) })),
         )
+        return section.anchor === 'services' ? serviceCards(items) : cardList(items)
       }
       case 'governance': {
-        const cards = cardList(rows.safeParse(data).data?.items ?? [])
+        const items = rows.safeParse(data).data?.items ?? []
+        if (section.anchor === 'ai') return aiDelivery(items, link)
+        const cards = cardList(items)
         return cards
           ? `<div class="home-ai-content">${cards}${illustration('ai-engineering.svg', 1000, 450)}</div>`
           : ''
@@ -150,9 +224,12 @@ export function renderHomepage(input: {
       case 'engagement_models':
         return cardList(
           z
-            .object({ items: z.array(z.object({ name: z.string(), text: z.string() })) })
+            .object({
+              items: z.array(z.object({ name: z.string(), text: z.string(), bestFor: z.string().optional() })),
+            })
             .safeParse(data)
-            .data?.items.map(({ name, text: description }) => ({ title: name, text: description })) ?? [],
+            .data?.items.map(({ name, text: description, bestFor }) => ({ title: name, text: description, bestFor })) ??
+            [],
         )
       case 'offering': {
         const offering = z.object({ text: z.string(), bullets: z.array(z.string()) }).safeParse(data).data
@@ -242,33 +319,49 @@ export function renderHomepage(input: {
   const sections = input.sections
     .filter((section) => section !== source)
     .flatMap((section) => {
-      const html = sectionBody(section)
+      const anchor = section.anchor ?? section.type.replaceAll('_', '-')
+      const action = actionsBySection[anchor]
+      const link = action
+        ? actionLink(action.label, input.resources.get(action.target), anchor === 'services' || anchor === 'ai')
+        : ''
+      const html = sectionBody(section, link)
       if (!html) return []
       const close =
         section.type === 'cta_block'
           ? z.object({ headline: z.string() }).safeParse(section.data).data?.headline
           : undefined
       const heading = close ?? section.heading ?? section.type.replaceAll('_', ' ')
-      const anchor = section.anchor ?? section.type.replaceAll('_', '-')
-      const action = actionsBySection[anchor]
-      const link = action ? actionLink(action.label, input.resources.get(action.target)) : ''
-      return [{ anchor, heading, html: html + link, close: section.type === 'cta_block' }]
+      return [
+        {
+          anchor,
+          heading,
+          html,
+          link: section.type === 'governance' && anchor === 'ai' ? '' : link,
+          close: section.type === 'cta_block',
+        },
+      ]
     })
   for (const section of (review ?? []).toReversed()) {
     if (sections.some(({ anchor }) => anchor === section.anchor)) continue
     const index = sections.findIndex(({ anchor }) => anchor === section.before)
     sections.splice(index < 0 ? sections.length : index, 0, {
       anchor: section.anchor,
-      heading: section.heading,
+      heading: section.heading ?? '',
       html: reviewContent(section, input.assetPath, input.resources),
+      link: '',
       close: false,
     })
   }
   const bands = sections
-    .map(({ anchor, heading, html, close }) => {
+    .map(({ anchor, heading, html, link, close }) => {
       const id = escape(anchor)
-      const title = `<h2 id="${id}-title">${escape(heading)}</h2>`
-      return `<section id="${id}" aria-labelledby="${id}-title" class="home-band${close ? ' home-contact' : ''}"><div class="wrap home-band-inner">${title}${html}</div></section>`
+      const title = heading ? `<h2 id="${id}-title">${escape(heading)}</h2>` : ''
+      const labelledBy = heading ? ` aria-labelledby="${id}-title"` : ''
+      const content =
+        anchor === 'services' && link
+          ? `<div class="home-services-heading">${title}${link}</div>${html}`
+          : title + html + link
+      return `<section id="${id}"${labelledBy} class="home-band${close ? ' home-contact' : ''}"><div class="wrap home-band-inner">${content}</div></section>`
     })
     .join('')
   return `<main id="main" tabindex="-1" class="home-page">${heroHtml}<div class="home-content">${bands}</div></main>`

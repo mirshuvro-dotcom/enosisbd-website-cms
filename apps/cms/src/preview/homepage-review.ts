@@ -7,14 +7,12 @@ export const homepageReviewSections: readonly HomepageReviewSection[] = [
   {
     anchor: 'trust',
     before: 'about',
-    heading: 'Trusted by Technology Companies Worldwide',
     facts: [
-      { value: '2006', label: 'Founding year listed by Clutch' },
-      { value: 'Dhaka', label: 'Bangladesh headquarters' },
-      { value: '4.8 / 5', label: 'Overall Clutch rating' },
-      { value: '31', label: 'Verified client reviews on Clutch' },
+      { value: '20+', label: 'Years in production' },
+      { value: '350+', label: 'Engineers, full stack' },
+      { value: '450+', label: 'Systems delivered' },
+      { value: '150+', label: 'Long-term clients' },
     ],
-    link: { label: 'Verify on Clutch', href: clutch },
   },
   {
     anchor: 'work',

@@ -71,6 +71,30 @@ describe('published homepage', () => {
     expect(html).not.toContain('Get in touch')
   })
 
+  it('renders the editable AI principles and workflow only when the AI section is published', async () => {
+    const ai = {
+      type: 'governance',
+      anchor: 'ai',
+      heading: 'AI-enabled engineering',
+      data: {
+        items: [
+          { title: 'AI support', text: 'CMS introduction' },
+          { title: 'Oversight', text: 'CMS review practice' },
+          { title: 'Safeguards', text: 'CMS project safeguards' },
+        ],
+      },
+    }
+    const html = await renderPublished({ ...home, sections: [...home.sections, ai] }, shell)
+    expect(html).toContain('<h2 id="ai-title">AI-enabled engineering</h2>')
+    expect(html.match(/CMS introduction/g)).toHaveLength(1)
+    expect(html).toContain('CMS review practice')
+    expect(html).toContain('CMS project safeguards')
+    expect(html).toContain('<figcaption>AI accelerates the work. Engineers own the outcome.</figcaption>')
+    expect(html).not.toContain('ai-engineering.svg')
+    expect(html).not.toContain('Explore our engineering approach')
+    expect(await renderPublished(home, shell)).not.toContain('home-ai-workflow')
+  })
+
   it('renders the light-background logo and offers working contact options in the closing section', async () => {
     const closing = {
       type: 'cta_block',

@@ -149,7 +149,7 @@ export function renderSite(input: {
   <noscript><style>@media (max-width: 63.99em) { .demo .nav-toggle, .demo .nav-close { display: none; } .demo .mast .mast-inner { flex-wrap: wrap; } .demo .mast nav { position: static; visibility: visible; transform: none; inline-size: 100%; } }</style></noscript>
   <script src="${assetPath}navigation.js" defer></script></head><body class="demo demo-${escape(input.key)}${input.homepage ? ' demo-redesigned-home' : ''}">
   <a class="skip" href="#main">Skip to main content</a>
-  ${input.editHref ? `<div class="wrap cms-preview-toolbar"><span>CMS draft preview</span><a href="${escape(input.editHref)}">Edit in CMS</a></div>` : ''}
+  ${input.editHref ? `<aside class="wrap cms-preview-toolbar" aria-label="CMS preview controls"><span>CMS draft preview</span><a href="${escape(input.editHref)}">Edit in CMS</a></aside>` : ''}
   <header class="mast"><div class="wrap mast-inner"><button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-navigation"><span class="nav-toggle-icon" aria-hidden="true"></span><span class="nav-toggle-label">Menu</span></button><a class="wordmark" href="${escape(homeHref)}">${mastLogo}</a>
   <nav id="site-navigation" aria-label="Main navigation"><button type="button" class="nav-close" aria-label="Close menu"></button><ul>${navItems(nav.header, current)}</ul></nav>
   ${utility?.href && (localHref(utility.href) || isSafeExternalUrl(utility.href)) ? `<a class="button mast-cta" href="${escape(utility.href)}">${escape(utility.label)}</a>` : ''}</div><div class="nav-backdrop" aria-hidden="true"></div></header>
