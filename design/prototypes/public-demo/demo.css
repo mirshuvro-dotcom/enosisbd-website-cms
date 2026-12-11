@@ -882,6 +882,15 @@ html:has(body.demo) {
     background: transparent;
   }
 
+  .demo-redesigned-home .mast[data-scrolled]::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: var(--bar-offset);
+    pointer-events: none;
+    backdrop-filter: blur(0.625rem);
+  }
+
   .demo-redesigned-home .mast .mast-inner {
     inset-block-start: var(--bar-offset);
     min-block-size: var(--bar-height);
@@ -1072,6 +1081,12 @@ html:has(body.demo) {
 
 /* Desktop (64em and up): 55 / 45 split, artwork about 20% smaller and centred against the text. */
 @media (min-width: 64em) {
+  .demo .home-hero:has(.home-hero-art) {
+    --hero-art-offset: 2.1875rem;
+    /* The artwork already reaches the bottom edge, so reserve only its downward offset. */
+    padding-block-end: var(--hero-art-offset);
+  }
+
   .demo .home-hero .wrap.hero-inner {
     padding: calc(var(--space-4) + 4.25rem + var(--space-6)) var(--grid-gutter) var(--space-6);
   }
@@ -1084,6 +1099,8 @@ html:has(body.demo) {
   .demo .home-hero .hero-actions .button { flex: 0 0 auto; min-block-size: 3.5rem; font-size: clamp(var(--step-0), 0.85rem + 0.3vw, var(--step-1)); }
 
   .demo .home-hero .home-hero-art {
+    position: relative;
+    inset-block-start: var(--hero-art-offset);
     max-inline-size: 31.5rem;
     margin-block: calc(-1 * var(--space-5)) calc(-1 * var(--space-6));
     filter: saturate(0.92) brightness(0.93);

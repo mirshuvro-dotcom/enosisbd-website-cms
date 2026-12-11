@@ -7,6 +7,15 @@ const root = document.documentElement
 const toggle = document.querySelector('.nav-toggle')
 const closeButton = menu?.querySelector('.nav-close')
 const backdrop = document.querySelector('.nav-backdrop')
+const floatingMast = document.querySelector('.demo-redesigned-home .mast')
+
+if (floatingMast) {
+  const updateScrollState = () => {
+    floatingMast.toggleAttribute('data-scrolled', window.scrollY > 0)
+  }
+  window.addEventListener('scroll', updateScrollState, { passive: true })
+  updateScrollState()
+}
 
 function selectInitialCategory() {
   if (!services?.open || !sideBySide.matches || services.querySelector('.service-category[open]')) return
