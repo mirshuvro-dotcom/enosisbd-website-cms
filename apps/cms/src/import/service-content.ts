@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { loadEnv } from '@enosis/config'
+import { serviceTemplateKey, variantForCategory } from '@enosis/content-rules'
 import { getPayload } from 'payload'
 import { z } from 'zod'
 import config from '../payload.config'
@@ -22,6 +23,10 @@ const content = z
   .object({
     sourceId: z.string().min(1),
     serviceSlug: z.string().min(1),
+    create: z
+      .object({ name: z.string().min(1), categorySlug: z.string().min(1), primaryKeyword: z.string().optional() })
+      .optional(),
+    relatedSourceIds: z.array(z.string()).default([]),
     h1: z.string().min(1),
     summary: z.string().min(1),
     seo: z.object({
@@ -47,9 +52,47 @@ const payload = await getPayload({ config })
 const options = { collection: 'service', depth: 0, draft: true, overrideAccess: true } as const
 const apply = process.argv.includes('--apply')
 try {
-  const service = (await payload.find({ ...options, where: { sourceId: { equals: content.sourceId } }, limit: 1 }))
+  let service = (await payload.find({ ...options, where: { sourceId: { equals: content.sourceId } }, limit: 1 }))
     .docs[0]
-  if (!service) throw new Error(`Service ${content.sourceId} not found. Run \`pnpm import:seed --apply\` first.`)
+  if (!service && !content.create)
+    throw new Error(`Service ${content.sourceId} not found. Run \`pnpm import:seed --apply\` first.`)
+  if (!service && content.create) {
+    const category = (
+      await payload.find({
+        ...options,
+        collection: 'service_category',
+        where: { slug: { equals: content.create.categorySlug } },
+        limit: 1,
+      })
+    ).docs[0]
+    if (!category)
+      throw new Error(`Category ${content.create.categorySlug} not found. Run \`pnpm import:seed --apply\` first.`)
+    const variant = variantForCategory(content.create.categorySlug)
+    const count = (await payload.count({ ...options, where: { category: { equals: category.id } } })).totalDocs
+    process.stdout.write(
+      `Service ${content.sourceId} does not exist: ${apply ? 'creating' : 'would create'} a draft.\n`,
+    )
+    if (apply)
+      service = await payload.create({
+        ...options,
+        context: { auditReason: `Owner-supplied new service ${content.sourceId}` },
+        data: {
+          internalName: content.create.name,
+          title: content.create.name,
+          slug: content.serviceSlug,
+          sourceId: content.sourceId,
+          category: category.id,
+          variant,
+          templateKey: serviceTemplateKey(variant),
+          displayOrder: count + 1,
+          primaryKeyword: content.create.primaryKeyword,
+        },
+      })
+  }
+  if (!service) {
+    process.stdout.write(`Planned the service and ${String(content.sections.length)} sections.\n`)
+    process.exit(0)
+  }
   const prior = Array.isArray(service['sections']) ? service['sections'] : []
   if (prior.length > 0) {
     process.stdout.write('The service draft already has sections. Existing content was kept.\n')
@@ -61,11 +104,17 @@ try {
     ).docs[0]
     if (!contact) throw new Error('Create the draft Contact page first: the calls to action point to it.')
     const target = String(contact.id)
+    const pinned: { targetRef: string }[] = []
+    for (const sourceId of content.relatedSourceIds) {
+      const related = (await payload.find({ ...options, where: { sourceId: { equals: sourceId } }, limit: 1 })).docs[0]
+      if (related) pinned.push({ targetRef: String(related.id) })
+    }
     const sections = content.sections.map((s) => ({
       ...s,
       schemaVersion: 1,
       payload: {
         ...s.payload,
+        ...(s.blockType === 'related_services' ? { pinned } : {}),
         ...(s.blockType === 'hero' ? { primary: { label: 'Book a 30-minute discovery call', targetRef: target } } : {}),
         ...(s.blockType === 'cta_block' ? { cta: { ...(s.payload['cta'] as object), targetRef: target } } : {}),
       },
