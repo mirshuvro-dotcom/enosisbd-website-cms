@@ -8,7 +8,7 @@
 
 ## Implementation
 
-The redesign uses a deep navy hero, alternating white and near-white sections, dark text and the Enosis red action color. The hero pairs a software system illustration with the primary contact action and an outlined secondary work link. Editorial links inside the page use a quieter treatment. The final conversion section has a pale blue background and a white enquiry form study, followed by a white footer. On narrow screens the reading order stays linear. The shared sticky header, menus, footer, tokens and self-hosted fonts remain part of the rendering path.
+The redesign uses a deep navy hero, alternating white and near-white sections, dark text and the Enosis red action color. The hero pairs a software system illustration with the primary contact action and an outlined secondary work link. Editorial links inside the page use a quieter treatment. The pale blue final conversion section is followed by a charcoal footer with the dark-surface Enosis wordmark and social links from Site Settings. Back to top floats at the lower right after the first screen and remains available in the footer when JavaScript is disabled. The preview fixture includes the company's LinkedIn profile. On narrow screens the reading order stays linear. The shared sticky header, menus, footer, tokens and self-hosted fonts remain part of the rendering path.
 
 | Area | Implementation |
 | --- | --- |

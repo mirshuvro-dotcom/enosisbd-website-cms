@@ -2097,7 +2097,13 @@
       "email": "info@enosisbd.com",
       "phone": "+880 2 4881-5222",
       "address": "House 27, Road 8\nGulshan 1, Dhaka 1212, Bangladesh"
-    }
+    },
+    "social": [
+      {
+        "network": "linkedin",
+        "url": "https://www.linkedin.com/company/enosisbd"
+      }
+    ]
   },
   "sources": {
     "company": "https://www.enosisbd.com/",

@@ -95,7 +95,7 @@ manifest = {
     "categories": [{"label": row["name"], "slug": row["slug"], "anchor": anchor_for(row["name"]),
                     "services": [{"label": service["name"], "slug": service["slug"]} for service in services if service["category"] == row["name"]]}
                    for row in categories],
-    "settings": {"organization": {"displayName": "Enosis Solutions"}, "contacts": {"email": data["office"]["email"], "phone": data["office"]["phone"], "address": "\n".join(data["office"]["address"]) }},
+    "settings": {"organization": {"displayName": "Enosis Solutions"}, "contacts": {"email": data["office"]["email"], "phone": data["office"]["phone"], "address": "\n".join(data["office"]["address"])}, "social": data["social"]},
     "sources": data["sources"],
 }
 (OUT / "cms-preview.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

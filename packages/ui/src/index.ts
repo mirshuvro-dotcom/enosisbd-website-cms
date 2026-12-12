@@ -1,4 +1,4 @@
-import { isSafeExternalUrl } from '@enosis/content-rules'
+import { isSafeExternalUrl, settingsIssues, SOCIAL_NETWORKS } from '@enosis/content-rules'
 import type { NavNode } from '@enosis/snapshot-builder'
 import { BLOCK_KINDS, parseInline, type FormNode } from '@enosis/sections'
 import { z } from 'zod'
@@ -9,7 +9,19 @@ const settingsSchema = z.object({
   contacts: z
     .object({ email: z.string().nullish(), phone: z.string().nullish(), address: z.string().nullish() })
     .nullish(),
+  social: z
+    .array(z.object({ network: z.enum(SOCIAL_NETWORKS), url: z.string() }))
+    .nullish()
+    .catch(null),
 })
+const socialLabels = {
+  linkedin: 'LinkedIn',
+  x: 'X',
+  facebook: 'Facebook',
+  youtube: 'YouTube',
+  github: 'GitHub',
+  instagram: 'Instagram',
+} satisfies Record<(typeof SOCIAL_NETWORKS)[number], string>
 export const copySchema = z.object({ blocks: z.array(z.object({ kind: z.enum(BLOCK_KINDS), text: z.string() })) })
 type Copy = z.infer<typeof copySchema>['blocks']
 export const designLayoutSchema = z.object({ layout: z.string(), kinds: z.array(z.enum(BLOCK_KINDS)) })
@@ -125,7 +137,12 @@ export function renderSite(input: {
   const mastLogo = input.homepage
     ? lightLogo
     : `<picture><source media="(max-width: 63.99em)" srcset="${escape(lightAsset.src)}" width="${String(lightAsset.width)}" height="${String(lightAsset.height)}">${darkLogo}</picture>`
-  const footerLogo = input.homepage ? lightLogo : darkLogo
+  const social = site.social?.filter((profile) => settingsIssues({ social: [profile] }).length === 0) ?? []
+  const socialLinks = social.length
+    ? `<nav class="site-footer-social" aria-label="Social media"><ul>${social
+        .map(({ network, url }) => `<li>${anchor(socialLabels[network], url)}</li>`)
+        .join('')}</ul></nav>`
+    : ''
   const canUseLayout =
     layout && layout.kinds.length === blocks.length && layout.kinds.every((kind, i) => kind === blocks[i]?.kind)
   const slots = { h1: escape(h1), summary: escape(summary), contact: address(site) }
@@ -147,15 +164,15 @@ export function renderSite(input: {
   ${input.structuredData ? `<script type="application/ld+json">${input.structuredData.replaceAll('<', '\\u003c')}</script>` : ''}
   ${['tokens.css', 'concepts.css', 'demo.css'].map((name) => `<link rel="stylesheet" href="${assetPath}${name}">`).join('')}
   <noscript><style>@media (max-width: 63.99em) { .demo .nav-toggle, .demo .nav-close { display: none; } .demo .mast .mast-inner { flex-wrap: wrap; } .demo .mast nav { position: static; visibility: visible; transform: none; inline-size: 100%; } }</style></noscript>
-  <script src="${assetPath}navigation.js" defer></script></head><body class="demo demo-${escape(input.key)}${input.homepage ? ' demo-redesigned-home' : ''}">
+  <script src="${assetPath}navigation.js" defer></script></head><body id="top" tabindex="-1" class="demo demo-${escape(input.key)}${input.homepage ? ' demo-redesigned-home' : ''}">
   <a class="skip" href="#main">Skip to main content</a>
   ${input.editHref ? `<aside class="wrap cms-preview-toolbar" aria-label="CMS preview controls"><span>CMS draft preview</span><a href="${escape(input.editHref)}">Edit in CMS</a></aside>` : ''}
   <header class="mast"><div class="wrap mast-inner"><button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-navigation"><span class="nav-toggle-icon" aria-hidden="true"></span><span class="nav-toggle-label">Menu</span></button><a class="wordmark" href="${escape(homeHref)}">${mastLogo}</a>
   <nav id="site-navigation" aria-label="Main navigation"><button type="button" class="nav-close" aria-label="Close menu"></button><ul>${navItems(nav.header, current)}</ul></nav>
   ${utility?.href && (localHref(utility.href) || isSafeExternalUrl(utility.href)) ? `<a class="button mast-cta" href="${escape(utility.href)}">${escape(utility.label)}</a>` : ''}</div><div class="nav-backdrop" aria-hidden="true"></div></header>
   ${main}
-  <footer class="site-footer"><div class="wrap"><div class="site-footer-main"><div class="site-footer-office">
-  <a class="site-footer-brand" href="${escape(homeHref)}">${footerLogo}</a>${site.contacts ? `<h2>Office and contact</h2>${address(site)}` : ''}</div>
+  <footer id="site-footer" class="site-footer"><div class="wrap"><div class="site-footer-main"><div class="site-footer-office">
+  <a class="site-footer-brand" href="${escape(homeHref)}">${darkLogo}</a>${site.contacts ? `<h2>Office and contact</h2>${address(site)}` : ''}</div>
   <nav class="site-footer-nav" aria-label="Footer navigation">${nav.footer
     .filter((item) => item.children)
     .map((item) => `<section><h2>${escape(item.label)}</h2>${renderList(item.children ?? [], current)}</section>`)
@@ -163,7 +180,7 @@ export function renderSite(input: {
   <div class="site-footer-bottom"><span>© ${escape(company)}</span>${renderList(
     nav.footer.filter((item) => !item.children),
     current,
-  )}</div></div></footer>
+  )}<div class="site-footer-actions">${socialLinks}<a class="site-footer-top" href="#top"><span aria-hidden="true"></span>Back to top</a></div></div></div></footer>
   </body></html>`
 }
 
