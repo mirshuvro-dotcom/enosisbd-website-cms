@@ -43,6 +43,7 @@ import * as migration_20261210_103057_sct_templates from './20261210_103057_sct_
 import * as migration_20261211_100000_roles_enum from './20261211_100000_roles_enum'
 import * as migration_20261211_100100_roles_override from './20261211_100100_roles_override'
 import * as migration_20261214_100000_self_review_reason_optional from './20261214_100000_self_review_reason_optional'
+import * as migration_20261214_110000_nav_drop_testimonials_expertise from './20261214_110000_nav_drop_testimonials_expertise'
 
 export const migrations = [
   {
@@ -264,5 +265,10 @@ export const migrations = [
     up: migration_20261214_100000_self_review_reason_optional.up,
     down: migration_20261214_100000_self_review_reason_optional.down,
     name: '20261214_100000_self_review_reason_optional',
+  },
+  {
+    up: migration_20261214_110000_nav_drop_testimonials_expertise.up,
+    down: migration_20261214_110000_nav_drop_testimonials_expertise.down,
+    name: '20261214_110000_nav_drop_testimonials_expertise',
   },
 ]
