@@ -92,7 +92,7 @@ describe('published homepage', () => {
     expect(html).toContain('<path d="M3 12a9 9 0 0 1 15.5-6.2')
   })
 
-  it('renders client reviews as a pausable marquee with one hidden duplicate track and a banner', () => {
+  it('renders client reviews as a marquee with one hidden duplicate track and a banner', () => {
     const html = renderHomepage({
       h1: 'Home',
       assetPath: '/assets',
@@ -105,6 +105,7 @@ describe('published homepage', () => {
           anchor: 'recognition',
           before: '',
           heading: 'Trusted by Clients. Recognized by the Industry.',
+          badge: { platform: 'Clutch', count: '31 reviews', href: 'https://clutch.co/profile/x' },
           reviews: [{ rating: 4.5, quote: 'Solid work.', role: 'CEO', company: 'Example Co' }],
           banner: { image: 'clutch-global-2026', alt: 'Clutch Global 2026 badge', width: 2000, height: 500 },
         },
@@ -114,6 +115,8 @@ describe('published homepage', () => {
     expect(html?.match(/class="home-review"/g)).toHaveLength(2)
     expect(html?.match(/class="home-review-track" aria-hidden="true"/g)).toHaveLength(1)
     expect(html).toContain('Rated 4.5 out of 5')
+    expect(html).toContain('31 reviews')
+    expect(html).not.toContain('Pause scrolling reviews')
     expect(html).toContain('alt="Clutch Global 2026 badge"')
   })
 

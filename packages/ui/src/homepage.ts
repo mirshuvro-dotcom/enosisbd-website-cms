@@ -21,6 +21,7 @@ export interface HomepageReviewSection {
   }[]
   questions?: readonly Question[]
   reviews?: readonly { rating: number; quote: string; role: string; company: string }[]
+  badge?: { platform: string; count: string; href: string }
   banner?: { image: string; alt: string; width: number; height: number }
   link?: { label: string; target: string } | Link
 }
@@ -89,7 +90,15 @@ function reviewMarquee(reviews: NonNullable<HomepageReviewSection['reviews']>): 
   const card = ({ rating, quote, role, company }: (typeof reviews)[number]) =>
     `<li class="home-review"><p class="home-review-rating"><strong>${escape(rating.toFixed(1))}</strong><span class="home-stars ${star(rating)}" aria-hidden="true">\u2605\u2605\u2605\u2605\u2605</span><span class="home-visually-hidden">Rated ${escape(rating.toFixed(1))} out of 5</span></p><blockquote><p>\u201c${escape(quote)}\u201d</p></blockquote><p class="home-review-by"><strong>${escape(role)}</strong><span>${escape(company)}</span></p></li>`
   const items = reviews.map(card).join('')
-  return `<div class="home-review-marquee"><input type="checkbox" id="home-review-pause" class="home-review-pause"><label for="home-review-pause" class="home-review-pause-label">Pause scrolling reviews</label><div class="home-review-viewport" role="region" aria-label="Client reviews" tabindex="0"><ul class="home-review-track">${items}</ul><ul class="home-review-track" aria-hidden="true">${items}</ul></div></div>`
+  return `<div class="home-review-marquee"><div class="home-review-viewport" role="region" aria-label="Client reviews" tabindex="0"><ul class="home-review-track">${items}</ul><ul class="home-review-track" aria-hidden="true">${items}</ul></div></div>`
+}
+
+/** A Clutch-widget style badge: platform, stars and review count. No rating figure is stated; each card carries its own. */
+function reviewBadge(badge: NonNullable<HomepageReviewSection['badge']>): string {
+  const body = `<span class="home-badge-label">Reviewed on</span><strong>${escape(badge.platform)}</strong><span class="home-stars home-stars-5" aria-hidden="true">\u2605\u2605\u2605\u2605\u2605</span><span class="home-badge-count">${escape(badge.count)}</span>`
+  return z.url({ protocol: /^https$/ }).safeParse(badge.href).success
+    ? `<a class="home-review-badge" href="${escape(badge.href)}" rel="noopener">${body}</a>`
+    : `<p class="home-review-badge">${body}</p>`
 }
 
 /** Section labels (the red-dash kicker above a band's heading), proposed defaults for editorial review. */
@@ -116,7 +125,7 @@ function reviewContent(section: HomepageReviewSection, assets: string, resources
     return `<li><figure><img src="${path}-480.webp" srcset="${path}-480.webp 480w, ${path}-960.webp 960w" sizes="(min-width: 64em) 30vw, (min-width: 40em) 47vw, 90vw" alt="${escape(alt)}" width="480" height="320" loading="lazy" decoding="async"></figure>${category || action || framedBand(section.anchor) ? `<div class="home-card-body">${category ? `<p class="home-card-category">${escape(category)}</p>` : ''}<h3>${href && !action ? actionLink(title, href) : escape(title)}</h3><p>${escape(text)}</p>${action && href ? actionLink(action, href) : ''}</div>` : `<h3>${href ? actionLink(title, href) : escape(title)}</h3><p>${escape(text)}</p>`}</li>`
   })
   const link = reviewLink(section, resources)
-  return `${section.note ? `<p class="home-review-note">${escape(section.note)}</p>` : ''}${facts?.length ? `<dl class="home-evidence">${facts.join('')}</dl>` : ''}${cards?.length ? `<ul class="home-image-cards">${cards.join('')}</ul>` : ''}${section.reviews?.length ? reviewMarquee(section.reviews) : ''}${section.banner ? bannerFigure(section.banner, assets) : ''}${faqList(section.questions ?? [])}${framedBand(section.anchor) ? '' : link}`
+  return `${section.note ? `<p class="home-review-note">${escape(section.note)}</p>` : ''}${facts?.length ? `<dl class="home-evidence">${facts.join('')}</dl>` : ''}${cards?.length ? `<ul class="home-image-cards">${cards.join('')}</ul>` : ''}${section.badge ? reviewBadge(section.badge) : ''}${section.reviews?.length ? reviewMarquee(section.reviews) : ''}${section.banner ? bannerFigure(section.banner, assets) : ''}${faqList(section.questions ?? [])}${framedBand(section.anchor) ? '' : link}`
 }
 
 /** The section's closing link; the "work" band shows it in its heading row instead, as an outlined button. */

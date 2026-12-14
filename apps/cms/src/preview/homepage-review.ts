@@ -155,7 +155,7 @@ export const homepageReviewSections: readonly HomepageReviewSection[] = [
     anchor: 'recognition',
     before: 'insights',
     heading: 'Trusted by Clients. Recognized by the Industry.',
-    facts: [{ value: '4.8 / 5', label: 'Based on 31 verified reviews on Clutch' }],
+    badge: { platform: 'Clutch', count: '31 reviews', href: clutch },
     // Quotes, roles and company names are transcribed from the client-review strip on enosisbd.com (supplied by the owner).
     // They are a PREVIEW only: each needs the client's permission and an approval record before it can publish (invariant 7).
     reviews: [
@@ -200,7 +200,6 @@ export const homepageReviewSections: readonly HomepageReviewSection[] = [
       width: 2000,
       height: 500,
     },
-    link: { label: 'Read verified client reviews', href: clutch },
   },
   {
     anchor: 'insights',

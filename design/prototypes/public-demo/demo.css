@@ -631,7 +631,6 @@ html:has(body.demo) {
   font-weight: 650;
 }
 .demo #recognition { padding-block: var(--space-6); }
-.demo #recognition .home-evidence { grid-template-columns: minmax(0, var(--grid-reading)); }
 .demo .home-content > #faq,
 .demo .home-content > .home-contact {
   padding-inline: var(--grid-gutter);
@@ -1735,10 +1734,7 @@ html:has(body.demo) {
   }
 }
 
-/* Client reviews: a slowly running strip, paused by hover, focus or the Pause control; static and scrollable for reduced motion. */
-.demo #recognition .home-evidence { margin-block-end: var(--space-5); }
-.demo #recognition .home-evidence > div { flex-direction: row; align-items: baseline; gap: var(--space-3); border: 0; padding: 0; }
-.demo #recognition .home-evidence dd { font-size: var(--step-2); }
+/* Client reviews: a slowly running strip, paused by hover or focus; static and scrollable for reduced motion. */
 .demo .home-review-marquee { position: relative; margin-block-start: var(--space-4); }
 .demo .home-review-viewport {
   display: flex;
@@ -1757,8 +1753,7 @@ html:has(body.demo) {
   animation: home-review-scroll 80s linear infinite;
 }
 .demo .home-review-marquee:hover .home-review-track,
-.demo .home-review-viewport:focus-within .home-review-track,
-.demo .home-review-pause:checked ~ .home-review-viewport .home-review-track { animation-play-state: paused; }
+.demo .home-review-viewport:focus-within .home-review-track { animation-play-state: paused; }
 @keyframes home-review-scroll { to { transform: translateX(-100%); } }
 .demo .home-review {
   display: flex;
@@ -1790,27 +1785,27 @@ html:has(body.demo) {
 .demo .home-stars-35 { --fill: 70%; }
 .demo .home-stars-3 { --fill: 60%; }
 .demo .home-visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.demo .home-review-pause { position: absolute; inline-size: 1px; block-size: 1px; opacity: 0; }
-.demo .home-review-pause-label {
+.demo .home-review-badge {
   display: inline-flex;
   align-items: center;
-  min-block-size: var(--target-min-touch);
-  margin-block-end: var(--space-2);
-  padding-inline: var(--space-3);
-  border: thin solid var(--color-border-control);
+  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-5);
+  padding: var(--space-2) var(--space-4);
+  border: thin solid var(--color-rule);
   border-radius: var(--radius-pill);
-  color: var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-ink);
   font-size: var(--step--1);
-  font-weight: 650;
-  cursor: pointer;
+  text-decoration: none;
 }
-.demo .home-review-pause:focus-visible + .home-review-pause-label { outline: var(--space-1) solid var(--color-focus); outline-offset: var(--space-1); }
-.demo .home-review-pause:checked + .home-review-pause-label { background: var(--color-primary-soft); }
-.demo .home-review-pause:checked + .home-review-pause-label::after { content: ': paused'; }
+.demo .home-review-badge strong { font-size: var(--step-0); }
+.demo .home-badge-label, .demo .home-badge-count { color: var(--color-muted); }
+.demo a.home-review-badge:hover { border-color: var(--color-border-control); }
+.demo a.home-review-badge:focus-visible { outline: var(--space-1) solid var(--color-focus); outline-offset: var(--space-1); }
 .demo .home-banner { margin: var(--space-6) 0 0; }
 .demo .home-banner img { display: block; inline-size: 100%; block-size: auto; border-radius: var(--radius-3); }
 @media (prefers-reduced-motion: reduce) {
   .demo .home-review-viewport { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
   .demo .home-review-track { animation: none; }
-  .demo .home-review-track[aria-hidden='true'], .demo .home-review-pause-label { display: none; }
+  .demo .home-review-track[aria-hidden='true'] { display: none; }
 }
