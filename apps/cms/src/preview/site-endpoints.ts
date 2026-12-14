@@ -15,6 +15,7 @@ import {
   renderCatalogue,
   renderDraftSection,
   renderHomepage,
+  renderQuickStart,
   renderSite,
   renderTextSection,
 } from './site-content'
@@ -272,6 +273,26 @@ export const cmsSiteEndpoints: Endpoint[] = [
                   email:
                     z.object({ contacts: z.object({ email: z.email().nullish() }).nullish() }).safeParse(siteSettings)
                       .data?.contacts?.email ?? undefined,
+                })
+              : undefined,
+          main:
+            target.collection === 'service' && doc['variant'] === 'quickstart' && !target.layout
+              ? renderQuickStart({
+                  h1: snapshot.h1,
+                  summary: snapshot.summary ?? '',
+                  sections: snapshot.sections,
+                  resolve: (id) => targets.find((item) => item.id === id)?.path,
+                  fallback: (section) => {
+                    const definition = SECTIONS.get(section.type)
+                    return definition
+                      ? renderDraftSection(
+                          definition.label ?? humanize(section.type),
+                          formModelOf(definition),
+                          section.data,
+                          section.anchor ?? '',
+                        )
+                      : ''
+                  },
                 })
               : undefined,
           homeHref: `${previewPath}index`,

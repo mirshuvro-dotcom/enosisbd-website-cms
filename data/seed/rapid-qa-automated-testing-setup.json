@@ -73,6 +73,10 @@
      {
       "kind": "client_involvement",
       "value": "A 60-minute walkthrough, staging access and CI/CD repository permissions"
+     },
+     {
+      "kind": "format",
+      "value": "Two fixed-fee packages: Core E2E Automation Sprint (2 weeks) and Full-Stack Web + API + Mobile Suite (3 to 4 weeks)"
      }
     ]
    }
@@ -131,7 +135,7 @@
    "blockName": "What we build during your automation sprint",
    "enabled": true,
    "payload": {
-    "text": "We cover the testing pyramid across your web, mobile and API layers. We review your architecture, release cadence and past production bugs to find the revenue-critical journeys, such as signup, authentication, billing checkout, role permissions and core dashboards. We then select and configure the right open-source stack, defaulting to Playwright (TypeScript or Python) for fast cross-browser execution and built-in parallel sharding, or Cypress and Appium where your stack requires it. Two fixed-fee packages are available: the Core E2E Automation Sprint (2 weeks, top 15–20 critical UI and API flows) and the Full-Stack Web + API + Mobile Suite (3 to 4 weeks, 30–40 complex flows, a cross-browser and mobile matrix, API contract testing and a k6 load baseline).",
+    "text": "We cover the testing pyramid across your web, mobile and API layers. We review your architecture, release cadence and past production bugs to find the revenue-critical journeys, such as signup, authentication, billing checkout, role permissions and core dashboards. We then select and configure the right open-source stack, defaulting to Playwright (TypeScript or Python) for fast cross-browser execution and built-in parallel sharding, or Cypress and Appium where your stack requires it.",
     "bullets": [
      "Web and E2E automation: Playwright, Cypress, Selenium, WebdriverIO.",
      "API and performance testing: Postman, SuperTest, Pytest, k6.",

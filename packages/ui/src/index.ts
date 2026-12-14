@@ -121,6 +121,8 @@ export function renderSite(input: {
     | undefined
   structuredData?: string | undefined
   homepage?: string | undefined
+  /** A fully rendered `<main>` for layouts built from sections (Quick-Start services). */
+  main?: string | undefined
 }): string {
   const { doc, layout, blocks, current, nav, assetPath, homeHref } = input
   const site = settingsSchema.safeParse(input.settings).data ?? {}
@@ -148,6 +150,7 @@ export function renderSite(input: {
   const slots = { h1: escape(h1), summary: escape(summary), contact: address(site) }
   const main =
     input.homepage ??
+    input.main ??
     (canUseLayout
       ? layout.layout
           .replace(/@@(h1|summary|contact|block:(\d+))@@/g, (_match, key: keyof typeof slots, index?: string) =>
@@ -250,3 +253,4 @@ export function renderArticles(
     .join('')
   return `${categories}<section class="band"><h2>Latest articles</h2><div class="blog-articles">${cards}</div></section>`
 }
+export { renderQuickStart } from './quickstart'

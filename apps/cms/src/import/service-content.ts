@@ -94,8 +94,11 @@ try {
     process.exit(0)
   }
   const prior = Array.isArray(service['sections']) ? service['sections'] : []
-  if (prior.length > 0) {
-    process.stdout.write('The service draft already has sections. Existing content was kept.\n')
+  const replace = process.argv.includes('--replace')
+  if (prior.length > 0 && !replace) {
+    process.stdout.write(
+      'The service draft already has sections. Existing content was kept (add --replace to overwrite a draft).\n',
+    )
   } else {
     if (service['workflowStatus'] !== 'draft')
       throw new Error('The service is in review or live. Create an editable draft before importing.')

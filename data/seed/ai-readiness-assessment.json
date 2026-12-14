@@ -62,6 +62,10 @@
      {
       "kind": "client_involvement",
       "value": "About 4 to 6 hours of your internal engineering time over two weeks"
+     },
+     {
+      "kind": "format",
+      "value": "Two fixed-fee packages: Rapid AI Opportunity & Tech Audit (2 weeks) and Deep-Dive Readiness + Working PoC (3 to 4 weeks)"
      }
     ]
    }
@@ -116,7 +120,7 @@
    "blockName": "What our AI readiness assessment evaluates",
    "enabled": true,
    "payload": {
-    "text": "Most AI initiatives stall before reaching production, not because the models fail, but because the underlying data pipelines, legacy APIs or compliance guardrails are not ready. While traditional management consultancies hand you a theoretical slide deck and walk away, we are a full-stack software engineering partner: we audit your system with production deployment in mind. We inspect five engineering and business dimensions across your software product and internal operations. Two fixed-fee packages are available: the Rapid AI Opportunity & Tech Audit (2 weeks, for Seed to Series B teams validating a first AI feature) and the Deep-Dive Readiness + Working PoC (3 to 4 weeks, for growth-stage and mid-market teams ready to test on real data).",
+    "text": "Most AI initiatives stall before reaching production, not because the models fail, but because the underlying data pipelines, legacy APIs or compliance guardrails are not ready. While traditional management consultancies hand you a theoretical slide deck and walk away, we are a full-stack software engineering partner: we audit your system with production deployment in mind. We inspect five engineering and business dimensions across your software product and internal operations.",
     "bullets": [
      "Product AI-fit: rank AI features such as RAG search or agentic workflows by feasibility, retention impact and time-to-value.",
      "Data pipelines: audit databases, documents, logs and CRM records for cleanliness, permissions and RAG or fine-tuning readiness.",

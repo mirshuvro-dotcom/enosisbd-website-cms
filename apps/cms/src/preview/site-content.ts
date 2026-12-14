@@ -4,6 +4,7 @@ export {
   renderCatalogue,
   renderDraftSection,
   renderHomepage,
+  renderQuickStart,
   renderSite,
   renderTextSection,
 } from '@enosis/ui'
