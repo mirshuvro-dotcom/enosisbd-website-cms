@@ -1,13 +1,40 @@
 'use client'
-import { Button, useDocumentInfo, useFormFields, useFormModified, useFormProcessing } from '@payloadcms/ui'
+import {
+  Button,
+  useDocumentInfo,
+  useFormBackgroundProcessing,
+  useFormFields,
+  useFormModified,
+  useFormProcessing,
+} from '@payloadcms/ui'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { PRESETS, SECTIONS, humanize } from '@enosis/sections'
 import styles from './composer.module.css'
 import { NEXT_STEP, statusLabel } from './status'
 
 interface Finding {
   rule: string
   message: string
+  path?: string
+}
+interface Report {
+  ok: boolean
+  blocking: Finding[]
+  warnings: Finding[]
+}
+interface PublishCheck {
+  report: Report
+  reviewedHash: string
+  path: string | null
+  routeState: string | null
+  siteUrl: string
+  canPublishNavigation: boolean
+}
+interface GuidedOptions {
+  check: PublishCheck
+  navigation: boolean
 }
 interface DocState {
   status: string
@@ -17,14 +44,23 @@ interface DocState {
 }
 type Pending = null | 'submit' | 'approve' | 'publish' | 'publishNow' | 'changes'
 
-const problemOf = async (res: Response, fallback: string): Promise<{ message: string }> => {
+const panelId = (collection: unknown, id: unknown) => `publish-review-${String(collection)}-${String(id)}`
+
+/** The guided review is anchored in the editor body, outside Payload's sticky document controls. */
+export function GuidedPublishSlot() {
+  const { id, collectionSlug } = useDocumentInfo()
+  return <div id={panelId(collectionSlug, id)} />
+}
+
+const problemOf = async (res: Response, fallback: string): Promise<{ message: string; report?: Report }> => {
   const data = (await res.json().catch(() => ({}))) as {
     title?: string
-    report?: { blocking?: { message: string }[] }
+    report?: Report
   }
   const why = (data.report?.blocking ?? []).slice(0, 3).map((b) => b.message)
   return {
     message: `${data.title ?? fallback}${why.length > 0 ? `: ${why.join(' ')}` : ''}`,
+    ...(data.report ? { report: data.report } : {}),
   }
 }
 
@@ -39,6 +75,7 @@ export function SubmitForReviewButton() {
   const { id, collectionSlug } = useDocumentInfo()
   const modified = useFormModified()
   const processing = useFormProcessing()
+  const saving = useFormBackgroundProcessing() || processing
   const formStatus = useFormFields(([fields]) => fields['workflowStatus']?.value)
   const router = useRouter()
   const [state, setState] = useState<DocState | null>(null)
@@ -48,9 +85,15 @@ export function SubmitForReviewButton() {
   const [report, setReport] = useState<{ blocking: Finding[]; warnings: Finding[] } | null>(null)
   const [reasonFor, setReasonFor] = useState<Pending>(null) // set to 'changes' while the request-changes comment box is open
   const [text, setText] = useState('')
+  const [reviewHost, setReviewHost] = useState<HTMLElement | null>(null)
+  const guided = reviewHost !== null
+  const [publishedUrl, setPublishedUrl] = useState('')
+  const templateKey = useFormFields(([fields]) => fields['templateKey']?.value)
+  const template = PRESETS.find((preset) => preset.key === templateKey)
+  const version = useFormFields(([fields]) => fields['versionNo']?.value)
   const base = `/api/admin/v1/${String(collectionSlug)}/${String(id)}`
   const status = state?.status ?? (typeof formStatus === 'string' ? formStatus : 'draft')
-  const idle = id !== undefined && !modified && !processing && busy === null
+  const idle = id !== undefined && !modified && !saving && busy === null
 
   const load = useCallback(async () => {
     if (id === undefined) return
@@ -73,29 +116,50 @@ export function SubmitForReviewButton() {
   async function step(run: () => Promise<Response>, fallback: string): Promise<boolean> {
     const res = await run()
     if (res.ok) return true
-    setError((await problemOf(res, fallback)).message)
+    const problem = await problemOf(res, fallback)
+    setError(problem.message)
+    if (problem.report) setReport(problem.report)
     return false
   }
 
-  async function act(kind: Exclude<Pending, null>, withText?: string) {
+  async function act(kind: Exclude<Pending, null>, withText?: string, options?: GuidedOptions) {
     setBusy(kind)
     setError('')
     setNote('')
     try {
       const current = await fetch(`${base}/workflow-state`, { credentials: 'include' })
-      const live = current.ok ? ((await current.json()) as DocState).status : status
+      const freshState = current.ok ? ((await current.json()) as DocState) : state
+      const live = freshState?.status ?? status
+      const reviewedHash = options?.check.reviewedHash
+      let revisionHash = freshState?.revision?.hash
       if (kind === 'submit' || kind === 'publishNow') {
         if (live === 'draft') {
-          const res = await post('submit-review')
+          const res = await post('submit-review', reviewedHash ? { reviewedHash } : undefined)
           if (!res.ok) {
-            setError((await problemOf(res, 'Could not submit.')).message)
+            const problem = await problemOf(res, 'Could not submit.')
+            setError(problem.message)
+            if (problem.report) setReport(problem.report)
             return
           }
           setReport((await res.json()) as { blocking: Finding[]; warnings: Finding[] })
+          if (options) {
+            const updated = await fetch(`${base}/workflow-state`, { credentials: 'include' })
+            revisionHash = updated.ok ? ((await updated.json()) as DocState).revision?.hash : undefined
+          }
         }
       }
-      if (kind === 'approve' || kind === 'publishNow') {
-        if (!(await step(() => post('approve-all'), 'Could not approve.'))) return
+      if (kind === 'approve' || (kind === 'publishNow' && live !== 'approved')) {
+        if (
+          !(await step(
+            () =>
+              post(
+                'approve-all',
+                options ? { reviewedHash, contentHash: revisionHash, overrideReason: withText } : undefined,
+              ),
+            'Could not approve.',
+          ))
+        )
+          return
       }
       if (kind === 'changes') {
         const res = await post('decisions', {
@@ -121,20 +185,38 @@ export function SubmitForReviewButton() {
           credentials: 'include',
           headers: { 'content-type': 'application/json', 'idempotency-key': crypto.randomUUID() },
           body: JSON.stringify({
-            reason: withText && kind === 'publish' ? withText : 'Published from the document screen',
+            reason: withText || 'Published from the document screen',
+            ...(reviewedHash ? { reviewedHash } : {}),
             items: [{ entityType: String(collectionSlug), entityId: String(id), revisionId: fresh.revision.id }],
           }),
         })
         if (!res.ok) {
-          setError(`${(await problemOf(res, 'Publishing failed')).message} Nothing was published.`)
+          const problem = await problemOf(res, 'Publishing failed.')
+          setError(problem.message)
+          if (problem.report) setReport(problem.report)
           return
         }
+        if (options?.check.path) setPublishedUrl(new URL(options.check.path, options.check.siteUrl).href)
         setNote('Published. The live page now shows this version.')
+        setReviewHost(null)
+        setReport(null)
+        if (options?.navigation) {
+          const nav = await fetch('/api/admin/v1/navigation/publish', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ reason: withText }),
+          }).catch(() => null)
+          if (nav?.ok) setNote('Page and navigation published.')
+          else setError('The page is live. Navigation could not be published. Retry from Ready to publish.')
+        }
       } else if (kind === 'approve') setNote('Approved.')
       setReasonFor(null)
       setText('')
       router.refresh()
       await load()
+    } catch {
+      setError('The CMS could not confirm the result. Check the workflow status before retrying.')
     } finally {
       setBusy(null)
       void load() // always show the real state, also after a failed step
@@ -149,21 +231,40 @@ export function SubmitForReviewButton() {
       : c?.publish
         ? { label: 'Publish', kind: 'publish' }
         : null
-  const canPublishNow = Boolean(c?.override) && (c?.submit || c?.approve)
+  const canPublishNow = Boolean(c?.override) && (c?.submit || c?.approve || c?.publish)
 
   return (
     <span className={styles['controls']}>
       <span className="enosis-status" data-status={status}>
         {statusLabel(status)}
       </span>
-      {primary ? (
+      {primary && !canPublishNow ? (
         <Button buttonStyle="primary" size="medium" disabled={!idle} onClick={() => void act(primary.kind)}>
-          {busy === primary.kind ? 'Working…' : modified ? 'Saving…' : primary.label}
+          {busy === primary.kind ? 'Working…' : primary.label}
         </Button>
       ) : null}
+      {modified || saving ? (
+        <span role="status" className={styles['hint']}>
+          {saving ? 'Saving draft…' : 'Unsaved changes. Use Save Draft to try again.'}
+        </span>
+      ) : null}
       {canPublishNow ? (
-        <Button buttonStyle="secondary" size="medium" disabled={!idle} onClick={() => void act('publishNow')}>
-          {busy === 'publishNow' ? 'Publishing…' : 'Approve and publish'}
+        <Button
+          buttonStyle="primary"
+          size="medium"
+          disabled={!idle}
+          onClick={() => {
+            setError('')
+            setReport(null)
+            const target = document.getElementById(panelId(collectionSlug, id))
+            if (!target) {
+              setError('The publish panel could not open. Reload the saved editor and try again.')
+              return
+            }
+            setReviewHost(guided ? null : target)
+          }}
+        >
+          {guided ? 'Close review' : 'Review and publish'}
         </Button>
       ) : null}
       <details className={styles['more']}>
@@ -180,6 +281,9 @@ export function SubmitForReviewButton() {
             </a>
           ) : null}
           <PreviewLinkButton />
+          {template && typeof version === 'number' && !modified && !saving ? (
+            <AddTemplateSections key={version} base={base} version={version} />
+          ) : null}
           {status === 'draft' ? <TemplateResetButton /> : null}
           {c?.requestChanges ? (
             <button
@@ -196,7 +300,30 @@ export function SubmitForReviewButton() {
           ) : null}
         </div>
       </details>
-      <span className={styles['hint']}>{NEXT_STEP[status] ?? ''}</span>
+      {reviewHost && canPublishNow
+        ? createPortal(
+            <GuidedPublish
+              key={base}
+              base={base}
+              idle={idle}
+              version={version}
+              saving={busy === 'publishNow'}
+              templateLabel={template?.label}
+              publishError={error}
+              publishReport={report}
+              onValidate={() => {
+                setError('')
+                setReport(null)
+              }}
+              onClose={() => {
+                setReviewHost(null)
+              }}
+              onPublish={(reason, options) => void act('publishNow', reason, options)}
+            />,
+            reviewHost,
+          )
+        : null}
+      {!canPublishNow ? <span className={styles['hint']}>{NEXT_STEP[status] ?? ''}</span> : null}
       {reasonFor === 'changes' ? (
         <span className={styles['reason']} role="group" aria-label="Request changes">
           <label htmlFor="wf-reason">What should the editor change?</label>
@@ -229,7 +356,7 @@ export function SubmitForReviewButton() {
           </Button>
         </span>
       ) : null}
-      {error ? (
+      {error && !guided ? (
         <span role="alert" className={styles['chipBad']}>
           {error}
         </span>
@@ -237,15 +364,272 @@ export function SubmitForReviewButton() {
       {note ? (
         <span role="status" className={styles['hint']}>
           {note}
+          {publishedUrl ? (
+            <>
+              {' '}
+              <a href={publishedUrl}>Open published page</a>
+            </>
+          ) : null}
         </span>
       ) : null}
-      {report ? (
+      {report && !guided ? (
         <span role="status" className={styles['hint']}>
           Submitted. {report.blocking.length} blocking finding{report.blocking.length === 1 ? '' : 's'} (reviewers see
           them), {report.warnings.length} warning{report.warnings.length === 1 ? '' : 's'}.
         </span>
       ) : null}
     </span>
+  )
+}
+
+function FindingList({ label, findings }: { label: string; findings: Finding[] }) {
+  return (
+    <ul className={styles['findings']} aria-label={label}>
+      {findings.map((finding, index) => (
+        <li key={`${finding.rule}:${String(index)}`}>
+          {finding.rule === 'PUB-TPL-001'
+            ? finding.message.replace(/\b[a-z]+(?:_[a-z]+)+\b/g, (type) => SECTIONS.get(type)?.label ?? humanize(type))
+            : finding.message}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function AddTemplateSections({ base, version }: { base: string; version: number }) {
+  const [message, setMessage] = useState('')
+  const [pending, setPending] = useState(false)
+  async function add() {
+    setPending(true)
+    try {
+      const response = await fetch(`${base}/template-reset`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ addMissing: true, versionNo: version }),
+      })
+      if (!response.ok) throw new Error((await problemOf(response, 'Could not add sections.')).message)
+      if (((await response.json()) as { applied: boolean }).applied) window.location.reload()
+      else setMessage('All template sections are already present.')
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Could not add template sections.')
+    } finally {
+      setPending(false)
+    }
+  }
+  return (
+    <>
+      <button type="button" className={styles['btn']} disabled={pending} onClick={() => void add()}>
+        Add missing template sections
+      </button>
+      {message ? (
+        <span role="status" className={styles['hint']}>
+          {message}
+        </span>
+      ) : null}
+    </>
+  )
+}
+
+function GuidedPublish({
+  base,
+  idle,
+  version,
+  saving,
+  templateLabel,
+  publishError,
+  publishReport,
+  onValidate,
+  onClose,
+  onPublish,
+}: {
+  base: string
+  idle: boolean
+  version: unknown
+  saving: boolean
+  templateLabel?: string | undefined
+  publishError: string
+  publishReport: { blocking: Finding[]; warnings: Finding[] } | null
+  onValidate: () => void
+  onClose: () => void
+  onPublish: (reason: string, options: GuidedOptions) => void
+}) {
+  const fieldId = useId()
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true })
+    headingRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [])
+  const [result, setResult] = useState<{ check: PublishCheck; version: unknown } | null>(null)
+  const [path, setPath] = useState('')
+  const [reason, setReason] = useState('')
+  const [navigation, setNavigation] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const check = result?.version === version ? result?.check : undefined
+  const canReserve = !check?.path || check.routeState === 'reserved'
+  const blockers = publishReport?.blocking ?? check?.report.blocking ?? []
+  const sectionBlockers = blockers.filter((finding) => finding.rule === 'PUB-TPL-001')
+  const otherBlockers = blockers.filter((finding) => finding.rule !== 'PUB-TPL-001')
+  const canPublish =
+    idle &&
+    !pending &&
+    blockers.length === 0 &&
+    check?.report.ok &&
+    check.path &&
+    check.path === path.trim() &&
+    reason.trim()
+
+  async function validate(reserve = false) {
+    onValidate()
+    setPending(true)
+    setError('')
+    setResult(null)
+    try {
+      if (reserve) {
+        const res = await fetch(`${base}/path`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ path: path.trim(), reason: 'Reserved from the page editor' }),
+        })
+        if (!res.ok) throw new Error((await problemOf(res, 'Could not reserve the public path.')).message)
+      }
+      const res = await fetch(`${base}/publish-check`, { credentials: 'include', cache: 'no-store' })
+      if (!res.ok) throw new Error((await problemOf(res, 'Could not validate the draft.')).message)
+      const data = (await res.json()) as PublishCheck
+      setResult({ check: data, version })
+      if (data.path) setPath(data.path)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not validate the draft.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <section className={styles['guided']} aria-labelledby={`${fieldId}-title`}>
+      <header className={styles['guidedHeader']}>
+        <div>
+          <h2 id={`${fieldId}-title`} tabIndex={-1} ref={headingRef}>
+            Review and publish
+          </h2>
+          {templateLabel ? <p className={styles['hint']}>{templateLabel}</p> : null}
+        </div>
+        <button type="button" className={styles['btn']} disabled={saving} onClick={onClose}>
+          Close
+        </button>
+      </header>
+      <ol className={styles['publishSteps']}>
+        <li>
+          <strong>Public address</strong>
+          <label htmlFor={`${fieldId}-path`}>Public path</label>
+          <span className={styles['publishRow']}>
+            <input
+              className={styles['input']}
+              id={`${fieldId}-path`}
+              value={path}
+              placeholder="/your-page"
+              maxLength={200}
+              readOnly={!canReserve}
+              onChange={(e) => {
+                setPath(e.target.value)
+              }}
+            />
+            {canReserve ? (
+              <button
+                type="button"
+                className={styles['btn']}
+                disabled={!idle || pending || !check || !path.trim() || path.trim() === check.path}
+                onClick={() => void validate(true)}
+              >
+                Reserve path
+              </button>
+            ) : null}
+          </span>
+        </li>
+        <li>
+          <strong>Publishing checks</strong>
+          <button type="button" className={styles['btn']} disabled={!idle || pending} onClick={() => void validate()}>
+            {pending ? 'Checking…' : 'Validate saved draft'}
+          </button>
+          <span role="status" className={styles['hint']}>
+            {!idle && !saving
+              ? 'Save the draft to check your latest changes.'
+              : check?.report.ok && blockers.length === 0
+                ? 'Ready to publish'
+                : blockers.length
+                  ? `${String(blockers.length)} ${blockers.length === 1 ? 'issue blocks' : 'issues block'} publishing`
+                  : 'Check the saved content, SEO, links and route.'}
+          </span>
+          {otherBlockers.length ? <FindingList label="Validation blockers" findings={otherBlockers} /> : null}
+          {sectionBlockers.length ? (
+            <details className={styles['sectionIssues']}>
+              <summary>Page sections need attention ({sectionBlockers.length})</summary>
+              <p className={styles['hint']}>
+                Use Page sections to complete and enable the template sections. More → Add missing template sections
+                adds any absent rows.
+              </p>
+              <FindingList label="Template findings" findings={sectionBlockers} />
+            </details>
+          ) : null}
+          {check?.report.warnings.length ? (
+            <FindingList label="Validation warnings" findings={check.report.warnings} />
+          ) : null}
+        </li>
+        <li>
+          <strong>Publish</strong>
+          <label htmlFor={`${fieldId}-reason`}>Reason for the audit log</label>
+          <input
+            className={styles['input']}
+            id={`${fieldId}-reason`}
+            value={reason}
+            maxLength={500}
+            onChange={(e) => {
+              setReason(e.target.value)
+            }}
+          />
+          {check?.canPublishNavigation ? (
+            <label className={styles['publishRow']}>
+              <input
+                type="checkbox"
+                checked={navigation}
+                onChange={(e) => {
+                  setNavigation(e.target.checked)
+                }}
+              />{' '}
+              Publish all saved navigation changes after this page is live
+            </label>
+          ) : null}
+          <Button
+            buttonStyle="primary"
+            size="small"
+            disabled={!canPublish}
+            onClick={() => {
+              if (check) onPublish(reason.trim(), { check, navigation })
+            }}
+          >
+            {saving ? 'Publishing…' : 'Publish page'}
+          </Button>
+          {!canPublish && !saving ? (
+            <p className={styles['hint']}>
+              {blockers.length
+                ? 'Resolve the publishing checks above before publishing.'
+                : !check?.report.ok || !check.path || check.path !== path.trim()
+                  ? 'Validate the saved draft and confirm its public path.'
+                  : !reason.trim()
+                    ? 'Enter an audit reason to enable publishing.'
+                    : 'Save your changes before publishing.'}
+            </p>
+          ) : null}
+        </li>
+      </ol>
+      {error || publishError ? (
+        <span role="alert" className={styles['chipBad']}>
+          {error || publishError}
+        </span>
+      ) : null}
+    </section>
   )
 }
 

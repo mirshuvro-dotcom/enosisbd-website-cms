@@ -39,6 +39,7 @@ import { findStaleEmbeds, refreshStaleEmbeds } from '../publish/refresh'
 import { documentWorkflowState } from './documentState'
 import {
   HttpError,
+  checkGuidedPublish,
   assertPublishable,
   markPublished,
   approveAll,
@@ -133,6 +134,10 @@ const guard = async (req: PayloadRequest, fn: () => Promise<Response>): Promise<
 }
 
 const approveAllBody = z.object({
+  reviewedHash: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
   /** Optional: when absent the latest revision is approved (a document in review cannot change without leaving review). */
   contentHash: z
     .string()
@@ -156,6 +161,10 @@ const decisionBody = z
     error: 'A rejection needs a comment saying what to change.',
   })
 const publishBody = z.object({
+  reviewedHash: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
   reason: z.string().trim().min(1).max(500),
   scheduledFor: z.iso.datetime().optional(),
   items: z
@@ -247,8 +256,37 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
         const entityType = entityTypeOf(req)
         const id = param(req, 'id')
         if (!entityType || !UUID.safeParse(id).success) return problem(404, 'Not found', req)
-        const r = await submitForReview(req, entityType, id, sourceFor())
+        const parsed = z
+          .object({
+            reviewedHash: z
+              .string()
+              .regex(/^[a-f0-9]{64}$/)
+              .optional(),
+          })
+          .safeParse((await body(req)) ?? {})
+        if (!parsed.success) return problem(400, 'Invalid review request', req)
+        const r = await submitForReview(req, entityType, id, sourceFor(), parsed.data.reviewedHash)
         return Response.json({ ...r.report, revisionId: r.revisionId, revisionNo: r.revisionNo })
+      }),
+  }
+
+  const publishCheckEndpoint: Endpoint = {
+    path: '/admin/v1/:entityType/:id/publish-check',
+    method: 'get',
+    handler: (req) =>
+      guard(req, async () => {
+        const entityType = entityTypeOf(req)
+        const id = param(req, 'id')
+        if (!entityType || !UUID.safeParse(id).success) return problem(404, 'Not found', req)
+        const check = await checkGuidedPublish(req, entityType, id, sourceFor())
+        return Response.json(
+          {
+            ...check,
+            siteUrl: loadEnv(process.env).PUBLIC_SITE_URL,
+            canPublishNavigation: canWithMfa(req.user, 'publish.global'),
+          },
+          { headers: { 'cache-control': 'no-store' } },
+        )
       }),
   }
 
@@ -300,6 +338,10 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
           return problem(400, 'Invalid request', req, {
             errors: parsed.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })),
           })
+        if (parsed.data.reviewedHash) {
+          if (!parsed.data.contentHash) return problem(400, 'The revision hash is required', req)
+          await checkGuidedPublish(req, entityType, id, sourceFor(), parsed.data.reviewedHash)
+        }
         const r = await approveAll(req, entityType, id, {
           ...(parsed.data.contentHash ? { contentHash: parsed.data.contentHash } : {}),
           ...(parsed.data.comment ? { comment: parsed.data.comment } : {}),
@@ -331,6 +373,12 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
         if (parsed.data.items.some((i) => !known.has(i.entityType))) return problem(400, 'Unknown entity type', req)
         const source = sourceFor()
         const requestId = requestIdOf(req.headers)
+        if (parsed.data.reviewedHash) {
+          const [item] = parsed.data.items
+          if (!item || parsed.data.items.length !== 1 || parsed.data.scheduledFor)
+            return problem(400, 'Guided publishing requires one page and publishes immediately', req)
+          await checkGuidedPublish(req, item.entityType, item.entityId, source, parsed.data.reviewedHash)
+        }
         if (parsed.data.scheduledFor) {
           if (parsed.data.items.length !== 1) return problem(400, 'A schedule takes exactly one item', req)
           const item = parsed.data.items[0]
@@ -344,7 +392,7 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
           })
           return Response.json({ scheduleId, status: 'scheduled' }, { status: 202 })
         }
-        await assertPublishable(req, parsed.data.items)
+        await assertPublishable(req, parsed.data.items, parsed.data.reviewedHash)
         const r = await publishBatch(dbOf(req), source, {
           items: parsed.data.items,
           actor,
@@ -588,6 +636,7 @@ export function createWorkflowEndpoints(sourceFor: () => PublishSource): Endpoin
     staleEmbedsEndpoint,
     refreshEmbedsEndpoint,
     pathEndpoint,
+    publishCheckEndpoint,
     templateResetEndpoint,
     ...redirectEndpoints,
   ]

@@ -210,12 +210,24 @@ export function renderTextSection(heading: string, copy: Copy, id?: string): str
 }
 
 /** A readable review view for sections that do not have a dedicated layout in the local prototype. */
-export function renderDraftSection(heading: string, model: FormNode, data: unknown, id: string): string {
+export function renderDraftSection(
+  heading: string,
+  model: FormNode,
+  data: unknown,
+  id: string,
+  resolve?: (reference: string) => string | undefined,
+): string {
   function fields(node: FormNode, value: unknown): string {
     switch (node.kind) {
       case 'group': {
         if (typeof value !== 'object' || value === null || Array.isArray(value)) return ''
         const record = value as Record<string, unknown>
+        if (resolve && typeof record['label'] === 'string' && typeof record['targetRef'] === 'string') {
+          const href = resolve(record['targetRef'])
+          return href && localHref(href)
+            ? `<p><a class="button" href="${escape(href)}">${escape(record['label'])}</a></p>`
+            : ''
+        }
         return node.fields.map((field) => fields(field, record[field.key])).join('')
       }
       case 'list': {

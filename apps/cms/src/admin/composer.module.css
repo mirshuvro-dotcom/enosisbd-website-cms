@@ -170,6 +170,33 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
+  min-inline-size: 0;
+}
+
+:global(.doc-controls__wrapper):has(.controls) {
+  height: auto;
+  min-block-size: var(--doc-controls-height);
+}
+
+@media (max-width: 64em) {
+  :global(.doc-controls__controls-wrapper):has(.controls) {
+    height: auto;
+    min-block-size: var(--doc-controls-height);
+    align-items: start;
+    padding-block: var(--space-2);
+  }
+  :global(.doc-controls__controls):has(.controls) {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  :global(.doc-controls__controls):has(.controls)::after {
+    content: none;
+  }
+  .controls .moreMenu {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    max-inline-size: calc(100vw - 2rem);
+  }
 }
 
 /* Document workflow bar: "More" menu and inline reason field */
@@ -211,6 +238,69 @@
 }
 .reason input {
   flex: 1 1 18rem;
+}
+
+.guided {
+  min-inline-size: 0;
+  margin-block: var(--space-4) var(--space-5);
+  scroll-margin-block-start: 8rem;
+  padding: var(--space-4);
+  border: thin solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  background: var(--theme-elevation-0);
+}
+.guidedHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+}
+.guidedHeader h2,
+.guidedHeader p {
+  margin: 0;
+}
+.guided button {
+  min-block-size: 2.75rem;
+}
+.publishSteps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+.publishSteps > li + li {
+  padding-block-start: var(--space-3);
+  border-block-start: thin solid var(--theme-elevation-150);
+}
+.sectionIssues {
+  padding: var(--space-2) var(--space-3);
+  border: thin solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+}
+.sectionIssues summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.publishSteps > li > strong,
+.publishSteps > li > label,
+.publishSteps > li > .hint {
+  display: block;
+  margin-block: var(--space-1);
+}
+.publishRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.publishRow > .input {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+.findings {
+  padding-inline-start: var(--space-4);
+  overflow-wrap: anywhere;
 }
 
 /* Narrative text: readable measure, real line height, and a formatting toolbar */

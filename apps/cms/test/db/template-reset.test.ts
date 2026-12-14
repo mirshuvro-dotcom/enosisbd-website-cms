@@ -80,6 +80,18 @@ const typesOf = async (id: string) =>
   ).sections.map((s) => s.blockType)
 
 describe('template reset (SCT-03)', () => {
+  it('adds a disabled outline without removing, reordering or enabling existing rows', async () => {
+    const page = await newPage()
+    expect((await call('editor', page.id, { addMissing: true, versionNo: page.versionNo + 1 })).status).toBe(409)
+    expect((await call('editor', page.id, { addMissing: true, versionNo: page.versionNo })).body.applied).toBe(true)
+    const saved = (await t.payload.findByID({ collection: 'page', id: page.id, draft: true, depth: 0 })) as unknown as {
+      sections: { blockType: string; enabled: boolean; payload: unknown }[]
+    }
+    expect(saved.sections.filter((row) => row.blockType !== 'hero').map((row) => row.blockType)).toEqual([
+      'faq', 'direct_summary', 'challenges',
+    ])
+    expect(saved.sections.find((row) => row.blockType === 'hero')).toMatchObject({ enabled: false, payload: {} })
+  })
   it('shows the plan without changing anything; unauthenticated is refused', async () => {
     const p = await newPage()
     expect((await call(null, p.id, {})).status).toBe(401)

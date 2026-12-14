@@ -5,7 +5,7 @@ import {
   type EvidenceState,
   type PublishFacts,
 } from '@enosis/content-rules'
-import { presetIssues, type Preset, type SectionRegistry } from '@enosis/sections'
+import { presetIssues, renderableSections, type Preset, type SectionRegistry } from '@enosis/sections'
 import {
   POOL_SECTION_TYPES,
   SnapshotError,
@@ -77,6 +77,7 @@ function storedSections(doc: Doc): StoredSection[] {
 }
 
 export function pageSource(cfg: PageSourceConfig): PublishSource & {
+  inspect(item: { entityType: string; entityId: string }, doc: Doc, q: SqlRunner): Promise<PublishFacts>
   /** The same assembly publish uses, over a document that is not a stored revision (preview, PVW-01). */
   preview(
     item: { entityType: string; entityId: string },
@@ -377,7 +378,7 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
         built.snapshot.design = { slug: str(doc['slug']), copyOffset: 0, homepageRedesign: true }
       }
     }
-    return { page, built, sections, seo, templateKey, path }
+    return { page, built, sections, seo, templateKey, path, now }
   }
 
   async function load(item: PublishItem, q: SqlRunner): Promise<Loaded> {
@@ -391,7 +392,8 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
     if (!rev)
       throw new PublishError('not_found', `${item.entityType}/${item.entityId}: revision ${item.revisionId} not found.`)
     const doc = rev['content'] as Doc
-    const { page, built, sections, seo, templateKey, path } = await assemble(item, doc, q, cfg.now())
+    const assembled = await assemble(item, doc, q, cfg.now())
+    const { page, built } = assembled
     const prior = (
       await q(
         `select r.content from pub.snapshot s join cms.revision r on r.id = s.revision_id where s.entity_type=$1 and s.entity_id=$2 and s.is_current`,
@@ -405,27 +407,6 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
       before['slug'] !== doc['slug']
     const approvals = await revisionApproval(q, item.revisionId, { seoChanged })
 
-    const preset = cfg.presetFor(templateKey)
-    const live = built.snapshot.sections
-    const facts: PublishFacts = {
-      ...baseFacts(doc, seo, sections, cfg.registry, []),
-      sections: live.map((s) => ({ id: s.id, type: s.type, primary: isPrimary(s.type) })),
-      templateIssues: preset
-        ? presetIssues(
-            preset,
-            live.map((s, position) => ({ id: s.id, type: s.type, position, enabled: true })),
-            cfg.registry,
-          )
-        : [],
-      links: built.unresolved.map((u) => ({
-        path: `sections.${u.sectionId}`,
-        kind: 'entity' as const,
-        targetPublished: false,
-        label: u.entityId,
-      })),
-      route: { path },
-      approvals,
-    }
     const rich = Array.isArray(doc['sections'])
       ? (doc['sections'] as Doc[]).find((row) => row['blockType'] === 'rich_text')
       : undefined
@@ -443,13 +424,46 @@ export function pageSource(cfg: PageSourceConfig): PublishSource & {
         },
         ...(category ? { articleCategory: category } : {}),
       },
-      facts,
+      facts: { ...factsFor(doc, assembled), approvals },
       indexable: page.seo.indexPolicy === 'index',
       lastmod: new Date(String(rev['created_at'])),
     }
   }
+
+  function factsFor(
+    doc: Doc,
+    { built, sections, seo, templateKey, path, now }: Awaited<ReturnType<typeof assemble>>,
+  ): PublishFacts {
+    const preset = cfg.presetFor(templateKey)
+    const live = built.snapshot.sections
+    return {
+      ...baseFacts(doc, seo, sections, cfg.registry, []),
+      sections: live.map((s) => ({ id: s.id, type: s.type, primary: isPrimary(s.type) })),
+      templateIssues: preset ? presetIssues(preset, renderableSections(sections, now), cfg.registry) : [],
+      links: built.unresolved.map(({ sectionId, entityId }) => {
+        const section = live.find((s) => s.id === sectionId)
+        const ctaFields = section?.data as
+          Record<'primary' | 'secondary' | 'cta', { targetRef: string; label: string } | undefined> | undefined
+        const cta = [ctaFields?.primary, ctaFields?.secondary, ctaFields?.cta].find(
+          (candidate) => candidate?.targetRef === entityId,
+        )
+        const sectionLabel = section?.heading || (section && cfg.registry.get(section.type)?.label)
+        const label = cta ? `“${cta.label}”` : entityId
+        return {
+          path: `sections.${sectionId}`,
+          kind: 'entity' as const,
+          targetPublished: false,
+          label: sectionLabel ? `${label} in ${sectionLabel}` : label,
+        }
+      }),
+      route: { path },
+    }
+  }
   return {
     load,
+    async inspect(item, doc, q) {
+      return factsFor(doc, await assemble(item, doc, q, cfg.now()))
+    },
     async preview(item, doc, q, asOf) {
       return (await assemble(item, doc, q, asOf ?? cfg.now())).built.snapshot
     },

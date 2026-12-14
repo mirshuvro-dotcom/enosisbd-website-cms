@@ -36,7 +36,11 @@ describe('MOD-02 collection schemas', () => {
       'technologyLinks:array',
       'proofRequired:checkbox',
     ])
-    expect(Service.hooks?.beforeValidate?.length).toBe(2) // keepProtectedOnRestore + templateKey derivation
+    expect(Service.hooks?.beforeValidate?.map((hook) => hook.name)).toEqual([
+      'keepProtectedOnRestore',
+      'deriveTemplateKey',
+      'addNewPageOutline',
+    ])
   })
   it('service offer: parent, name and flags, no page identity', () => {
     expect(own(ServiceOffer)).toEqual([

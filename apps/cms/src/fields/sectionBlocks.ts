@@ -1,5 +1,14 @@
 import type { Block, BlocksField, Field, RelationshipFieldSingleValidation } from 'payload'
-import { ANCHOR, SECTIONS, formModelOf, humanize, type SectionRegistry } from '@enosis/sections'
+import { randomUUID } from 'node:crypto'
+import {
+  ANCHOR,
+  SECTIONS,
+  formModelOf,
+  humanize,
+  instantiatePreset,
+  type Preset,
+  type SectionRegistry,
+} from '@enosis/sections'
 import { allowField } from '../access/payload'
 
 const idOf = (v: unknown): string | null => {
@@ -9,6 +18,31 @@ const idOf = (v: unknown): string | null => {
 }
 
 const editorWrites = { create: allowField('content.edit'), update: allowField('content.edit') }
+
+/** Outline sections are stored disabled until an editor fills and enables them. Existing rows keep their order and content. */
+export function addMissingTemplateSections(preset: Preset, rows: readonly Record<string, unknown>[]) {
+  const next = [...rows]
+  const present = new Set(rows.map((row) => row['blockType']))
+  const order = new Map(preset.entries.map(({ type }, index) => [type, index]))
+  for (const section of instantiatePreset(preset, SECTIONS, randomUUID)) {
+    if (present.has(section.type)) continue
+    const schemaVersion = SECTIONS.get(section.type)?.schemaVersion
+    const row = {
+      id: section.id,
+      blockType: section.type,
+      variant: section.variant,
+      schemaVersion,
+      enabled: false,
+      payload: {},
+    }
+    const rank = order.get(section.type) ?? Infinity
+    const index = next.findIndex((existing) => (order.get(String(existing['blockType'])) ?? -1) > rank)
+    next.splice(index === -1 ? next.length : index, 0, row)
+  }
+  return next
+}
+
+const isPayloadIssue = (path: string) => path === 'payload' || path.startsWith('payload.')
 
 /** The Payload block config of ONE registry type: common instance fields + the payload, validated by the registry (never by hand-written rules). */
 export function sectionBlock(registry: SectionRegistry, type: string): Block {
@@ -92,18 +126,21 @@ export function sectionBlock(registry: SectionRegistry, type: string): Block {
           schemaVersion?: unknown
           sharedBlock?: unknown
           overrides?: unknown
+          enabled?: boolean
         }
-        const issues = registry.validate({
-          id: 'block',
-          type,
-          schemaVersion: typeof s.schemaVersion === 'number' ? s.schemaVersion : def.schemaVersion,
-          position: 0,
-          enabled: true,
-          variant: typeof s.variant === 'string' ? s.variant : null,
-          payload: value,
-          sharedBlockId: idOf(s.sharedBlock),
-          overrides: typeof s.overrides === 'object' && s.overrides !== null ? s.overrides : {},
-        })
+        const issues = registry
+          .validate({
+            id: 'block',
+            type,
+            schemaVersion: typeof s.schemaVersion === 'number' ? s.schemaVersion : def.schemaVersion,
+            position: 0,
+            enabled: true,
+            variant: typeof s.variant === 'string' ? s.variant : null,
+            payload: value,
+            sharedBlockId: idOf(s.sharedBlock),
+            overrides: typeof s.overrides === 'object' && s.overrides !== null ? s.overrides : {},
+          })
+          .filter((issue) => s.enabled !== false || !isPayloadIssue(issue.path))
         return issues.length === 0 || issues.map((i) => `${i.path}: ${i.message}`).join('; ')
       },
     },
@@ -131,22 +168,26 @@ export function sectionsField(registry: SectionRegistry = SECTIONS): BlocksField
     access: { create: allowField('content.edit'), update: allowField('content.edit') },
     validate: (value: unknown) => {
       const rows = Array.isArray(value) ? (value as Record<string, unknown>[]) : []
-      const issues = registry.validatePage(
-        rows.map((r, position) => ({
-          id: typeof r['id'] === 'string' ? r['id'] : String(position),
-          type: r['blockType'],
-          schemaVersion: typeof r['schemaVersion'] === 'number' ? r['schemaVersion'] : 1,
-          position,
-          enabled: r['enabled'] !== false,
-          anchor: r['anchor'] || null,
-          variant: r['variant'] ?? null,
-          payload: r['payload'],
-          sharedBlockId: idOf(r['sharedBlock']),
-          overrides: typeof r['overrides'] === 'object' && r['overrides'] !== null ? r['overrides'] : {},
-          visibleFrom: r['visibleFrom'] ?? null,
-          visibleUntil: r['visibleUntil'] ?? null,
-        })),
-      )
+      const issues = registry
+        .validatePage(
+          rows.map((r, position) => ({
+            id: typeof r['id'] === 'string' ? r['id'] : String(position),
+            type: r['blockType'],
+            schemaVersion: typeof r['schemaVersion'] === 'number' ? r['schemaVersion'] : 1,
+            position,
+            enabled: r['enabled'] !== false,
+            anchor: r['anchor'] || null,
+            variant: r['variant'] ?? null,
+            payload: r['payload'],
+            sharedBlockId: idOf(r['sharedBlock']),
+            overrides: typeof r['overrides'] === 'object' && r['overrides'] !== null ? r['overrides'] : {},
+            visibleFrom: r['visibleFrom'] ?? null,
+            visibleUntil: r['visibleUntil'] ?? null,
+          })),
+        )
+        .filter(
+          (issue) => issue.index === null || rows[issue.index]?.['enabled'] !== false || !isPayloadIssue(issue.path),
+        )
       return (
         issues.length === 0 ||
         issues.map((i) => `section ${String((i.index ?? 0) + 1)} ${i.path}: ${i.message}`).join('; ')

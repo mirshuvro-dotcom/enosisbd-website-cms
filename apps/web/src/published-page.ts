@@ -62,6 +62,10 @@ export async function renderPublished(page: PublishedPage, shell: SiteShell): Pr
   const [key, design] = entry ?? ['', undefined]
   const nav = liveNavigation(shell)
   const live = new Set(shell.pages.map((item) => item.path))
+  const resolveReference = (id: string) => {
+    const path = page.links[id]?.path
+    return path && live.has(path) ? path : undefined
+  }
   const resources = new Map([
     ...shell.pages.map((item) => [item.title, item.path] as const),
     ...shell.pages.flatMap((item) => (item.designKey ? [[item.designKey, item.path] as const] : [])),
@@ -95,7 +99,9 @@ export async function renderPublished(page: PublishedPage, shell: SiteShell): Pr
           text,
           id,
         )
-      return def ? renderDraftSection(def.label ?? humanize(section.type), formModelOf(def), section.data, id) : ''
+      return def
+        ? renderDraftSection(def.label ?? humanize(section.type), formModelOf(def), section.data, id, resolveReference)
+        : ''
     })
     .join('')
   const priority = nav.header.find((item) => item.children?.some((group) => group.children?.length))
@@ -142,10 +148,7 @@ export async function renderPublished(page: PublishedPage, shell: SiteShell): Pr
           assetPath: '/site-assets/',
           sections: page.sections,
           redesign: page.design?.homepageRedesign,
-          resolve: (id) => {
-            const path = page.links[id]?.path
-            return path && live.has(path) ? path : undefined
-          },
+          resolve: resolveReference,
           resources,
           related: page.related,
           published: true,

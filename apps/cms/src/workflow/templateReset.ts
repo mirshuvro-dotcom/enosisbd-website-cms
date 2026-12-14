@@ -4,6 +4,7 @@ import { requestIdOf } from '@enosis/observability'
 import type { Endpoint, PayloadRequest } from 'payload'
 import { z } from 'zod'
 import { canWithMfa } from '../access/payload'
+import { addMissingTemplateSections } from '../fields/sectionBlocks'
 
 /**
  * Reset a page's sections to its template preset (SCT-03: "reset shows diff + confirm"). Two steps on one endpoint:
@@ -14,7 +15,11 @@ import { canWithMfa } from '../access/payload'
  * form has required fields), so they are listed for the editor to add in the composer. Existing sections of allowed types keep
  * all their content. Nothing is published and approvals fall back to draft like any other edit.
  */
-const bodySchema = z.object({ confirm: z.boolean().optional(), versionNo: z.number().int().min(1).optional() })
+const bodySchema = z.object({
+  confirm: z.boolean().optional(),
+  versionNo: z.number().int().min(1).optional(),
+  addMissing: z.boolean().optional(),
+})
 
 const problem = (status: number, title: string, req: PayloadRequest, extra: Record<string, unknown> = {}) =>
   Response.json(
@@ -51,6 +56,22 @@ export function createTemplateResetEndpoint(presetFor: (key: string) => Preset |
         return problem(422, 'This template has no preset to reset to', req, { template: doc.templateKey ?? null })
 
       const blocks = doc.sections ?? []
+      if (parsed.data.addMissing === true) {
+        if (parsed.data.versionNo !== (doc.versionNo ?? 1))
+          return problem(409, 'The draft changed. Reload it before adding sections.', req)
+        const sections = addMissingTemplateSections(preset, blocks)
+        if (sections.length === blocks.length) return Response.json({ applied: false })
+        await req.payload.update({
+          collection: entityType as 'page',
+          id,
+          draft: true,
+          data: { sections },
+          req,
+          overrideAccess: false,
+          context: { ifMatch: doc.versionNo ?? 1 },
+        })
+        return Response.json({ applied: true })
+      }
       const plan = planReset(
         preset,
         blocks.map((b, position) => ({

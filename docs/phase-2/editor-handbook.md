@@ -41,6 +41,25 @@ Open [Publish](http://localhost:3001/admin/publish) with an enrolled Publisher a
 
 **Withdraw** takes the selected live revision offline and removes its destination from the rendered menu and published lists. **Restore last publication** attempts to republish the last released revision after revalidating it. Both actions are audited. Edit and submit a new revision if restoration reports a validation failure. Menu visibility is controlled independently through **Menu items**.
 
+## Local homepage publishing findings
+
+| Issue | Resolution |
+| --- | --- |
+| The local public root returned 404 even while the homepage was available in preview. | Reserve `/` in **Publish** after approval. Release any required link destinations first, then publish the homepage. |
+| After a content decision, the review form could keep showing the completed review type even when the queue said SEO approval was next. | The decision form resets when the revision or available review types change. |
+| Several blocked links in one section could produce duplicate React keys. Homepage blockers also showed target IDs without telling editors which button to check. | The publish list renders each finding separately. For button links, the finding names the button and section. Other target IDs include their section context. |
+| The editor labeled every unsaved change “Saving…” and offered no way to retry a stalled autosave. | Page editors have a **Save Draft** button alongside autosave. The workflow displays unsaved changes separately from an active save. |
+
+## Publish from the page editor
+
+1. Create a page or service and choose its template or service variant. For templates with a registered preset, new editor-created documents start with its section outline. For an existing draft, use **More → Add missing template sections**. This adds disabled placeholders and keeps the existing content and order. Fill each required section and enable it when it is ready.
+2. Use **Content**, **Page sections**, and **Search and sharing** to edit the page. Save the draft before opening **Review and publish**.
+3. Select **Validate saved draft** in the review panel below the toolbar. Expand **Page sections need attention** for template findings. Reserve the full path in **Public address** if the page needs one. The path and the editorial slug are separate. Changes to live URLs still use the audited route-change workflow.
+4. When validation passes, enter a reason and select **Publish page**. The administrator's existing approvals and publication are recorded in the audit log. The CMS uses the same publish rules again when it commits the snapshot. Use **Open published page** to verify the result.
+5. Select the navigation checkbox only when you also want to release the current saved navigation. This publishes the full saved menu after the page commits. A navigation failure is reported separately, and the page stays live.
+
+If your role uses the review queue, continue to submit revisions for review as before. The guided publish action uses the current audited override and publish capabilities.
+
 To rebuild the design manifest, run `python scripts/design/build_cms_preview.py`. Run `pnpm --filter @enosis/cms import:site-preview` for a plan, or add `--apply` to create missing drafts, add design copy to eligible drafts and seed empty menus and site settings. The importer preserves existing sections and revisions in review.
 
 ## Reference

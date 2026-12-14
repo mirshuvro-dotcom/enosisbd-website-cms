@@ -137,16 +137,39 @@ paths:
     post:
       tags: [Workflow]
       operationId: resetToTemplate
-      summary: Plan (no body, or confirm false) or apply (confirm true with the versionNo shown) a reset of the page's sections to its template preset. Removals lose their content, so apply only after the plan is confirmed. Sections the template wants but the page lacks are listed in `diff.added`, never created. Editor.
+      summary: Plan or confirm a section reset, or add disabled missing sections without removing existing content. Editor.
       security: [{session: []}]
       parameters: [{$ref: '#/components/parameters/EntityType'}, {$ref: '#/components/parameters/Id'}]
       requestBody:
-        content: {application/json: {schema: {type: object, properties: {confirm: {type: boolean}, versionNo: {type: integer, minimum: 1}}}}}
+        content: {application/json: {schema: {type: object, properties: {confirm: {type: boolean}, addMissing: {type: boolean, description: Add missing template sections without resetting existing sections. Requires versionNo.}, versionNo: {type: integer, minimum: 1}}}}}
       responses:
         '200': {description: 'The plan, and whether it was applied', content: {application/json: {schema: {type: object}}}}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {description: "The page's template has no preset", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+  /api/admin/v1/{entityType}/{id}/publish-check:
+    get:
+      tags: [Workflow]
+      operationId: checkGuidedPublish
+      summary: Check the saved draft against the publish rules without writing a revision or approval. Requires the audited workflow override and publish capabilities.
+      security: [{session: []}]
+      parameters: [{$ref: '#/components/parameters/EntityType'}, {$ref: '#/components/parameters/Id'}]
+      responses:
+        '200':
+          description: Validation report, saved content hash, and public path information
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [report, reviewedHash, path, routeState, siteUrl, canPublishNavigation]
+                properties:
+                  report: {$ref: '#/components/schemas/ValidationReport'}
+                  reviewedHash: {type: string, pattern: '^[a-f0-9]{64}$'}
+                  path: {type: [string, 'null']}
+                  routeState: {type: [string, 'null'], enum: [reserved, live, withdrawn, null]}
+                  siteUrl: {type: string, format: uri}
+                  canPublishNavigation: {type: boolean}
+        '403': {$ref: '#/components/responses/Forbidden'}
   /api/admin/v1/stale-embeds:
     get:
       tags: [Workflow]
@@ -565,6 +588,7 @@ components:
       required: [items, reason]
       properties:
         reason: {type: string, minLength: 1, maxLength: 500, description: Required; stored on the batch and in the audit log}
+        reviewedHash: {type: string, pattern: '^[a-f0-9]{64}$', description: Optional guided-publish check for a single immediate publication}
         scheduledFor: {type: string, format: date-time, description: Stored UTC}
         items: {type: array, minItems: 1, maxItems: 100, items: {type: object, required: [entityType, entityId, revisionId], properties: {entityType: {type: string}, entityId: {type: string, format: uuid}, revisionId: {type: string, format: uuid}}}}
     PublishResult:

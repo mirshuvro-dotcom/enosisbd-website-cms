@@ -89,6 +89,7 @@ function Item({ item }: { item: QueueItem }) {
       ) : null}
 
       <ReviewDecision
+        key={`${item.revision.hash}:${kinds.join(',')}`}
         entityType={item.entityType}
         id={item.id}
         contentHash={item.revision.hash}

@@ -1,6 +1,7 @@
 import {
   canPublish,
   nextStatus,
+  reviewedView,
   validatePublish,
   type Finding,
   type WorkflowEvent,
@@ -15,6 +16,7 @@ import { PublishError } from '../publish/publish'
 import type { SqlRunner } from '../routes/registry'
 import { createRevision, recordApproval, revisionApproval, WorkflowError } from './revisions'
 import type { ApprovalKind } from '@enosis/content-rules'
+import { hashOf } from './hash'
 
 /** HTTP-shaped failure from the workflow service; the endpoint layer maps it to a problem response. */
 export class HttpError extends Error {
@@ -94,6 +96,49 @@ export const toReport = (findings: readonly Finding[]): ValidationReport => {
 /** Approvals are what review produces, so their absence is not a finding at submit time (they are enforced at publish, PUB-APPR-001). */
 const notApprovals = (f: Finding): boolean => f.rule !== 'PUB-APPR-001'
 
+async function publishCheck(req: PayloadRequest, entityType: string, id: string, source: PublishSource, doc: Doc) {
+  if (!source.inspect) throw new HttpError(501, 'Draft validation is unavailable for this content source.')
+  const q = sqlOf(req.payload)
+  const item = { entityType, entityId: id }
+  const route = (
+    await q(
+      `select path, state from cms.route where entity_type=$1 and entity_id=$2 and state in ('reserved','live','withdrawn')`,
+      [entityType, id],
+    )
+  ).rows[0]
+  let report: ValidationReport
+  try {
+    report = toReport(validatePublish(await source.inspect(item, doc, q)).filter(notApprovals))
+  } catch (e) {
+    if (!(e instanceof PublishError) || e.code !== 'validation_failed') throw e
+    report = toReport(Object.values(e.report).flat().filter(notApprovals))
+  }
+  return {
+    report,
+    reviewedHash: hashOf(reviewedView(doc)),
+    path: typeof route?.['path'] === 'string' ? route['path'] : null,
+    routeState: route?.['state'] ?? null,
+  }
+}
+
+export async function checkGuidedPublish(
+  req: PayloadRequest,
+  entityType: string,
+  id: string,
+  source: PublishSource,
+  expectedHash?: string,
+  doc?: Doc,
+) {
+  if (!canWithMfa(req.user, 'publish') || !canWithMfa(req.user, 'workflow.override'))
+    throw new HttpError(403, 'Forbidden')
+  const result = await publishCheck(req, entityType, id, source, doc ?? (await readDoc(req, entityType, id)))
+  if (expectedHash !== undefined) {
+    if (result.reviewedHash !== expectedHash) throw new HttpError(409, 'The draft changed. Validate it again.')
+    if (!result.report.ok) throw new HttpError(422, 'Resolve the publishing blockers first.', { report: result.report })
+  }
+  return result
+}
+
 /**
  * Draft → In review (Editor). Stores an immutable revision of the document as it is now and returns the validation report:
  * submitting is allowed with blocking findings (reviewers see them), publishing is not.
@@ -103,10 +148,12 @@ export async function submitForReview(
   entityType: string,
   id: string,
   source: PublishSource,
+  reviewedHash?: string,
 ): Promise<{ revisionId: string; revisionNo: number; report: ValidationReport }> {
   const user = userOf(req)
   if (!canWithMfa(req.user, 'content.edit')) throw new HttpError(403, 'Forbidden')
   const doc = await readDoc(req, entityType, id)
+  if (reviewedHash !== undefined) await checkGuidedPublish(req, entityType, id, source, reviewedHash, doc)
   const to = transition(doc, 'submit')
   const q = sqlOf(req.payload)
   const rev = await createRevision(q, { entityType, entityId: id, content: doc, authorId: user.id })
@@ -248,11 +295,26 @@ export async function markPublished(
 /** Preconditions of publishing: every item's document must be `approved` (or already `published`, for a republish of an approved edit). */
 export async function assertPublishable(
   req: PayloadRequest,
-  items: readonly { entityType: string; entityId: string }[],
+  items: readonly { entityType: string; entityId: string; revisionId?: string }[],
+  reviewedHash?: string,
 ): Promise<void> {
   for (const i of items) {
     const doc = await readDoc(req, i.entityType, i.entityId)
     if (doc['workflowStatus'] !== 'approved')
       throw new HttpError(409, `${i.entityType}/${i.entityId} is not approved.`, { status: doc['workflowStatus'] })
+    if (reviewedHash !== undefined) {
+      const revision = (
+        await sqlOf(req.payload)(
+          `select id, reviewed_fields_hash from cms.revision where entity_type=$1 and entity_id=$2 order by revision_no desc limit 1`,
+          [i.entityType, i.entityId],
+        )
+      ).rows[0]
+      if (
+        revision?.['id'] !== i.revisionId ||
+        hashText(revision?.['reviewed_fields_hash']) !== reviewedHash ||
+        hashOf(reviewedView(doc)) !== reviewedHash
+      )
+        throw new HttpError(409, 'The approved revision changed. Validate the draft again.')
+    }
   }
 }

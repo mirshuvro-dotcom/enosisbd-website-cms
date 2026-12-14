@@ -1,3 +1,4 @@
+import { GuidedPublishSlot as GuidedPublishSlot_5db0abfdfab42a9293549b734c6eb20b } from '../../../admin/WorkflowControls'
 import { VisibilitySummary as VisibilitySummary_d06b83b4ced017e742578506bcf40ba6 } from '../../../admin/VisibilitySummary'
 import { SectionPayloadField as SectionPayloadField_3362b6bb8e2996f9649aa4a9afc69fea } from '../../../admin/SectionPayloadField'
 import { SectionRowLabel as SectionRowLabel_d1644f6481c7f9f8c780de2610d2c72a } from '../../../admin/SectionRowLabel'
@@ -16,6 +17,7 @@ import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc056
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  '/admin/WorkflowControls#GuidedPublishSlot': GuidedPublishSlot_5db0abfdfab42a9293549b734c6eb20b,
   '/admin/VisibilitySummary#VisibilitySummary': VisibilitySummary_d06b83b4ced017e742578506bcf40ba6,
   '/admin/SectionPayloadField#SectionPayloadField': SectionPayloadField_3362b6bb8e2996f9649aa4a9afc69fea,
   '/admin/SectionRowLabel#SectionRowLabel': SectionRowLabel_d1644f6481c7f9f8c780de2610d2c72a,

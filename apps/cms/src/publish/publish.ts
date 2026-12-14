@@ -27,6 +27,7 @@ export interface Loaded {
 
 export interface PublishSource {
   load(item: PublishItem, q: SqlRunner): Promise<Loaded>
+  inspect?(item: Omit<PublishItem, 'revisionId'>, doc: Record<string, unknown>, q: SqlRunner): Promise<PublishFacts>
 }
 
 export interface Connection {

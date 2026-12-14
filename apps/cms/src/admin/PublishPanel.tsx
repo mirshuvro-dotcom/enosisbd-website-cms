@@ -149,8 +149,8 @@ export function PublishPanel({ items }: { items: PanelItem[] }) {
             {i.path === null ? <PathSetter entityType={i.entityType} id={i.id} /> : null}
             {i.blocking.length > 0 ? (
               <ul className={styles['findings']} aria-label="Blocking findings">
-                {i.blocking.map((f) => (
-                  <li key={`${f.rule}${f.path ?? ''}`} className={styles['blocking']}>
+                {i.blocking.map((f, index) => (
+                  <li key={`${f.rule}:${f.path ?? ''}:${String(index)}`} className={styles['blocking']}>
                     Blocks publishing: {f.message}
                   </li>
                 ))}
@@ -158,8 +158,8 @@ export function PublishPanel({ items }: { items: PanelItem[] }) {
             ) : null}
             {i.warnings.length > 0 ? (
               <ul className={styles['findings']} aria-label="Warnings">
-                {i.warnings.map((f) => (
-                  <li key={`${f.rule}${f.path ?? ''}`} className={styles['warning']}>
+                {i.warnings.map((f, index) => (
+                  <li key={`${f.rule}:${f.path ?? ''}:${String(index)}`} className={styles['warning']}>
                     Warning: {f.message}
                   </li>
                 ))}

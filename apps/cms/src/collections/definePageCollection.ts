@@ -1,10 +1,19 @@
 import type { CollectionBeforeChangeHook, CollectionBeforeValidateHook, CollectionConfig, Field } from 'payload'
+import { PRESETS } from '@enosis/sections'
 import { allow, allowAny, forbidDirectPublish } from '../access/payload'
 import type { Capability } from '../access/permissions'
 import { auditHooks } from '../audit/hooks'
 import { pageBase } from '../fields/pageBase'
 import { keepProtectedOnRestore, trackVersionAndStatus } from '../workflow/edit-hooks'
-import { sectionsField } from '../fields/sectionBlocks'
+import { addMissingTemplateSections, sectionsField } from '../fields/sectionBlocks'
+
+const addNewPageOutline: CollectionBeforeValidateHook = ({ data, operation, req }) => {
+  if (operation !== 'create' || req.method?.toUpperCase() !== 'POST' || !data) return data
+  const values: Record<string, unknown> = data
+  if (Array.isArray(values['sections']) && values['sections'].length > 0) return data
+  const preset = PRESETS.find((entry) => entry.key === values['templateKey'])
+  return preset ? { ...data, sections: addMissingTemplateSections(preset, []) } : data
+}
 
 /** createdBy on create; updatedBy on every change. Written with the server's authority, never taken from the request body. */
 const stampActors: CollectionBeforeChangeHook = ({ data, operation, req }) => {
@@ -108,7 +117,7 @@ export function definePageCollection(opts: PageCollectionOptions): CollectionCon
       },
     },
     // validate: drafts still enforce slug/canonical rules and identity fields (the SQL contract has them NOT NULL/CHECKed); only publish-readiness is relaxed.
-    versions: { drafts: { validate: true, autosave: { interval: 2000 } }, maxPerDoc: 50 },
+    versions: { drafts: { validate: true, autosave: { interval: 2000, showSaveDraftButton: true } }, maxPerDoc: 50 },
     access: {
       read: allow('read.content'),
       create: allow('content.edit'),
@@ -116,14 +125,21 @@ export function definePageCollection(opts: PageCollectionOptions): CollectionCon
       delete: allow('delete.referenced'), // nobody: archive instead (ADM-04)
     },
     hooks: {
-      beforeValidate: [keepProtectedOnRestore, ...(opts.beforeValidate ?? [])],
+      beforeValidate: [keepProtectedOnRestore, ...(opts.beforeValidate ?? []), addNewPageOutline],
       beforeChange: [forbidDirectPublish, stampActors, trackVersionAndStatus],
       afterChange: auditHooks.afterChange,
       afterDelete: auditHooks.afterDelete,
     },
     // `declaredFields` keeps the flat, ordered definition (the schema contract that tests and docs read); `fields` is the same set laid out in tabs.
     custom: { pageLike: true, declaredFields: [...base, ...own, sections] },
-    fields: [documentTabs(base, own, sections)],
+    fields: [
+      {
+        type: 'ui',
+        name: 'guidedPublish',
+        admin: { components: { Field: '/admin/WorkflowControls#GuidedPublishSlot' } },
+      },
+      documentTabs(base, own, sections),
+    ],
   }
 }
 

@@ -6,7 +6,7 @@ import { Page } from '../../src/collections/Page'
 import { pageSource } from '../../src/publish/pageSource'
 import { reserveRoute, type SqlRunner } from '../../src/routes/registry'
 import { createWorkflowEndpoints } from '../../src/workflow/endpoints'
-import { sqlOf } from '../../src/workflow/service'
+import { checkGuidedPublish, sqlOf } from '../../src/workflow/service'
 import { startTestDb } from './helpers'
 
 let t: Awaited<ReturnType<typeof startTestDb>>
@@ -96,6 +96,19 @@ const status = async (id: string) =>
   ).workflowStatus
 const SUBMIT = '/admin/v1/:entityType/:id/submit-review'
 const DECIDE = '/admin/v1/:entityType/:id/decisions'
+
+it('blocks guided submission before it writes a revision when content or its validated hash is incomplete', async () => {
+  const page = await newPage({ h1: '' })
+  const admin = await t.as('superadmin')
+  const check = await checkGuidedPublish({ ...admin, payload: t.payload } as unknown as PayloadRequest, 'page', page.id, source())
+  expect(check.report.ok).toBe(false)
+  expect(check.report.blocking).toEqual(expect.arrayContaining([expect.objectContaining({ path: 'h1' })]))
+  const params = { entityType: 'page', id: page.id }
+  expect((await call('superadmin', SUBMIT, { params, body: { reviewedHash: '0'.repeat(64) } })).status).toBe(409)
+  expect((await call('superadmin', SUBMIT, { params, body: { reviewedHash: check.reviewedHash } })).status).toBe(422)
+  expect((await q('select id from cms.revision where entity_id=$1', [page.id])).rows).toHaveLength(0)
+  expect(await status(page.id)).toBe('draft')
+})
 const hash = async (id: string) =>
   String(
     (await q('select content_hash from cms.revision where entity_id=$1 order by revision_no desc limit 1', [id]))
