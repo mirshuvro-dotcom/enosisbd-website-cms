@@ -431,6 +431,8 @@ export function renderHomepage(input: {
       }
       if (anchor === 'quick-start')
         content = `<p class="home-section-kicker">Quick-Start Engineering Services</p>${content}`
+      if (anchor === 'about')
+        content = `<div class="home-about-heading"><p class="home-section-kicker">About Enosis</p>${title}</div>${html}${link}`
       if (anchor === 'challenges') content = `<p class="home-section-kicker">How We Help</p>${content}`
       if (anchor === 'services') content = `<p class="home-section-kicker">Our Services</p>${content}`
       if (anchor === 'faq') {
