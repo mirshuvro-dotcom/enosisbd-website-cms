@@ -416,13 +416,6 @@ html:has(body.demo) {
   border-radius: var(--radius-4);
   background: var(--color-surface);
 }
-.demo #about h2::before {
-  content: '';
-  display: block;
-  inline-size: var(--space-6);
-  border-block-start: calc(var(--space-1) / 2) solid var(--color-brand-red);
-  margin-block-end: var(--space-4);
-}
 .demo .home-about-copy p {
   max-inline-size: var(--grid-reading);
   margin: 0 0 var(--space-4);

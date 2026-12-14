@@ -62,6 +62,19 @@ describe('published homepage', () => {
     expect(html).not.toContain('Project enquiry form preview')
   })
 
+  it('puts an "About Enosis" kicker (red dash, uppercase by CSS) above the about heading', async () => {
+    const about = {
+      type: 'direct_summary',
+      anchor: 'about',
+      heading: 'Your Long-Term Software Engineering Partner',
+      data: { text: 'Enosis Solutions is a software company.' },
+    }
+    const html = await renderPublished({ ...home, sections: [...home.sections, about] }, shell)
+    expect(html).toContain(
+      '<div class="home-about-heading"><p class="home-section-kicker">About Enosis</p><h2 id="about-title">Your Long-Term Software Engineering Partner</h2></div>',
+    )
+  })
+
   it('retains the CMS section order and omits hidden hero content while keeping one H1', async () => {
     const html = await renderPublished({ ...home, sections: home.sections.slice(1).reverse() }, shell)
     expect(html.match(/<h1\b/g)).toHaveLength(1)
