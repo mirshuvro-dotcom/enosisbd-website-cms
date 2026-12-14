@@ -10,7 +10,15 @@ export interface HomepageReviewSection {
   heading?: string
   note?: string
   facts?: readonly { label: string; value: string }[]
-  cards?: readonly { title: string; text: string; image: string; alt: string; target?: string }[]
+  cards?: readonly {
+    title: string
+    text: string
+    image: string
+    alt: string
+    target?: string
+    category?: string
+    action?: string
+  }[]
   questions?: readonly Question[]
   link?: { label: string; target: string } | Link
 }
@@ -69,15 +77,24 @@ function reviewContent(section: HomepageReviewSection, assets: string, resources
   const facts = section.facts?.map(
     ({ label, value }) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`,
   )
-  const cards = section.cards?.map(({ title, text, image, alt, target }) => {
+  const cards = section.cards?.map(({ title, text, image, alt, target, category, action }) => {
     const path = escape(assets + image)
     const href = target ? resources.get(target) : undefined
-    return `<li><figure><img src="${path}-480.webp" srcset="${path}-480.webp 480w, ${path}-960.webp 960w" sizes="(min-width: 64em) 30vw, (min-width: 40em) 47vw, 90vw" alt="${escape(alt)}" width="480" height="320" loading="lazy" decoding="async"><figcaption>Concept illustration</figcaption></figure><h3>${href ? actionLink(title, href) : escape(title)}</h3><p>${escape(text)}</p></li>`
+    return `<li><figure><img src="${path}-480.webp" srcset="${path}-480.webp 480w, ${path}-960.webp 960w" sizes="(min-width: 64em) 30vw, (min-width: 40em) 47vw, 90vw" alt="${escape(alt)}" width="480" height="320" loading="lazy" decoding="async"></figure>${category || action ? `<div class="home-card-body">${category ? `<p class="home-card-category">${escape(category)}</p>` : ''}<h3>${escape(title)}</h3><p>${escape(text)}</p>${action && href ? actionLink(action, href) : ''}</div>` : `<h3>${href ? actionLink(title, href) : escape(title)}</h3><p>${escape(text)}</p>`}</li>`
   })
-  const link = section.link
-    ? actionLink(section.link.label, 'target' in section.link ? resources.get(section.link.target) : section.link.href)
+  const link = reviewLink(section, resources)
+  return `${section.note ? `<p class="home-review-note">${escape(section.note)}</p>` : ''}${facts?.length ? `<dl class="home-evidence">${facts.join('')}</dl>` : ''}${cards?.length ? `<ul class="home-image-cards">${cards.join('')}</ul>` : ''}${faqList(section.questions ?? [])}${section.anchor === 'work' ? '' : link}`
+}
+
+/** The section's closing link; the "work" band shows it in its heading row instead, as an outlined button. */
+function reviewLink(section: HomepageReviewSection, resources: ReadonlyMap<string, string>) {
+  return section.link
+    ? actionLink(
+        section.link.label,
+        'target' in section.link ? resources.get(section.link.target) : section.link.href,
+        section.anchor === 'work',
+      )
     : ''
-  return `${section.note ? `<p class="home-review-note">${escape(section.note)}</p>` : ''}${facts?.length ? `<dl class="home-evidence">${facts.join('')}</dl>` : ''}${cards?.length ? `<ul class="home-image-cards">${cards.join('')}</ul>` : ''}${faqList(section.questions ?? [])}${link}`
 }
 
 function cardList(
@@ -416,7 +433,7 @@ export function renderHomepage(input: {
       anchor: section.anchor,
       heading: section.heading ?? '',
       html: reviewContent(section, input.assetPath, input.resources),
-      link: '',
+      link: section.anchor === 'work' ? reviewLink(section, input.resources) : '',
       close: false,
     })
   }
@@ -426,9 +443,12 @@ export function renderHomepage(input: {
       const title = heading ? `<h2 id="${id}-title">${escape(heading)}</h2>` : ''
       const labelledBy = heading ? ` aria-labelledby="${id}-title"` : ''
       let content = title + html + link
-      if ((anchor === 'services' || anchor === 'quick-start') && link) {
+      if ((anchor === 'services' || anchor === 'quick-start' || anchor === 'work') && link) {
         content = `<div class="home-services-heading">${title}${link}</div>${html}`
       }
+      if (anchor === 'ai')
+        content = `<div class="home-ai-heading"><p class="home-section-kicker">Our Engineering Approach</p>${title}</div>${html}${link}`
+      if (anchor === 'work') content = `<p class="home-section-kicker">Our Work</p>${content}`
       if (anchor === 'quick-start')
         content = `<p class="home-section-kicker">Quick-Start Engineering Services</p>${content}`
       if (anchor === 'about')

@@ -275,6 +275,12 @@ html:has(body.demo) {
 .demo .home-image-cards img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 3 / 2; border-radius: var(--radius-2); }
 .demo .home-image-cards figcaption { color: var(--color-muted); font-size: var(--step--1); margin-block: var(--space-1) var(--space-2); }
 .demo .home-image-cards p { margin-block-start: var(--space-1); }
+.demo #work .home-image-cards li { display: flex; flex-direction: column; overflow: hidden; border: thin solid var(--color-rule); border-radius: var(--radius-3); background: var(--color-surface); }
+.demo #work .home-image-cards img { border-radius: 0; }
+.demo #work .home-card-body { display: flex; flex: 1; flex-direction: column; gap: var(--space-2); padding: var(--space-4); }
+.demo #work .home-card-body h3, .demo #work .home-card-body p { margin: 0; }
+.demo #work .home-card-category { color: var(--color-accent); font-size: var(--step--1); font-weight: 650; text-transform: uppercase; }
+.demo #work .home-review-note { max-inline-size: none; margin-block: var(--space-3) var(--space-5); }
 .demo .home-evidence > div { display: flex; flex-direction: column; border-block-start: thin solid var(--color-rule); padding-block-start: var(--space-3); }
 .demo .home-evidence dt { color: var(--color-muted); }
 .demo .home-evidence dd { order: -1; margin: 0; font: 650 var(--step-4) / 1.2 var(--font-display); }
