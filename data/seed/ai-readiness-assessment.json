@@ -1,0 +1,266 @@
+{
+ "sourceId": "SVC-01",
+ "serviceSlug": "ai-readiness-assessment",
+ "h1": "AI Readiness Assessment Services for Software & SaaS Companies",
+ "summary": "A fixed-scope, 2-to-4-week technical and strategic audit that shows whether your data, architecture, security controls and engineering workflows can support production AI.",
+ "seo": {
+  "metaTitle": "AI Readiness Assessment Services for SaaS | Enosis Solutions",
+  "metaDescription": "Fixed-fee, engineering-led AI readiness assessment for software and SaaS teams: scorecard, use-case matrix, architecture blueprint and roadmap in 2 to 4 weeks.",
+  "ogTitle": "AI Readiness Assessment Services for Software & SaaS Companies",
+  "ogDescription": "An engineering-led audit of your data, architecture and security, with a prioritized roadmap and build-vs.-buy blueprint before you invest in AI."
+ },
+ "sections": [
+  {
+   "blockType": "hero",
+   "variant": "standard",
+   "anchor": "hero",
+   "blockName": "Hero",
+   "enabled": true,
+   "payload": {
+    "eyebrow": "AI readiness assessment",
+    "lede": "Stop guessing which AI features will move the needle. Our engineering-led assessment finds hidden blockers and validates high-ROI use cases before you build."
+   }
+  },
+  {
+   "blockType": "direct_summary",
+   "variant": "standard",
+   "anchor": "summary",
+   "blockName": "What an AI readiness assessment is",
+   "enabled": true,
+   "payload": {
+    "text": "An AI Readiness Assessment is a fixed-scope, 2-to-4-week technical and strategic audit that evaluates whether your data, software architecture, security controls, and engineering workflows are prepared to support production AI—giving you a prioritized roadmap, ROI forecast, and build-vs.-buy blueprint before you invest in full-scale development.",
+    "audience": "Software leaders, CTOs and VP of Engineering teams",
+    "scope": "Data, architecture, security, governance and cost"
+   }
+  },
+  {
+   "blockType": "service_glance",
+   "variant": "list",
+   "anchor": "at-a-glance",
+   "blockName": "Service at a glance",
+   "enabled": true,
+   "payload": {
+    "items": [
+     {
+      "kind": "duration",
+      "value": "2 weeks for the Rapid audit; 3 to 4 weeks with a working proof of concept",
+      "approvedBy": "Page brief supplied by the site owner; confirm before publishing"
+     },
+     {
+      "kind": "pricing",
+      "value": "Fixed fee. The assessment fee is credited if you build with our engineers within 60 days",
+      "approvedBy": "Page brief supplied by the site owner; confirm before publishing"
+     },
+     {
+      "kind": "scope",
+      "value": "Product AI-fit, data pipelines, architecture, security and governance, build vs. buy"
+     },
+     {
+      "kind": "deliverables",
+      "value": "Scorecard, use-case matrix, architecture blueprint, 3-, 6- and 12-month roadmap"
+     },
+     {
+      "kind": "client_involvement",
+      "value": "About 4 to 6 hours of your internal engineering time over two weeks"
+     }
+    ]
+   }
+  },
+  {
+   "blockType": "challenges",
+   "variant": "pairs",
+   "anchor": "why-assess",
+   "blockName": "Why run an assessment before building",
+   "enabled": true,
+   "payload": {
+    "pairs": [
+     {
+      "problem": "Engineering spend goes to the wrong AI features",
+      "response": "Identify which AI features to build, which third-party APIs to buy and, most importantly, which low-ROI ideas to skip."
+     },
+     {
+      "problem": "Legacy and SaaS architecture is not ready for AI",
+      "response": "Pinpoint database bottlenecks, API limits and refactoring needs before writing a single line of production AI code."
+     },
+     {
+      "problem": "Proprietary code and customer data could leak into public models",
+      "response": "Audit your architecture against SOC 2, HIPAA and GDPR requirements so proprietary code and customer data stay protected."
+     },
+     {
+      "problem": "Your core team cannot spare the time",
+      "response": "Our senior solutions architects do the heavy lifting and need about 4 to 6 hours of your engineering team's time over two weeks."
+     }
+    ]
+   }
+  },
+  {
+   "blockType": "who_its_for",
+   "variant": "standard",
+   "anchor": "who-its-for",
+   "blockName": "Who it is for",
+   "enabled": true,
+   "payload": {
+    "triggers": [
+     "Seed to Series B SaaS and software teams validating their first AI feature",
+     "Growth-stage and mid-market software companies ready to test AI on real data",
+     "CTOs and VP of Engineering deciding what to build, buy or skip",
+     "Teams preparing for enterprise buyer security reviews of an AI feature"
+    ],
+    "notAFit": []
+   }
+  },
+  {
+   "blockType": "offering",
+   "variant": "standard",
+   "anchor": "what-we-evaluate",
+   "blockName": "What our AI readiness assessment evaluates",
+   "enabled": true,
+   "payload": {
+    "text": "Most AI initiatives stall before reaching production, not because the models fail, but because the underlying data pipelines, legacy APIs or compliance guardrails are not ready. While traditional management consultancies hand you a theoretical slide deck and walk away, we are a full-stack software engineering partner: we audit your system with production deployment in mind. We inspect five engineering and business dimensions across your software product and internal operations. Two fixed-fee packages are available: the Rapid AI Opportunity & Tech Audit (2 weeks, for Seed to Series B teams validating a first AI feature) and the Deep-Dive Readiness + Working PoC (3 to 4 weeks, for growth-stage and mid-market teams ready to test on real data).",
+    "bullets": [
+     "Product AI-fit: rank AI features such as RAG search or agentic workflows by feasibility, retention impact and time-to-value.",
+     "Data pipelines: audit databases, documents, logs and CRM records for cleanliness, permissions and RAG or fine-tuning readiness.",
+     "Architecture: review your stack, cloud setup (AWS, Azure, GCP), microservices and API latency under AI workloads.",
+     "Security and governance: assess data isolation, PII redaction, RBAC and vendor data-retention policies.",
+     "Build vs. buy: compare commercial LLM APIs with self-hosted open-weight models, with cost and token projections."
+    ]
+   }
+  },
+  {
+   "blockType": "deliverables",
+   "variant": "checklist",
+   "anchor": "deliverables",
+   "blockName": "What you walk away with",
+   "enabled": true,
+   "payload": {
+    "items": [
+     {
+      "title": "AI Readiness Scorecard (0–100) across Data, Architecture, Security, Team Skills and Governance"
+     },
+     {
+      "title": "Prioritized AI use-case matrix scored by effort, risk and ROI, plus a “Do Not Build” list"
+     },
+     {
+      "title": "Technical architecture and integration blueprint: how models, vector databases and APIs connect to your code"
+     },
+     {
+      "title": "3-, 6- and 12-month execution roadmap with sprint estimates, skills and budget ranges"
+     }
+    ]
+   }
+  },
+  {
+   "blockType": "approach",
+   "variant": "steps",
+   "anchor": "process",
+   "blockName": "How our 4-step process works",
+   "enabled": true,
+   "payload": {
+    "steps": [
+     {
+      "title": "Discovery and NDA",
+      "text": "We sign a US-standard Mutual NDA, align on business goals and set up read-only access or architecture walkthroughs."
+     },
+     {
+      "title": "Technical and data deep-dive",
+      "text": "Our senior AI solutions architects interview key stakeholders and audit your data schemas, cloud stack and workflows."
+     },
+     {
+      "title": "Feasibility and cost modeling",
+      "text": "We map target architectures, evaluate LLM platforms and calculate token and infrastructure economics."
+     },
+     {
+      "title": "Executive readout and roadmap handoff",
+      "text": "We present the findings to your leadership team and walk through your step-by-step build plan, with no obligation to retain us.",
+      "deliverable": "Scorecard, blueprint and roadmap"
+     }
+    ]
+   }
+  },
+  {
+   "blockType": "next_steps",
+   "variant": "after",
+   "anchor": "after",
+   "blockName": "What happens after the assessment",
+   "enabled": true,
+   "payload": {
+    "steps": [
+     {
+      "title": "You own the results",
+      "text": "The scorecard, architecture diagrams and roadmap are yours, with no further obligation."
+     },
+     {
+      "title": "Build a proof of concept",
+      "text": "Move into a 4-week AI PoC Sprint and apply your assessment fee toward the build."
+     },
+     {
+      "title": "Extend your team",
+      "text": "Augment your team with our dedicated AI, data and full-stack software engineers."
+     }
+    ]
+   }
+  },
+  {
+   "blockType": "related_services",
+   "variant": "links",
+   "anchor": "related",
+   "blockName": "Related services",
+   "enabled": true,
+   "payload": {
+    "pinned": []
+   }
+  },
+  {
+   "blockType": "faq",
+   "variant": "accordion",
+   "anchor": "faq",
+   "blockName": "Frequently asked questions",
+   "enabled": true,
+   "payload": {
+    "items": [
+     {
+      "question": "What is an AI readiness assessment for a software company?",
+      "answer": "An AI readiness assessment is a structured technical and strategic review that determines whether a software company's data, codebase, cloud infrastructure, and security policies can support production AI features. It delivers a readiness score, prioritized use cases, and an implementation roadmap before committing to full-scale engineering."
+     },
+     {
+      "question": "How long does an AI readiness assessment take?",
+      "answer": "A standard Rapid AI Readiness Assessment takes 2 weeks from kickoff to final executive readout. If your team wants a functional Proof of Concept (PoC) built on sample data alongside the audit, the engagement runs 3 to 4 weeks."
+     },
+     {
+      "question": "How is an engineering-led assessment different from traditional AI consulting?",
+      "answer": "Traditional consultancies often focus on high-level business slide decks without touching your codebase. Because we are a software engineering and outsourcing partner, our solutions architects evaluate actual API limits, database schemas, and cloud costs, producing blueprints that developers can immediately execute."
+     },
+     {
+      "question": "How much time will this require from our internal developers?",
+      "answer": "Very little. We design our audit to prevent engineering bottlenecks, typically requiring 4 to 6 hours total from your CTO, lead architect, or DevOps lead across the entire two-week period."
+     },
+     {
+      "question": "How do you protect our source code and proprietary data?",
+      "answer": "Every engagement begins with a US-standard Mutual NDA and strict Intellectual Property (IP) protection clauses. We work within your secure cloud environment using read-only permissions and never use your code or data to train external models."
+     },
+     {
+      "question": "What happens after the AI readiness assessment is complete?",
+      "answer": "You own 100% of the scorecard, architecture diagrams, and roadmap with no further obligation. If you want help executing the plan, you can move into a 4-week AI PoC Sprint or augment your team with our dedicated AI, data, and full-stack software engineers, and apply your assessment fee toward the build."
+     }
+    ],
+    "reviewedBy": "Reviewer to be named by the site owner",
+    "reviewedOn": "2026-12-12"
+   }
+  },
+  {
+   "blockType": "cta_block",
+   "variant": "band",
+   "anchor": "cta",
+   "blockName": "Ready to find out where AI fits in your product?",
+   "enabled": true,
+   "payload": {
+    "headline": "Where does AI fit in your product?",
+    "text": "Don't spend six months building an AI feature your architecture can't support. Get clarity, cost certainty and an actionable roadmap in two weeks.",
+    "cta": {
+     "label": "Book a free consultation",
+     "targetRef": "@contact"
+    }
+   }
+  }
+ ]
+}
