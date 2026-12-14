@@ -285,7 +285,7 @@ describe('workflow and publish endpoints (WFL-01/PUB-02 wiring)', () => {
   })
 })
 
-describe('one account, no role switching: Administrator / Super Admin drive the whole flow, own work needs an audited override', () => {
+describe('one account, no role switching: Administrator / Super Admin drive the whole flow, own work is an audited override (reason optional)', () => {
   const APPROVE_ALL = '/admin/v1/:entityType/:id/approve-all'
   const STATE = '/admin/v1/:entityType/:id/workflow-state'
   const params = (id: string) => ({ entityType: 'page', id })
@@ -295,7 +295,7 @@ describe('one account, no role switching: Administrator / Super Admin drive the 
       body: { reason: 'test', items: [{ entityType: 'page', entityId: id, revisionId }] },
     })
 
-  it('an Administrator submits, approves their own page only with a reason, and publishes it; the override is audited', async () => {
+  it('an Administrator submits, approves their own page without a reason, and publishes it; the override is audited', async () => {
     const p = await newPage()
     expect((await call('administrator', SUBMIT, { params: params(p.id) })).status).toBe(200)
     expect((await call('administrator', STATE, { params: params(p.id), method: 'get' })).body).toMatchObject({
@@ -304,17 +304,7 @@ describe('one account, no role switching: Administrator / Super Admin drive the 
       can: { approve: true, override: true, publish: false },
     })
 
-    const refused = await call('administrator', APPROVE_ALL, { params: params(p.id), body: {} })
-    expect(refused.status).toBe(422)
-    expect(refused.body['overrideRequired']).toBe(true)
-    const tooShort = await call('administrator', APPROVE_ALL, { params: params(p.id), body: { overrideReason: 'urgent' } })
-    expect(tooShort.status).toBe(422)
-    expect(await status(p.id)).toBe('in_review')
-
-    const ok = await call('administrator', APPROVE_ALL, {
-      params: params(p.id),
-      body: { overrideReason: 'Owner approved the wording on a call' },
-    })
+    const ok = await call('administrator', APPROVE_ALL, { params: params(p.id), body: {} })
     expect(ok.status).toBe(201)
     expect(ok.body).toMatchObject({ status: 'approved', override: true })
     expect(await status(p.id)).toBe('approved')
@@ -326,8 +316,8 @@ describe('one account, no role switching: Administrator / Super Admin drive the 
       )
     ).rows
     expect(rows).toEqual([
-      { kind: 'content', override: true, override_reason: 'Owner approved the wording on a call' },
-      { kind: 'seo', override: true, override_reason: 'Owner approved the wording on a call' },
+      { kind: 'content', override: true, override_reason: null },
+      { kind: 'seo', override: true, override_reason: null },
     ])
     const audit = await q(`select reason from ops.audit_log where action='workflow.approval_override' and entity_id=$1`, [p.id])
     expect(audit.rows).toHaveLength(2)
@@ -335,6 +325,20 @@ describe('one account, no role switching: Administrator / Super Admin drive the 
     const rev = String((await q('select id from cms.revision where entity_id=$1 order by revision_no desc limit 1', [p.id])).rows[0]?.['id'])
     expect((await publish(p.id, rev)).status).toBe(202)
     expect(await status(p.id)).toBe('published')
+  })
+
+  it('an Administrator can reject their own revision (request changes); a short note is kept', async () => {
+    const p = await newPage()
+    expect((await call('administrator', SUBMIT, { params: params(p.id) })).status).toBe(200)
+    const hash = String((await q('select content_hash from cms.revision where entity_id=$1', [p.id])).rows[0]?.['content_hash']).trim()
+    const r = await call('administrator', DECIDE, {
+      params: params(p.id),
+      body: { kind: 'content', decision: 'rejected', contentHash: hash, comment: 'fix intro', overrideReason: 'typo' },
+    })
+    expect(r.status).toBe(201)
+    expect(await status(p.id)).toBe('changes_requested')
+    const row = (await q(`select decision, override, override_reason from cms.approval a join cms.revision r on r.id=a.revision_id where r.entity_id=$1`, [p.id])).rows
+    expect(row).toEqual([{ decision: 'rejected', override: true, override_reason: 'typo' }])
   })
 
   it('approving someone else’s work needs no override, in one call, and an editor can never use approve-all', async () => {

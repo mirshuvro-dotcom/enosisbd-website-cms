@@ -11,7 +11,7 @@ import { hashOf } from './hash'
 
 export class WorkflowError extends Error {
   constructor(
-    readonly code: 'forbidden' | 'not_found' | 'own_revision' | 'stale_revision' | 'override_reason',
+    readonly code: 'forbidden' | 'not_found' | 'stale_revision',
     message: string,
   ) {
     super(message)
@@ -67,7 +67,7 @@ export async function createRevision(
 
 const KIND_CAPABILITY = { content: 'review.content', seo: 'review.seo', legal: 'review.content' } as const // legal: proposed default (no legal capability in the matrix)
 
-/** Record a decision bound to the revision's content hash. Reviewer capability per kind; never the author (also enforced by a DB trigger). */
+/** Record a decision bound to the revision's content hash. Reviewer capability per kind; the author's own decision is flagged as an override (the DB trigger refuses an unflagged one). */
 export async function recordApproval(
   q: SqlRunner,
   input: {
@@ -76,7 +76,7 @@ export async function recordApproval(
     decision: 'approved' | 'rejected'
     reviewer: { id: string; roles: string[] }
     comment?: string
-    /** Author approving their own work: needs `workflow.override` and a reason; stored on the approval and audited by the caller. */
+    /** Optional note when the author reviews their own work; stored on the approval and audited by the caller. */
     overrideReason?: string
   },
 ): Promise<{ override: boolean }> {
@@ -86,14 +86,9 @@ export async function recordApproval(
   if (!rev) throw new WorkflowError('not_found', 'No such revision.')
   const row = toRevision(rev)
   const own = row.createdBy === input.reviewer.id
+  // Anyone with the reviewer capability may decide their own revision (owner decision 2026-12-14); it is flagged as an override and audited.
   const reason = input.overrideReason?.trim() ?? ''
-  if (own && input.decision === 'approved') {
-    if (!can(input.reviewer, 'workflow.override'))
-      throw new WorkflowError('own_revision', 'You cannot review your own revision.')
-    if (reason.length < 10)
-      throw new WorkflowError('override_reason', 'Approving your own work needs a reason of at least 10 characters.')
-  } else if (own) throw new WorkflowError('own_revision', 'You cannot review your own revision.')
-  const override = own && input.decision === 'approved'
+  const override = own
   await q(
     `insert into cms.approval(revision_id, kind, decision, reviewer_id, comment, content_hash, override, override_reason) values ($1,$2,$3,$4,$5,$6,$7,$8)`,
     [
@@ -104,7 +99,7 @@ export async function recordApproval(
       input.comment ?? null,
       row.contentHash,
       override,
-      override ? reason : null,
+      override && reason !== '' ? reason : null,
     ],
   )
   return { override }

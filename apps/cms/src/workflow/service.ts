@@ -136,7 +136,7 @@ export async function recordDecision(
     decision: 'approved' | 'rejected'
     contentHash: string
     comment?: string
-    /** Needed only when approving your own work (Administrator / Super Admin). Stored on the approval and audited. */
+    /** Optional note when reviewing your own work (Administrator / Super Admin). Stored on the approval and audited. */
     overrideReason?: string
   },
 ): Promise<{ status: WorkflowStatus; override: boolean }> {
@@ -166,11 +166,7 @@ export async function recordDecision(
       ...(input.overrideReason ? { overrideReason: input.overrideReason } : {}),
     }))
   } catch (e) {
-    if (e instanceof WorkflowError)
-      throw new HttpError(e.code === 'not_found' ? 404 : e.code === 'override_reason' ? 422 : 403, e.message, {
-        ...(e.code === 'own_revision' ? { overrideRequired: false } : {}),
-        ...(e.code === 'override_reason' ? { overrideRequired: true } : {}),
-      })
+    if (e instanceof WorkflowError) throw new HttpError(e.code === 'not_found' ? 404 : 403, e.message)
     if ((e as { code?: string }).code === '23505')
       throw new HttpError(409, 'You already decided this revision for that kind.')
     throw e
@@ -186,7 +182,7 @@ export async function recordDecision(
         collection: entityType,
         entityId: id,
         reason: input.overrideReason ?? null,
-        after: { kind: input.kind, contentHash: input.contentHash },
+        after: { kind: input.kind, decision: input.decision, contentHash: input.contentHash },
       },
       { inTransaction: false },
     )
@@ -198,8 +194,8 @@ export async function recordDecision(
 
 /**
  * One action for the common case of a user who may review everything (Administrator / Super Admin): record every review kind
- * they are allowed to decide. Each is still its own hash-bound approval, and approving your own work still needs the override
- * reason, which is stored and audited per approval. Kinds already decided by this user are skipped.
+ * they are allowed to decide. Each is still its own hash-bound approval; approving your own work is flagged as an override and
+ * audited per approval, with the optional reason. Kinds already decided by this user are skipped.
  */
 export async function approveAll(
   req: PayloadRequest,

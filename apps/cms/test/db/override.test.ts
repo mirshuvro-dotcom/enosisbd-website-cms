@@ -14,7 +14,7 @@ afterAll(async () => {
   await t.stop()
 })
 
-const as = (role: 'administrator' | 'superadmin' | 'editor' | 'publisher') => ({ id: t.ids[role], roles: [role] })
+const as = (role: 'administrator' | 'superadmin' | 'editor' | 'publisher' | 'subject_reviewer') => ({ id: t.ids[role], roles: [role] })
 const code = (p: Promise<unknown>) =>
   p.then(
     () => 'ok',
@@ -28,38 +28,34 @@ const newRev = (author: ReturnType<typeof as>) =>
     authorId: author.id,
   })
 
-describe('audited approval override (Administrator / Super Admin approving their own work)', () => {
-  it.each(['administrator', 'superadmin'] as const)('%s can approve own revision only with a reason', async (role) => {
+describe('audited self-review override (any reviewer deciding their own work)', () => {
+  it.each(['administrator', 'superadmin'] as const)('%s can approve own revision with no reason', async (role) => {
     const me = as(role)
     const r = await newRev(me)
-    expect(
-      await code(recordApproval(q, { revisionId: r.id, kind: 'content', decision: 'approved', reviewer: me })),
-    ).toBe('override_reason')
-    expect(
-      await code(
-        recordApproval(q, {
-          revisionId: r.id,
-          kind: 'content',
-          decision: 'approved',
-          reviewer: me,
-          overrideReason: 'too short',
-        }),
-      ),
-    ).toBe('override_reason')
-    expect((await revisionApproval(q, r.id)).satisfied).toBe(false)
+    expect(await recordApproval(q, { revisionId: r.id, kind: 'content', decision: 'approved', reviewer: me })).toEqual({
+      override: true,
+    })
+    expect((await revisionApproval(q, r.id)).satisfied).toBe(true)
+    const row: unknown = (await t.sql.query('select override, override_reason from cms.approval where revision_id=$1', [r.id]))
+      .rows[0]
+    expect(row).toMatchObject({ override: true, override_reason: null })
+  })
 
+  it.each(['administrator', 'superadmin'] as const)('%s keeps any reason given, however short', async (role) => {
+    const me = as(role)
+    const r = await newRev(me)
     const out = await recordApproval(q, {
       revisionId: r.id,
       kind: 'content',
       decision: 'approved',
       reviewer: me,
-      overrideReason: 'Urgent typo fix, no second reviewer available',
+      overrideReason: 'typo',
     })
     expect(out.override).toBe(true)
     expect((await revisionApproval(q, r.id)).satisfied).toBe(true)
     const row: unknown = (await t.sql.query('select override, override_reason from cms.approval where revision_id=$1', [r.id]))
       .rows[0]
-    expect(row).toMatchObject({ override: true, override_reason: 'Urgent typo fix, no second reviewer available' })
+    expect(row).toMatchObject({ override: true, override_reason: 'typo' })
   })
 
   it('an ordinary approval by someone else is not an override', async () => {
@@ -73,7 +69,7 @@ describe('audited approval override (Administrator / Super Admin approving their
     expect(out.override).toBe(false)
   })
 
-  it('an editor (or publisher) can never approve their own work, with or without a reason', async () => {
+  it('an editor (or publisher) holds no review capability, so cannot approve anything, own work included', async () => {
     for (const role of ['editor', 'publisher'] as const) {
       const me = as(role)
       const r = await newRev(me)
@@ -91,23 +87,28 @@ describe('audited approval override (Administrator / Super Admin approving their
     }
   })
 
-  it('rejecting your own work is not an approval path and stays refused', async () => {
+  it('a subject reviewer (not an admin) can approve and reject their own revisions', async () => {
+    const me = as('subject_reviewer')
+    const a = await newRev(me)
+    expect(await recordApproval(q, { revisionId: a.id, kind: 'content', decision: 'approved', reviewer: me })).toEqual({
+      override: true,
+    })
+    const b = await newRev(me)
+    expect(await recordApproval(q, { revisionId: b.id, kind: 'content', decision: 'rejected', reviewer: me })).toEqual({
+      override: true,
+    })
+  })
+
+  it('an Administrator can reject their own revision; it is flagged as an override and blocks', async () => {
     const me = as('administrator')
     const r = await newRev(me)
     expect(
-      await code(
-        recordApproval(q, {
-          revisionId: r.id,
-          kind: 'content',
-          decision: 'rejected',
-          reviewer: me,
-          overrideReason: 'a long enough reason',
-        }),
-      ),
-    ).toBe('own_revision')
+      await recordApproval(q, { revisionId: r.id, kind: 'content', decision: 'rejected', reviewer: me, comment: 'redo' }),
+    ).toEqual({ override: true })
+    expect((await revisionApproval(q, r.id)).rejected).toBe(true)
   })
 
-  it('the database itself refuses a self-approval that is not flagged as an override, or has no reason', async () => {
+  it('the database itself refuses a self-approval that is not flagged as an override; the reason is optional', async () => {
     const me = as('administrator')
     const r = await newRev(me)
     const insert = (override: boolean, reason: string | null) =>
@@ -116,8 +117,8 @@ describe('audited approval override (Administrator / Super Admin approving their
         [r.id, me.id, r.contentHash, override, reason],
       )
     await expect(insert(false, null)).rejects.toThrow(/cannot review it without an explicit override/)
-    await expect(insert(true, 'short')).rejects.toThrow(/approval_override_reason_ck/)
-    await expect(insert(true, 'a proper reason here')).resolves.toBeTruthy()
+    await expect(insert(false, 'a reason on a non-override')).rejects.toThrow(/cannot review it without an explicit override/)
+    await expect(insert(true, null)).resolves.toBeTruthy()
   })
 
   it('editing the reviewed content after an override invalidates it (the new content needs its own approval)', async () => {
@@ -130,8 +131,7 @@ describe('audited approval override (Administrator / Super Admin approving their
       kind: 'content',
       decision: 'approved',
       reviewer: me,
-      overrideReason: 'Emergency correction approved by owner',
-    })
+          })
     const r2 = await createRevision(q, { entityType: 'page', entityId: id, content: doc('B'), authorId: me.id })
     expect((await revisionApproval(q, r2.id)).satisfied).toBe(false)
   })

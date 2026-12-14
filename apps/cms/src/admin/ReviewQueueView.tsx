@@ -117,9 +117,9 @@ export async function ReviewQueueView({ initPageResult, params, searchParams }: 
       <Gutter>
         <h1>Review queue</h1>
         <p className={styles['note']}>
-          Documents submitted for review, oldest first. Reviewers cannot review their own submission (an Administrator
-          or Super Admin may approve their own work with a recorded reason), and a decision applies to the revision
-          shown here: if the editor changes it, review again.
+          Documents submitted for review, oldest first. You may review your own submission (it is marked as a
+          self-review in the audit log, and a note is optional), and a decision applies to the revision shown here: if
+          the editor changes it, review again.
         </p>
         {items.length === 0 ? (
           <p>Nothing is waiting for review.</p>

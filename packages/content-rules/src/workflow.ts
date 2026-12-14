@@ -56,14 +56,14 @@ export interface ApprovalFact {
   reviewerId: string
   approvedContentHash: string
   approvedReviewedHash: string
-  /** An explicit, audited self-approval by the author (needs `workflow.override`). Without it the author never counts. */
+  /** A decision by the revision's own author, flagged and audited. Without the flag the author never counts. */
   override?: boolean
 }
 
 /**
  * Do the recorded decisions approve `target`? An approval counts when it was made on exactly this content, or on content
  * whose reviewed fields are identical (an edit to a non-reviewed field does not invalidate approval; editing a reviewed
- * field changes `reviewedFieldsHash` and does). The author counts only through an explicit override (4-eyes otherwise). A rejection of exactly this content blocks.
+ * field changes `reviewedFieldsHash` and does). The author counts only through a flagged override decision. A rejection of exactly this content blocks.
  */
 export function approvalStatus(
   required: readonly ApprovalKind[],

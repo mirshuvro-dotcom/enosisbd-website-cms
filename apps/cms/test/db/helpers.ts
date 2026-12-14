@@ -61,6 +61,7 @@ export async function startTestDb(prefix: string, extra: CollectionConfig[], con
   // Roles (enum value committed in its own batch before anything uses it, as in production).
   await c.query(readFileSync(resolve(sqlDir, 'roles_enum.up.sql'), 'utf8'))
   await c.query(readFileSync(resolve(sqlDir, 'roles_override.up.sql'), 'utf8'))
+  await c.query(readFileSync(resolve(sqlDir, 'self_review_reason_optional.up.sql'), 'utf8'))
 
   const ids = {} as Record<Role, string>
   for (const role of ROLE_KEYS) {

@@ -118,7 +118,7 @@ describe('WFL-02 review queue', () => {
     expect(it0.missing.sort()).toEqual(['content', 'seo'])
     expect(it0.canDecide).toEqual({ content: true, seo: false, legal: false }) // content reviewers only; SEO needs the SEO reviewer; legal is not required here
     expect((await queue('seo_reviewer'))[0].canDecide).toEqual({ content: false, seo: true, legal: false })
-    expect((await queue('editor'))[0].canDecide).toEqual({ content: false, seo: false, legal: false }) // the author cannot review
+    expect((await queue('editor'))[0].canDecide).toEqual({ content: false, seo: false, legal: false }) // the editor holds no review capability
     expect((await queue('analyst'))[0].canDecide).toEqual({ content: false, seo: false, legal: false }) // read-only
   })
 

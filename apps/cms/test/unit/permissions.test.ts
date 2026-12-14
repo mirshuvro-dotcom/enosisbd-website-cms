@@ -21,7 +21,7 @@ const ROWS: Record<string, Capability | [Capability, Capability]> = {
   'Waive a waivable finding': 'findings.waive',
   'Delete referenced entity': 'delete.referenced',
   'Read content, reports, audit log': 'read.content',
-  'Approve your own work (audited override, reason required)': 'workflow.override',
+  'Approve and publish in one step (own work included)': 'workflow.override',
   'Read lead data (`ops.*`)': 'leads.read',
 }
 const COLS: Role[] = [

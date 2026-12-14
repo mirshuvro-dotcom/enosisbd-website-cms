@@ -42,6 +42,7 @@ import * as migration_20261210_050442_sct_02m_entity_cards from './20261210_0504
 import * as migration_20261210_103057_sct_templates from './20261210_103057_sct_templates'
 import * as migration_20261211_100000_roles_enum from './20261211_100000_roles_enum'
 import * as migration_20261211_100100_roles_override from './20261211_100100_roles_override'
+import * as migration_20261214_100000_self_review_reason_optional from './20261214_100000_self_review_reason_optional'
 
 export const migrations = [
   {
@@ -258,5 +259,10 @@ export const migrations = [
     up: migration_20261211_100100_roles_override.up,
     down: migration_20261211_100100_roles_override.down,
     name: '20261211_100100_roles_override',
+  },
+  {
+    up: migration_20261214_100000_self_review_reason_optional.up,
+    down: migration_20261214_100000_self_review_reason_optional.down,
+    name: '20261214_100000_self_review_reason_optional',
   },
 ]

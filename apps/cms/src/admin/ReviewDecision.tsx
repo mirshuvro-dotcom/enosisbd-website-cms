@@ -28,10 +28,6 @@ export function ReviewDecision(props: {
     const comment = (new FormData(form ?? undefined).get('comment') as string | null)?.trim() ?? ''
     if (!kind) return
     const reason = (new FormData(form ?? undefined).get('overrideReason') as string | null)?.trim() ?? ''
-    if (props.needsOverride && decision === 'approved' && reason.length < 10) {
-      setError('You wrote this revision. Give a reason of at least 10 characters to approve it yourself.')
-      return
-    }
     if (decision === 'rejected' && comment === '') {
       setError('Say what the editor should change before rejecting.')
       return
@@ -48,7 +44,7 @@ export function ReviewDecision(props: {
           decision,
           contentHash: props.contentHash,
           ...(comment ? { comment } : {}),
-          ...(props.needsOverride && decision === 'approved' ? { overrideReason: reason } : {}),
+          ...(props.needsOverride && reason ? { overrideReason: reason } : {}),
         }),
       })
       if (!res.ok) {
@@ -92,7 +88,7 @@ export function ReviewDecision(props: {
       )}
       {props.needsOverride ? (
         <>
-          <label htmlFor={`o-${props.id}`}>Reason for approving your own work (recorded and audited)</label>
+          <label htmlFor={`o-${props.id}`}>Note on reviewing your own work (optional, recorded and audited)</label>
           <input id={`o-${props.id}`} name="overrideReason" maxLength={1000} />
         </>
       ) : null}
