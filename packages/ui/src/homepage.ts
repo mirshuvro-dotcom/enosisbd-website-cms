@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { offeringPayload, type QuickStartCard } from '@enosis/sections'
 import { escape, localHref } from './html'
 
 type Link = { label: string; href: string }
@@ -30,18 +31,34 @@ const hero = z.object({
   secondary: action.optional(),
 })
 const text = z.object({ text: z.string() })
-const actionsBySection: Readonly<Record<string, { label: string; target: string }>> = {
-  services: { label: 'Explore all services', target: 'services' },
-  ai: { label: 'Explore our engineering approach', target: 'engineering-approach' },
+const actionsBySection: Readonly<
+  Record<string, { label: string; target: string; fallback?: string; outlined?: boolean }>
+> = {
+  services: { label: 'Explore all services', target: 'services', outlined: true },
+  ai: { label: 'Explore our engineering approach', target: 'engineering-approach', outlined: true },
   engagement: { label: 'Compare engagement models', target: 'engagement-models' },
-  'quick-start': { label: 'Explore quick-start services', target: 'Quick-Start Services' },
+  'quick-start': {
+    label: 'Explore all quick-start services',
+    target: 'Quick-Start Services',
+    fallback: 'services',
+    outlined: true,
+  },
 }
 
 function faqList(items: readonly Question[]) {
   return items.length
-    ? `<div class="home-faq">${items.map(({ question, answer }) => `<details><summary>${escape(question)}</summary><p>${escape(answer)}</p></details>`).join('')}</div>`
+    ? `<div class="home-faq">${items.map(({ question, answer }, index) => `<details${index === 0 ? ' open' : ''}><summary><span>${escape(question)}</span><span class="home-faq-icon" aria-hidden="true"></span></summary><p>${escape(answer)}</p></details>`).join('')}</div>`
     : ''
 }
+
+const contactArtwork = `<svg class="home-contact-art" viewBox="0 0 240 240" width="240" height="240" aria-hidden="true" focusable="false">
+  <circle class="home-contact-art-orbit" cx="120" cy="120" r="115"/>
+  <circle class="home-contact-art-orbit" cx="120" cy="120" r="86"/>
+  <path class="home-contact-art-orbit" d="M120 34v28m0 116v28M34 120h28m116 0h28"/>
+  <circle class="home-contact-art-center" cx="120" cy="120" r="58"/>
+  <path class="home-contact-art-code" d="m94 101-21 19 21 19m52-38 21 19-21 19m-15-44-22 50"/>
+  <g class="home-contact-art-points"><circle cx="120" cy="5" r="5"/><circle cx="201" cy="39" r="5"/><circle cx="235" cy="120" r="5"/><circle cx="120" cy="235" r="5"/><circle cx="39" cy="201" r="5"/><circle cx="5" cy="120" r="5"/></g>
+</svg>`
 
 const actionLink = (label: string, href: string | undefined, outlined = false) =>
   href && (localHref(href) || z.url({ protocol: /^https$/ }).safeParse(href).success)
@@ -111,6 +128,37 @@ const principleIcons = [
   '<path d="M5 6h14M5 12h14M5 18h14M9 4v4m6 2v4m-5 2v4"/>',
 ] as const
 
+const quickStartIcons = {
+  readiness:
+    '<circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M5 8v3h14V8m-7 3v5"/>',
+  prototype: '<path d="M9 3h6m-5 0v6l-5 8a2 2 0 0 0 2 4h10a2 2 0 0 0 2-4l-5-8V3M8 14h8"/>',
+  code: principleIcons[0],
+  architecture:
+    '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 8v4m-7 4v-4h14v4"/>',
+  quality: principleIcons[1],
+  cloud: '<path d="M6 19a4 4 0 0 1-.8-7.9 6 6 0 0 1 11.6-1.4A4.7 4.7 0 0 1 17 19Z"/>',
+} satisfies Record<QuickStartCard['icon'], string>
+
+export type QuickStartCopy = Omit<QuickStartCard, 'serviceRef'>
+
+function quickStartGrid(items: readonly (Partial<QuickStartCopy> & { title: string; href: string | undefined })[]) {
+  if (!items.length) return ''
+  return `<ul class="home-service-grid home-quick-start-grid">${items
+    .map((item) => {
+      const title =
+        item.href && localHref(item.href)
+          ? `<a href="${escape(item.href)}">${escape(item.title)}</a>`
+          : escape(item.title)
+      const icon = quickStartIcons[item.icon ?? 'code']
+      const description = item.description ? `<p>${escape(item.description)}</p>` : ''
+      const deliverable = item.deliverable
+        ? `<dl class="home-quick-start-deliverable"><dt>What You Get</dt><dd>${escape(item.deliverable)}</dd></dl>`
+        : ''
+      return `<li><div class="home-service-card"><svg class="home-quick-start-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><h3>${title}</h3>${description}${deliverable}</div></li>`
+    })
+    .join('')}</ul>`
+}
+
 function aiDelivery(items: readonly z.infer<typeof row>[], link: string): string {
   const intro = items[0]?.text
   if (!intro) return ''
@@ -144,6 +192,7 @@ export function renderHomepage(input: {
   published?: boolean | undefined
   redesign?: boolean | undefined
   review?: readonly HomepageReviewSection[] | undefined
+  quickStartReview?: readonly QuickStartCopy[] | undefined
 }): string | undefined {
   const source = input.sections.find((section) => section.type === 'hero')
   const redesigned =
@@ -232,13 +281,28 @@ export function renderHomepage(input: {
             [],
         )
       case 'offering': {
-        const offering = z.object({ text: z.string(), bullets: z.array(z.string()) }).safeParse(data).data
-        const items =
-          offering?.bullets.flatMap((title) => {
-            const href = input.resources.get(title)
-            return input.published && !href ? [] : [{ title, href }]
-          }) ?? []
-        return offering ? `<p>${escape(offering.text)}</p>${cardList(items)}` : ''
+        const offering = offeringPayload.safeParse(data).data
+        if (!offering) return ''
+        if (section.anchor === 'quick-start') {
+          const reviewCopy = new Map(
+            input.published ? [] : (input.quickStartReview ?? []).map((card) => [card.title, card] as const),
+          )
+          const cards = offering.quickStartCards
+            ? offering.quickStartCards.map((card) => ({ ...card, href: input.resolve(card.serviceRef) }))
+            : offering.bullets.map((title) => ({ ...reviewCopy.get(title), title, href: input.resources.get(title) }))
+          const grid = quickStartGrid(input.published ? cards.filter(({ href }) => href && localHref(href)) : cards)
+          const contact = input.resources.get('contact') ?? emailAction?.href
+          const primary = contact ? button({ label: 'Discuss Your Requirements', href: contact }) : ''
+          const next = primary
+            ? `<div class="home-quick-start-next"><div><h3>Not sure where to start?</h3><p>Discuss the scope, deliverables and timing for your next step.</p></div><div class="home-quick-start-actions">${primary}</div></div>`
+            : ''
+          return `<p class="home-quick-start-intro">${escape(offering.text)}</p>${grid}${next}`
+        }
+        const items = offering.bullets.flatMap((title) => {
+          const href = input.resources.get(title)
+          return input.published && !href ? [] : [{ title, href }]
+        })
+        return `<p>${escape(offering.text)}</p>${cardList(items)}`
       }
       case 'stats': {
         if (!input.published) return ''
@@ -306,7 +370,10 @@ export function renderHomepage(input: {
         const close = z.object({ headline: z.string(), text: z.string().optional(), cta: action }).safeParse(data).data
         const contact = close ? resolve(close.cta) : undefined
         const cta = button(contact ?? emailAction)
-        const emailLink = contact && emailAction ? `<a href="${escape(emailAction.href)}">Email Enosis</a>` : ''
+        const emailLink =
+          contact && emailAction
+            ? `<a class="home-contact-email" href="${escape(emailAction.href)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Email Us</a>`
+            : ''
         return close && cta
           ? `${close.text ? `<p>${escape(close.text)}</p>` : ''}<div class="home-contact-actions">${cta}${emailLink}</div>`
           : ''
@@ -321,8 +388,9 @@ export function renderHomepage(input: {
     .flatMap((section) => {
       const anchor = section.anchor ?? section.type.replaceAll('_', '-')
       const action = actionsBySection[anchor]
+      const fallback = action?.fallback ? input.resources.get(action.fallback) : undefined
       const link = action
-        ? actionLink(action.label, input.resources.get(action.target), anchor === 'services' || anchor === 'ai')
+        ? actionLink(action.label, input.resources.get(action.target) ?? fallback, action.outlined)
         : ''
       const html = sectionBody(section, link)
       if (!html) return []
@@ -357,10 +425,18 @@ export function renderHomepage(input: {
       const id = escape(anchor)
       const title = heading ? `<h2 id="${id}-title">${escape(heading)}</h2>` : ''
       const labelledBy = heading ? ` aria-labelledby="${id}-title"` : ''
-      const content =
-        anchor === 'services' && link
-          ? `<div class="home-services-heading">${title}${link}</div>${html}`
-          : title + html + link
+      let content = title + html + link
+      if ((anchor === 'services' || anchor === 'quick-start') && link) {
+        content = `<div class="home-services-heading">${title}${link}</div>${html}`
+      }
+      if (anchor === 'quick-start')
+        content = `<p class="home-section-kicker">Quick-Start Engineering Services</p>${content}`
+      if (anchor === 'challenges') content = `<p class="home-section-kicker">How We Help</p>${content}`
+      if (anchor === 'services') content = `<p class="home-section-kicker">Our Services</p>${content}`
+      if (anchor === 'faq') {
+        content = `<div class="home-faq-heading"><p class="home-section-kicker">Common questions</p>${title}<p>Answers to common questions about our engineering services, development practices and ways of working.</p></div>${html}`
+      }
+      if (close) content = `<div class="home-contact-copy">${content}</div>${contactArtwork}`
       return `<section id="${id}"${labelledBy} class="home-band${close ? ' home-contact' : ''}"><div class="wrap home-band-inner">${content}</div></section>`
     })
     .join('')

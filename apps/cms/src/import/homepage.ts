@@ -4,6 +4,7 @@ import { loadEnv } from '@enosis/config'
 import { getPayload } from 'payload'
 import { z } from 'zod'
 import config from '../payload.config'
+import { quickStartDraftCards } from '../preview/homepage-review'
 
 const env = loadEnv(process.env)
 const host = new URL(env.DATABASE_URI).hostname
@@ -50,6 +51,18 @@ try {
     const contacts = (await payload.find({ ...options, where: { pageKind: { equals: 'contact' } }, limit: 1 })).docs[0]
     const work = (await payload.find({ ...options, where: { slug: { equals: 'project-examples' } }, limit: 1 })).docs[0]
     if (!contacts) throw new Error('Create the draft Contact page before seeding the homepage.')
+    const services = await payload.find({
+      ...options,
+      collection: 'service',
+      where: { sourceId: { in: quickStartDraftCards.map(({ sourceId }) => sourceId) } },
+      select: { sourceId: true },
+      limit: quickStartDraftCards.length,
+    })
+    const serviceIds = new Map(services.docs.map(({ sourceId, id }) => [sourceId, String(id)]))
+    const quickStartCards = quickStartDraftCards.flatMap(({ sourceId, ...card }) => {
+      const serviceRef = serviceIds.get(sourceId)
+      return serviceRef ? [{ ...card, serviceRef }] : []
+    })
     const primary = { label: 'Discuss Your Project', targetRef: String(contacts.id) }
     const sections = seed.sections.map((section) => ({
       ...section,
@@ -60,6 +73,9 @@ try {
           ? { primary, ...(work ? { secondary: { label: 'Explore Our Work', targetRef: String(work.id) } } : {}) }
           : {}),
         ...(section.blockType === 'cta_block' ? { cta: primary } : {}),
+        ...(section.anchor === 'quick-start' && quickStartCards.length === quickStartDraftCards.length
+          ? { quickStartCards }
+          : {}),
       },
     }))
     const replacements = new Set(sections.map(({ blockType }) => blockType))

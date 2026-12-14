@@ -2101,7 +2101,11 @@
     "social": [
       {
         "network": "linkedin",
-        "url": "https://www.linkedin.com/company/enosisbd"
+        "url": "https://bd.linkedin.com/company/enosisbd"
+      },
+      {
+        "network": "facebook",
+        "url": "https://www.facebook.com/EnosisSolutions/"
       }
     ]
   },
