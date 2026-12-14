@@ -72,12 +72,12 @@ describe('WFL-01 revisions and approvals', () => {
     expect((await revisionApproval(q, r3.id)).satisfied).toBe(true)
   })
 
-  it('the same user cannot approve their own revision (service and database)', async () => {
+  it('a reviewer may approve their own revision; it is flagged as an override, and the database refuses it unflagged', async () => {
     const r = await rev(randomUUID(), doc())
     const self = { id: editor(), roles: ['subject_reviewer'] } // editor id holding a reviewer role: still the author
-    expect(
-      await err(recordApproval(q, { revisionId: r.id, kind: 'content', decision: 'approved', reviewer: self })),
-    ).toBe('own_revision')
+    expect(await recordApproval(q, { revisionId: r.id, kind: 'content', decision: 'approved', reviewer: self })).toEqual({
+      override: true,
+    })
     await expect(
       t.sql.query(
         `insert into cms.approval(revision_id,kind,decision,reviewer_id,content_hash) values ($1,'content','approved',$2,$3)`,

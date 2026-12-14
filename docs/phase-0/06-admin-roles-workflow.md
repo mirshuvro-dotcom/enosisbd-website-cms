@@ -2,7 +2,7 @@
 
 ## 1. Role × capability matrix (server-enforced; single source `apps/cms/src/access/permissions.ts`)
 
-`✔` allowed · `own` own drafts only · `—` denied. Spec §8. **Super Admin** holds everything, including users/MFA reset, system settings and lead data. **Administrator** holds every content, review, SEO and publishing capability (no role switching) but not the protected security/system ones. Nobody bypasses approval silently: four-eyes stays for everyone, and an Administrator/Super Admin who authored a revision may approve it themselves only through an explicit **override** (reason of 10+ characters) that is stored on the approval row (`cms.approval.override`, `override_reason`), audited as `workflow.approval_override`, and shown in the review queue and audit log.
+`✔` allowed · `own` own drafts only · `—` denied. Spec §8. **Super Admin** holds everything, including users/MFA reset, system settings and lead data. **Administrator** holds every content, review, SEO and publishing capability (no role switching) but not the protected security/system ones. Nobody bypasses approval silently: any user who holds the review capability for a kind may approve or reject their own revision (owner decision 2026-12-14, four-eyes is no longer enforced). Such a decision is flagged as an **override** on the approval row (`cms.approval.override`, optional `override_reason`, no minimum length), audited as `workflow.approval_override`, and shown in the review queue and audit log.
 
 | Capability | Super Admin | Admin | Editor | SME reviewer | SEO reviewer | Publisher | Analyst |
 |---|---|---|---|---|---|---|---|
@@ -22,7 +22,7 @@
 | Waive a waivable finding | ✔ with reason | ✔ with reason | — | — | — | ✔ with reason | — |
 | Delete referenced entity | — | — | — | — | — | — (impact report; archive instead) | — |
 | Read content, reports, audit log | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ (no PII) |
-| Approve your own work (audited override, reason required) | ✔ | ✔ | — | — | — | — | — |
+| Approve and publish in one step (own work included) | ✔ | ✔ | — | — | — | — | — |
 | Read lead data (`ops.*`) | ✔ (restricted) | — | — | — | — | — | aggregate only |
 
 Rules: reviewer ≠ author of the revision (4-eyes); Publisher ≠ sole approver of own edit; all denials return 403 and are audited; field-level access hides restricted fields in the UI *and* the API. MFA mandatory for all but Analyst; sessions 8 h idle 30 min; no shared accounts.

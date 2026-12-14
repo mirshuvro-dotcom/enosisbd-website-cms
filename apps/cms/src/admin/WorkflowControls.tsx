@@ -17,16 +17,14 @@ interface DocState {
 }
 type Pending = null | 'submit' | 'approve' | 'publish' | 'publishNow' | 'changes'
 
-const problemOf = async (res: Response, fallback: string): Promise<{ message: string; overrideRequired: boolean }> => {
+const problemOf = async (res: Response, fallback: string): Promise<{ message: string }> => {
   const data = (await res.json().catch(() => ({}))) as {
     title?: string
-    overrideRequired?: boolean
     report?: { blocking?: { message: string }[] }
   }
   const why = (data.report?.blocking ?? []).slice(0, 3).map((b) => b.message)
   return {
     message: `${data.title ?? fallback}${why.length > 0 ? `: ${why.join(' ')}` : ''}`,
-    overrideRequired: data.overrideRequired === true,
   }
 }
 
@@ -48,7 +46,7 @@ export function SubmitForReviewButton() {
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
   const [report, setReport] = useState<{ blocking: Finding[]; warnings: Finding[] } | null>(null)
-  const [reasonFor, setReasonFor] = useState<Pending>(null) // which action is waiting for an override reason / change comment
+  const [reasonFor, setReasonFor] = useState<Pending>(null) // set to 'changes' while the request-changes comment box is open
   const [text, setText] = useState('')
   const base = `/api/admin/v1/${String(collectionSlug)}/${String(id)}`
   const status = state?.status ?? (typeof formStatus === 'string' ? formStatus : 'draft')
@@ -72,14 +70,10 @@ export function SubmitForReviewButton() {
     })
 
   /** Runs one step; returns false (and says why) when it failed so a chained action stops there. */
-  async function step(kind: Pending, run: () => Promise<Response>, fallback: string): Promise<boolean> {
+  async function step(run: () => Promise<Response>, fallback: string): Promise<boolean> {
     const res = await run()
     if (res.ok) return true
-    const p = await problemOf(res, fallback)
-    if (p.overrideRequired) {
-      setReasonFor(kind)
-      setError('You wrote this revision. Approving your own work needs a reason (it is recorded and audited).')
-    } else setError(p.message)
+    setError((await problemOf(res, fallback)).message)
     return false
   }
 
@@ -88,7 +82,6 @@ export function SubmitForReviewButton() {
     setError('')
     setNote('')
     try {
-      const overrideReason = withText && kind !== 'changes' ? { overrideReason: withText } : {}
       const current = await fetch(`${base}/workflow-state`, { credentials: 'include' })
       const live = current.ok ? ((await current.json()) as DocState).status : status
       if (kind === 'submit' || kind === 'publishNow') {
@@ -102,7 +95,7 @@ export function SubmitForReviewButton() {
         }
       }
       if (kind === 'approve' || kind === 'publishNow') {
-        if (!(await step(kind, () => post('approve-all', overrideReason), 'Could not approve.'))) return
+        if (!(await step(() => post('approve-all'), 'Could not approve.'))) return
       }
       if (kind === 'changes') {
         const res = await post('decisions', {
@@ -157,7 +150,6 @@ export function SubmitForReviewButton() {
         ? { label: 'Publish', kind: 'publish' }
         : null
   const canPublishNow = Boolean(c?.override) && (c?.submit || c?.approve)
-  const needsReason = reasonFor === 'approve' || reasonFor === 'publishNow'
 
   return (
     <span className={styles['controls']}>
@@ -170,12 +162,7 @@ export function SubmitForReviewButton() {
         </Button>
       ) : null}
       {canPublishNow ? (
-        <Button
-          buttonStyle="secondary"
-          size="medium"
-          disabled={!idle}
-          onClick={() => void act('publishNow', text || undefined)}
-        >
+        <Button buttonStyle="secondary" size="medium" disabled={!idle} onClick={() => void act('publishNow')}>
           {busy === 'publishNow' ? 'Publishing…' : 'Approve and publish'}
         </Button>
       ) : null}
@@ -210,21 +197,13 @@ export function SubmitForReviewButton() {
         </div>
       </details>
       <span className={styles['hint']}>{NEXT_STEP[status] ?? ''}</span>
-      {needsReason || reasonFor === 'changes' ? (
-        <span
-          className={styles['reason']}
-          role="group"
-          aria-label={reasonFor === 'changes' ? 'Request changes' : 'Override reason'}
-        >
-          <label htmlFor="wf-reason">
-            {reasonFor === 'changes'
-              ? 'What should the editor change?'
-              : 'Reason for approving your own work (10+ characters)'}
-          </label>
+      {reasonFor === 'changes' ? (
+        <span className={styles['reason']} role="group" aria-label="Request changes">
+          <label htmlFor="wf-reason">What should the editor change?</label>
           <input
             id="wf-reason"
             value={text}
-            maxLength={reasonFor === 'changes' ? 2000 : 1000}
+            maxLength={2000}
             onChange={(e) => {
               setText(e.target.value)
             }}
@@ -232,10 +211,10 @@ export function SubmitForReviewButton() {
           <Button
             buttonStyle="primary"
             size="small"
-            disabled={busy !== null || text.trim().length < (reasonFor === 'changes' ? 1 : 10)}
+            disabled={busy !== null || text.trim().length < 1}
             onClick={() => void act(reasonFor, text.trim())}
           >
-            {reasonFor === 'changes' ? 'Send' : 'Confirm override'}
+            Send
           </Button>
           <Button
             buttonStyle="secondary"

@@ -143,11 +143,7 @@ export async function reviewQueue(req: PayloadRequest): Promise<QueueItem[]> {
       const canDecide = Object.fromEntries(
         (Object.keys(KIND_CAPABILITY) as ApprovalKind[]).map((k) => [
           k,
-          canWithMfa(req.user, KIND_CAPABILITY[k]) &&
-            (author !== me || canWithMfa(req.user, 'workflow.override')) &&
-            !decided(k) &&
-            status.missing.includes(k) &&
-            !status.rejected,
+          canWithMfa(req.user, KIND_CAPABILITY[k]) && !decided(k) && status.missing.includes(k) && !status.rejected,
         ]),
       ) as Record<ApprovalKind, boolean>
       out.push({

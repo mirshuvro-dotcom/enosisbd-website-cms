@@ -300,11 +300,11 @@ END $$;
 CREATE TRIGGER revision_sequence BEFORE INSERT ON cms.revision FOR EACH ROW EXECUTE FUNCTION cms.revision_sequence();
 
 -- An approval is bound to the exact content it was made on, and never by the revision's own author (4-eyes),
--- except an explicit override (migration roles_override): override=true with a reason of >= 10 characters.
+-- except an explicit override (migrations roles_override, self_review_reason_optional): override=true, reason optional.
 ALTER TABLE cms.approval
   ADD COLUMN override boolean NOT NULL DEFAULT false,
   ADD COLUMN override_reason text,
-  ADD CONSTRAINT approval_override_reason_ck CHECK (NOT override OR length(btrim(coalesce(override_reason, ''))) >= 10);
+  ADD CONSTRAINT approval_override_reason_ck CHECK (override OR override_reason IS NULL);
 CREATE FUNCTION cms.approval_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE r cms.revision%ROWTYPE;
 BEGIN
