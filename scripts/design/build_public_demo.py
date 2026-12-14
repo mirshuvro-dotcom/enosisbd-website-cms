@@ -61,11 +61,6 @@ def site_footer(current_file):
       </div>
       <div class="site-footer-bottom">
         <span>© Enosis Solutions</span>
-        <ul>
-          <li>{link(data['sources']['company'], 'Corporate website')}</li>
-          <li>{link(data['sources']['projects'], 'Public project portfolio')}</li>
-          <li>{link('mailto:' + office['email'] + '?subject=Privacy%20enquiry', 'Privacy enquiries')}</li>
-        </ul>
       </div>
     </div>
   </footer>'''

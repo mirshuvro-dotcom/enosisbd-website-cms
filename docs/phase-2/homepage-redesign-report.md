@@ -8,7 +8,7 @@
 
 ## Implementation
 
-The redesign uses a deep navy hero, alternating white and near-white sections, dark text and the Enosis red action color. The hero pairs a software system illustration with the primary contact action and an outlined secondary work link. Editorial links inside the page use a quieter treatment. The final conversion section has a pale blue background and a white enquiry form study, followed by a white footer. On narrow screens the reading order stays linear. The shared sticky header, menus, footer, tokens and self-hosted fonts remain part of the rendering path.
+The redesign uses a deep navy hero, alternating white and near-white sections, dark text and the Enosis red action color. The hero pairs a software system illustration with the primary contact action and an outlined secondary work link. Editorial links inside the page use a quieter treatment. The inset navy conversion panel is followed by a charcoal footer with the dark-surface Enosis wordmark and a bottom-right row of LinkedIn and Facebook icons supplied by Site Settings. The three original footer shortcuts were disabled in the local CMS and removed from the demo importer. Back to top floats independently at the lower right after the first screen, uses a labelled pill on wide screens and an accessible red arrow circle on phones, and remains available in the footer when JavaScript is disabled. On narrow screens the reading order stays linear. The shared sticky header, menus, footer, tokens and self-hosted fonts remain part of the rendering path.
 
 | Area | Implementation |
 | --- | --- |
@@ -46,19 +46,19 @@ The local CMS preview uses the existing draft where content is available. The de
 | 1 | Hero | Deep navy with a crimson corner glow and a faint arc, the reference's isometric engineering illustration feathered into the background, and pill Contact and Our Work actions with chevrons. |
 | 2 | Trust and credibility | White background with dark figures and red rules. The four figures come from the Enosis Solutions homepage. Each counts up once when visible, with final values shown immediately for reduced motion. |
 | 3 | About | A solid white panel surrounded by a pale dotted section background. The heading sits beside the CMS overview and About link on wide screens. Mobile stacks the heading and copy. The layout follows the brief's text-only option pending an approved Enosis team or office photo. |
-| 4 | Business challenges | Six CMS challenge and response cards in a responsive grid, followed by a contact action when the contact page is available. |
-| 5 | Services | CMS capability cards with full-card links where destinations are available. The grid adapts from one to three columns, with engineering partnerships featured in a full-width row. The services link sits beside the heading on wide screens and beneath it on mobile. |
+| 4 | Business challenges | The How We Help label and heading align with the left edge of six CMS challenge and response cards. A navy contact panel follows when the contact page is available. |
+| 5 | Services | An Our Services label introduces the heading and CMS capability cards. The grid adapts from one to three columns, with engineering partnerships featured in a full-width row. The services link sits beside the heading on wide screens and beneath it on mobile. |
 | 6 | Featured work | Three supplied concept illustrations and a link to the public project portfolio. |
 | 7 | AI-enabled engineering | CMS principles and outlined Engineering Approach link beside a responsive navy workflow panel. The panel uses the requested tagline and illustrates Assist, Verify and Release with human oversight throughout. |
 | 8 | Industries | Eight illustrated themes, a link to the industry hub and links to matching CMS pages where available. |
-| 9 | Quick-start | Six assessments and audit or proof-of-concept options with CMS links. |
+| 9 | Quick-start | A full-width pale section with six responsive service cards, each with an outline icon, buyer-focused copy, a deliverable and a service link. An outlined catalogue button sits by the heading, and the conversion band links to Contact. The optional Quick Start Cards field on the Home offering section controls this content. Existing drafts with only bullets use the supplied mockup copy in the CMS preview until editors save the card fields. Public cards use saved copy and published service destinations. |
 | 10 | Engagement models | Four engagement models and a link for comparison. |
 | 11 | Why Enosis | Engineering decisions, lifecycle support and continuity. |
 | 12 | Process | Six numbered stages in HTML. |
 | 13 | Client reviews and recognition | Rating linked to Clutch. Quotes, client logos and award artwork await approval. |
 | 14 | Insights | Three illustrated article and guide concepts and a Blog link. |
-| 15 | FAQ | Eight buyer questions in a keyboard-accessible accordion. Publishing requires the nominated reviewer and the CMS FAQ limits. |
-| 16 | Final conversion | Distinct panel, working Contact action and a non-submitting enquiry form study. |
+| 15 | FAQ | A continuous pale background runs behind the Common Questions heading and inset card accordion. The first question is open initially, and all questions use native keyboard-accessible disclosures. Publishing requires the nominated reviewer and the CMS FAQ limits. |
+| 16 | Final conversion | Inset navy panel with the CMS project action, an outlined Email Us link from Site Settings and a decorative engineering motif on wide screens. |
 
 ## Verification
 

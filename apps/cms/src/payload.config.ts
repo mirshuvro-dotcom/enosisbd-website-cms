@@ -29,6 +29,7 @@ export default buildConfig({
     prodMigrations: migrations, // explicit list: what `pnpm db up` applies
   }),
   admin: {
+    theme: 'light', // one readable palette; the derived dark palette was hard to read (ADMN-02 feedback)
     // Keep the checked-in map stable during dev renders. Regenerate with `pnpm db importmap` after component changes.
     importMap: { autoGenerate: false, baseDir: resolve(process.cwd(), 'src') },
     components: {

@@ -62,7 +62,11 @@ export async function renderPublished(page: PublishedPage, shell: SiteShell): Pr
   const [key, design] = entry ?? ['', undefined]
   const nav = liveNavigation(shell)
   const live = new Set(shell.pages.map((item) => item.path))
-  const resources = new Map([...shell.pages.map((item) => [item.title, item.path] as const), ...aliases])
+  const resources = new Map([
+    ...shell.pages.map((item) => [item.title, item.path] as const),
+    ...shell.pages.flatMap((item) => (item.designKey ? [[item.designKey, item.path] as const] : [])),
+    ...aliases,
+  ])
   const rich = page.sections.find((section) => section.type === 'rich_text')
   const prose = copySchema.safeParse(rich?.data).data?.blocks ?? []
   const offset = page.design?.copyOffset ?? 0

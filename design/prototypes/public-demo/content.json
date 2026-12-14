@@ -14,6 +14,10 @@
     "phone": "+880 2 4881-5222",
     "phoneHref": "+880248815222"
   },
+  "social": [
+    { "network": "linkedin", "url": "https://bd.linkedin.com/company/enosisbd" },
+    { "network": "facebook", "url": "https://www.facebook.com/EnosisSolutions/" }
+  ],
   "pages": [
     {
       "key": "home",

@@ -1,6 +1,52 @@
-import type { HomepageReviewSection } from '@enosis/ui'
+import type { HomepageReviewSection, QuickStartCopy } from '@enosis/ui'
 
 const clutch = 'https://clutch.co/profile/enosis-solutions'
+
+// Copy from the owner's quick-start mockup, matched to the service inventory IDs.
+export const quickStartDraftCards = [
+  {
+    sourceId: 'SVC-01',
+    title: 'AI Readiness Assessment',
+    description: 'Identify where AI could help and assess whether your systems and data are ready.',
+    deliverable: 'AI readiness and opportunity roadmap',
+    icon: 'readiness',
+  },
+  {
+    sourceId: 'SVC-02',
+    title: 'AI Proof of Concept (PoC) Development',
+    description: 'Test an AI use case for technical feasibility before investing in full-scale development.',
+    deliverable: 'Working proof of concept',
+    icon: 'prototype',
+  },
+  {
+    sourceId: 'SVC-03',
+    title: 'Software Code Audit',
+    description: 'Identify code quality issues, technical debt and maintainability risks.',
+    deliverable: 'Prioritized findings and recommendations',
+    icon: 'code',
+  },
+  {
+    sourceId: 'SVC-04',
+    title: 'Software Architecture Review',
+    description: 'Evaluate architecture decisions, scalability and system design risks.',
+    deliverable: 'Architecture improvement recommendations',
+    icon: 'architecture',
+  },
+  {
+    sourceId: 'SVC-05',
+    title: 'Software QA Audit',
+    description: 'Assess testing practices, coverage gaps and risks to release quality.',
+    deliverable: 'QA improvement roadmap',
+    icon: 'quality',
+  },
+  {
+    sourceId: 'SVC-07',
+    title: 'Cloud Cost Optimization Assessment',
+    description: 'Identify unnecessary cloud spending and infrastructure optimization opportunities.',
+    deliverable: 'Cost optimization recommendations',
+    icon: 'cloud',
+  },
+] satisfies readonly (QuickStartCopy & { sourceId: string })[]
 
 // This material belongs to the authenticated design review. Publication uses the approved CMS blocks.
 export const homepageReviewSections: readonly HomepageReviewSection[] = [
@@ -142,7 +188,6 @@ export const homepageReviewSections: readonly HomepageReviewSection[] = [
     anchor: 'faq',
     before: 'contact',
     heading: 'Frequently Asked Questions',
-    note: 'Draft answers for review.',
     questions: [
       {
         question: 'What does Enosis Solutions do?',
