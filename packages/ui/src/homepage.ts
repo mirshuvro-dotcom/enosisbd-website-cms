@@ -44,7 +44,7 @@ const actionsBySection: Readonly<
 > = {
   services: { label: 'Explore all services', target: 'services', outlined: true },
   ai: { label: 'Explore our engineering approach', target: 'engineering-approach', outlined: true },
-  engagement: { label: 'Compare engagement models', target: 'engagement-models' },
+  engagement: { label: 'Compare engagement models', target: 'engagement-models', outlined: true },
   'quick-start': {
     label: 'Explore all quick-start services',
     target: 'Quick-Start Services',
@@ -73,6 +73,18 @@ const actionLink = (label: string, href: string | undefined, outlined = false) =
     ? `<a class="home-action-link${outlined ? ' home-action-outline' : ''}" href="${escape(href)}">${escape(label)}</a>`
     : ''
 
+/** Section labels (the red-dash kicker above a band's heading), proposed defaults for editorial review. */
+const KICKERS: Record<string, string> = {
+  industries: 'Industries We Serve',
+  engagement: 'Engagement Models',
+  why: 'Why Enosis',
+  process: 'Our Process',
+  insights: 'Insights',
+}
+
+/** Bands whose heading row holds the closing link as an outlined button, and whose cards are framed. */
+const framedBand = (anchor: string) => anchor === 'work' || anchor === 'industries' || anchor === 'insights'
+
 function reviewContent(section: HomepageReviewSection, assets: string, resources: ReadonlyMap<string, string>) {
   const facts = section.facts?.map(
     ({ label, value }) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`,
@@ -80,10 +92,10 @@ function reviewContent(section: HomepageReviewSection, assets: string, resources
   const cards = section.cards?.map(({ title, text, image, alt, target, category, action }) => {
     const path = escape(assets + image)
     const href = target ? resources.get(target) : undefined
-    return `<li><figure><img src="${path}-480.webp" srcset="${path}-480.webp 480w, ${path}-960.webp 960w" sizes="(min-width: 64em) 30vw, (min-width: 40em) 47vw, 90vw" alt="${escape(alt)}" width="480" height="320" loading="lazy" decoding="async"></figure>${category || action ? `<div class="home-card-body">${category ? `<p class="home-card-category">${escape(category)}</p>` : ''}<h3>${escape(title)}</h3><p>${escape(text)}</p>${action && href ? actionLink(action, href) : ''}</div>` : `<h3>${href ? actionLink(title, href) : escape(title)}</h3><p>${escape(text)}</p>`}</li>`
+    return `<li><figure><img src="${path}-480.webp" srcset="${path}-480.webp 480w, ${path}-960.webp 960w" sizes="(min-width: 64em) 30vw, (min-width: 40em) 47vw, 90vw" alt="${escape(alt)}" width="480" height="320" loading="lazy" decoding="async"></figure>${category || action || framedBand(section.anchor) ? `<div class="home-card-body">${category ? `<p class="home-card-category">${escape(category)}</p>` : ''}<h3>${href && !action ? actionLink(title, href) : escape(title)}</h3><p>${escape(text)}</p>${action && href ? actionLink(action, href) : ''}</div>` : `<h3>${href ? actionLink(title, href) : escape(title)}</h3><p>${escape(text)}</p>`}</li>`
   })
   const link = reviewLink(section, resources)
-  return `${section.note ? `<p class="home-review-note">${escape(section.note)}</p>` : ''}${facts?.length ? `<dl class="home-evidence">${facts.join('')}</dl>` : ''}${cards?.length ? `<ul class="home-image-cards">${cards.join('')}</ul>` : ''}${faqList(section.questions ?? [])}${section.anchor === 'work' ? '' : link}`
+  return `${section.note ? `<p class="home-review-note">${escape(section.note)}</p>` : ''}${facts?.length ? `<dl class="home-evidence">${facts.join('')}</dl>` : ''}${cards?.length ? `<ul class="home-image-cards">${cards.join('')}</ul>` : ''}${faqList(section.questions ?? [])}${framedBand(section.anchor) ? '' : link}`
 }
 
 /** The section's closing link; the "work" band shows it in its heading row instead, as an outlined button. */
@@ -92,7 +104,7 @@ function reviewLink(section: HomepageReviewSection, resources: ReadonlyMap<strin
     ? actionLink(
         section.link.label,
         'target' in section.link ? resources.get(section.link.target) : section.link.href,
-        section.anchor === 'work',
+        framedBand(section.anchor),
       )
     : ''
 }
@@ -433,7 +445,7 @@ export function renderHomepage(input: {
       anchor: section.anchor,
       heading: section.heading ?? '',
       html: reviewContent(section, input.assetPath, input.resources),
-      link: section.anchor === 'work' ? reviewLink(section, input.resources) : '',
+      link: framedBand(section.anchor) ? reviewLink(section, input.resources) : '',
       close: false,
     })
   }
@@ -443,11 +455,19 @@ export function renderHomepage(input: {
       const title = heading ? `<h2 id="${id}-title">${escape(heading)}</h2>` : ''
       const labelledBy = heading ? ` aria-labelledby="${id}-title"` : ''
       let content = title + html + link
-      if ((anchor === 'services' || anchor === 'quick-start' || anchor === 'work') && link) {
+      if (
+        (anchor === 'services' || anchor === 'quick-start' || anchor === 'engagement' || framedBand(anchor)) &&
+        link
+      ) {
         content = `<div class="home-services-heading">${title}${link}</div>${html}`
       }
       if (anchor === 'ai')
         content = `<div class="home-ai-heading"><p class="home-section-kicker">Our Engineering Approach</p>${title}</div>${html}${link}`
+      const kicker = KICKERS[anchor]
+      if (anchor === 'why')
+        content = `<div class="home-why-heading"><p class="home-section-kicker">${escape(kicker ?? '')}</p>${title}</div>${html}${link}`
+      else if (kicker && anchor !== 'work' && anchor !== 'ai')
+        content = `<p class="home-section-kicker">${escape(kicker)}</p>${content}`
       if (anchor === 'work') content = `<p class="home-section-kicker">Our Work</p>${content}`
       if (anchor === 'quick-start')
         content = `<p class="home-section-kicker">Quick-Start Engineering Services</p>${content}`

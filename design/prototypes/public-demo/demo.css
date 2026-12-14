@@ -275,6 +275,7 @@ html:has(body.demo) {
 .demo .home-image-cards img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 3 / 2; border-radius: var(--radius-2); }
 .demo .home-image-cards figcaption { color: var(--color-muted); font-size: var(--step--1); margin-block: var(--space-1) var(--space-2); }
 .demo .home-image-cards p { margin-block-start: var(--space-1); }
+.demo :is(#work, #industries, #insights) .home-card-body h3, .demo :is(#work, #industries, #insights) .home-card-body p { margin: 0; }
 .demo #work .home-image-cards li { display: flex; flex-direction: column; overflow: hidden; border: thin solid var(--color-rule); border-radius: var(--radius-3); background: var(--color-surface); }
 .demo #work .home-image-cards img { border-radius: 0; }
 .demo #work .home-card-body { display: flex; flex: 1; flex-direction: column; gap: var(--space-2); padding: var(--space-4); }
@@ -794,6 +795,9 @@ html:has(body.demo) {
 }
 
 @media (min-width: 40em) {
+  .demo #industries .home-image-cards li, .demo #insights .home-image-cards li { display: flex; flex-direction: column; overflow: hidden; border: thin solid var(--color-rule); border-radius: var(--radius-3); background: var(--color-surface); }
+  .demo :is(#industries, #insights) .home-image-cards img { border-radius: 0; }
+  .demo :is(#industries, #insights) .home-card-body { display: flex; flex: 1; flex-direction: column; gap: var(--space-2); padding: var(--space-4); }
   .demo .home-image-cards, .demo .home-evidence { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .demo .home-service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .demo .home-services-heading { grid-template-columns: minmax(0, 1fr) auto; }

@@ -97,7 +97,6 @@ export const homepageReviewSections: readonly HomepageReviewSection[] = [
     anchor: 'industries',
     before: 'quick-start',
     heading: 'Industry Experience That Goes Beyond Technology',
-    note: 'Industry topics proposed in the brief. Follow the linked CMS pages available for review.',
     cards: [
       {
         title: 'Energy & Natural Resources',
@@ -164,7 +163,6 @@ export const homepageReviewSections: readonly HomepageReviewSection[] = [
     anchor: 'insights',
     before: 'faq',
     heading: 'Engineering Insights for Technology Leaders',
-    note: 'Proposed topics for the Insights collection.',
     cards: [
       {
         title: 'When should you conduct a software code audit?',
