@@ -176,7 +176,7 @@ menu = {
     "Industries": [("All industries", "industries.html"), *((row["name"], industry_link(row)) for row in core_industries)],
     "Our Work": [
         (pages[key]["title"], filename(key))
-        for key in ("work", "client-testimonials", "technical-expertise", "engineering-approach")
+        for key in ("work", "engineering-approach")
     ],
     "Insights": [(pages[key]["title"], filename(key)) for key in ("blog", "guides-and-checklist")],
     "Company": [
