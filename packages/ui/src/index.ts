@@ -3,7 +3,7 @@ import type { NavNode } from '@enosis/snapshot-builder'
 import { BLOCK_KINDS, parseInline, type FormNode } from '@enosis/sections'
 import { z } from 'zod'
 import { escape, localHref } from './html'
-export { renderHomepage, type HomepageReviewSection } from './homepage'
+export { renderHomepage, type HomepageReviewSection, type QuickStartCopy } from './homepage'
 const settingsSchema = z.object({
   organization: z.object({ displayName: z.string().nullish() }).nullish(),
   contacts: z
@@ -22,6 +22,12 @@ const socialLabels = {
   github: 'GitHub',
   instagram: 'Instagram',
 } satisfies Record<(typeof SOCIAL_NETWORKS)[number], string>
+const socialIcons: Partial<Record<(typeof SOCIAL_NETWORKS)[number], string>> = {
+  linkedin:
+    '<path d="M4.98 3.5a2.48 2.48 0 1 1 0 4.96 2.48 2.48 0 0 1 0-4.96ZM2.85 9.7h4.26v11H2.85Zm6.93 0h4.07v1.51h.06a4.46 4.46 0 0 1 3.87-2.02c4.14 0 4.91 2.45 4.91 5.65v5.86h-4.26v-5.26c0-1.26-.03-2.88-1.95-2.88-1.95 0-2.25 1.37-2.25 2.8v5.34H9.78Z"/>',
+  facebook:
+    '<path d="M14 22v-9h3l.5-4H14V6.8c0-1.1.4-1.8 1.9-1.8H18V1.5C17.2 1.2 16.1 1 14.9 1 11.8 1 10 2.9 10 6.3V9H7v4h3v9Z"/>',
+}
 export const copySchema = z.object({ blocks: z.array(z.object({ kind: z.enum(BLOCK_KINDS), text: z.string() })) })
 type Copy = z.infer<typeof copySchema>['blocks']
 export const designLayoutSchema = z.object({ layout: z.string(), kinds: z.array(z.enum(BLOCK_KINDS)) })
@@ -142,9 +148,15 @@ export function renderSite(input: {
   const social = site.social?.filter((profile) => settingsIssues({ social: [profile] }).length === 0) ?? []
   const socialLinks = social.length
     ? `<nav class="site-footer-social" aria-label="Social media"><ul>${social
-        .map(({ network, url }) => `<li>${anchor(socialLabels[network], url)}</li>`)
+        .map(({ network, url }) => {
+          const icon = socialIcons[network]
+          return icon
+            ? `<li><a class="site-footer-social-icon" href="${escape(url)}" aria-label="${escape(socialLabels[network])}"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor">${icon}</svg></a></li>`
+            : `<li>${anchor(socialLabels[network], url)}</li>`
+        })
         .join('')}</ul></nav>`
     : ''
+  const footerLinks = nav.footer.filter((item) => !item.children)
   const canUseLayout =
     layout && layout.kinds.length === blocks.length && layout.kinds.every((kind, i) => kind === blocks[i]?.kind)
   const slots = { h1: escape(h1), summary: escape(summary), contact: address(site) }
@@ -180,10 +192,9 @@ export function renderSite(input: {
     .filter((item) => item.children)
     .map((item) => `<section><h2>${escape(item.label)}</h2>${renderList(item.children ?? [], current)}</section>`)
     .join('')}</nav></div>
-  <div class="site-footer-bottom"><span>© ${escape(company)}</span>${renderList(
-    nav.footer.filter((item) => !item.children),
-    current,
-  )}<div class="site-footer-actions">${socialLinks}<a class="site-footer-top" href="#top"><span aria-hidden="true"></span>Back to top</a></div></div></div></footer>
+  <div class="site-footer-bottom"><span>© ${escape(company)}</span>${
+    footerLinks.length ? renderList(footerLinks, current) : ''
+  }${socialLinks}<a class="site-footer-top" href="#top" aria-label="Back to Top"><span class="site-footer-top-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M2 11 12 2l10 9M2 22l10-9 10 9"/></svg></span><span class="site-footer-top-label">Back to Top</span></a></div></div></footer>
   </body></html>`
 }
 

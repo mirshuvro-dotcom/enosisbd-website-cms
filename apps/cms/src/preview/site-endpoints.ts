@@ -20,7 +20,7 @@ import {
   renderTextSection,
 } from './site-content'
 import { assetPath, demoDirectory, loadSiteManifest, originalCopyCount, previewPath } from './site-manifest'
-import { homepageReviewAssets, homepageReviewSections } from './homepage-review'
+import { homepageReviewAssets, homepageReviewSections, quickStartDraftCards } from './homepage-review'
 
 const collections = ['page', 'industry', 'case_study', 'service', 'service_category', 'article'] as const
 const selection = { slug: true, title: true, sourceId: true, workflowStatus: true, summary: true } as const
@@ -261,6 +261,7 @@ export const cmsSiteEndpoints: Endpoint[] = [
                   assetPath,
                   sections: snapshot.sections,
                   review: homepageReviewSections,
+                  quickStartReview: quickStartDraftCards,
                   redesign: snapshot.design?.homepageRedesign,
                   resolve: (id) => targets.find((item) => item.id === id)?.path,
                   resources: new Map(
