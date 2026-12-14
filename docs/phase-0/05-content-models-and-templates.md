@@ -17,7 +17,7 @@ Variants are designer-approved layouts; **no free-form CSS**. "Req" = counts tow
 | `hero` | H1 area + primary CTA | eyebrow ≤40; headline = page H1 (single source); lede ≤220; primary/secondary `CTA`; media+alt | `standard`, `split-media`, `compact`, `conversion` | WebPage |
 | `direct_summary` | Answer-first 40–70 word summary (AEO-01) | rich text 40–70 words (validator warns outside), audience, scope | `standard`, `callout` | feeds `description` |
 | `challenges` | Buyer problems → how we help (pairs) | 3–6 pairs {problem ≤120, response ≤300} | `pairs`, `list` | – |
-| `offering` | What is in scope | rich text + ≤8 bullets | `standard`, `two-column` | Service.description |
+| `offering` | What is in scope | narrative + ≤8 bullets, with optional homepage quick-start cards (≤6) referencing service records | `standard`, `two-column` | Service.description |
 | `outcomes` | Outcomes (not claims) | 3–6 {statement ≤160, evidence? → proof ref} | `list`, `numbered` | – (metrics only via approved proof) |
 | `capabilities` | What we do, grouped | ≤4 groups × ≤8 items {title, ≤200 text} | `grouped`, `grid` (max 6, not default), `table` | Service.hasOfferCatalog |
 | `approach` | How delivery works | 3–7 steps {title, ≤240, deliverable?}; duration **only if approved** | `steps`, `timeline` | – |

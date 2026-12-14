@@ -184,14 +184,6 @@ try {
       }
     }
   }
-  if (canSeed('footer')) {
-    await navItem('footer', 'Corporate website', 10, target(manifest.sources['company'] ?? ''))
-    await navItem('footer', 'Public project portfolio', 11, target(manifest.sources['projects'] ?? ''))
-    await navItem('footer', 'Privacy enquiries', 12, {
-      targetType: 'external',
-      externalUrl: 'mailto:' + manifest.settings.contacts.email + '?subject=Privacy%20enquiry',
-    })
-  }
   if (canSeed('utility')) await navItem('utility', 'Let’s Talk →', 0, target('contact.html'))
   process.stdout.write(JSON.stringify({ applied: apply, ...counts }) + '\n')
 } finally {

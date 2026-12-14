@@ -8,12 +8,17 @@ const toggle = document.querySelector('.nav-toggle')
 const closeButton = menu?.querySelector('.nav-close')
 const backdrop = document.querySelector('.nav-backdrop')
 const floatingMast = document.querySelector('.demo-redesigned-home .mast')
+const backToTop = document.querySelector('.site-footer-top')
 
-if (floatingMast) {
+if (floatingMast || backToTop) {
+  backToTop?.setAttribute('data-floating', '')
   const updateScrollState = () => {
-    floatingMast.toggleAttribute('data-scrolled', window.scrollY > 0)
+    floatingMast?.toggleAttribute('data-scrolled', window.scrollY > 0)
+    backToTop?.toggleAttribute('data-visible', window.scrollY >= window.innerHeight)
   }
   window.addEventListener('scroll', updateScrollState, { passive: true })
+  window.addEventListener('resize', updateScrollState)
+  window.addEventListener('pageshow', updateScrollState)
   updateScrollState()
 }
 

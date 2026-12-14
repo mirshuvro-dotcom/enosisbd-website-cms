@@ -36,7 +36,7 @@ const home: PublishedPage = {
 const shell: SiteShell = {
   settings: { organization: { displayName: 'Enosis Solutions' } },
   pages: [
-    { path: '/contact', title: 'Contact', collection: 'page' },
+    { path: '/contact', title: 'Contact', collection: 'page', designKey: 'contact' },
     { path: '/services/code-audit', title: 'Code Audit', collection: 'service' },
   ],
   navigation: null,
@@ -71,6 +71,55 @@ describe('published homepage', () => {
     expect(html).not.toContain('Get in touch')
   })
 
+  it('renders CMS quick-start deliverables and only links to available service pages', async () => {
+    const quickStart = {
+      type: 'offering',
+      anchor: 'quick-start',
+      data: {
+        text: 'Start with a focused audit.',
+        quickStartCards: [
+          {
+            title: 'Code Audit',
+            serviceRef: 'audit',
+            description: 'Review code risks.',
+            deliverable: 'Prioritized findings',
+            icon: 'code',
+          },
+          {
+            title: 'Hidden Assessment',
+            serviceRef: 'hidden',
+            description: 'Review readiness.',
+            deliverable: 'Readiness report',
+            icon: 'readiness',
+          },
+        ],
+      },
+    }
+    const html = await renderPublished(
+      {
+        ...home,
+        links: {
+          ...home.links,
+          audit: { path: '/services/code-audit', title: 'Code Audit' },
+          hidden: { path: '/services/hidden', title: 'Hidden Assessment' },
+        },
+        sections: [quickStart],
+      },
+      {
+        ...shell,
+        pages: [...shell.pages, { path: '/services', title: 'Services', collection: 'page', designKey: 'services' }],
+      },
+    )
+    expect(html).toContain('Prioritized findings')
+    expect(html).toContain('href="/services/code-audit">Code Audit')
+    expect(html).toContain('href="/contact">Discuss Your Requirements')
+    expect(html).toContain('href="/services">Explore all quick-start services')
+    expect(html.indexOf('Explore all quick-start services')).toBeLessThan(html.indexOf('home-quick-start-grid'))
+    expect(html.match(/Explore all quick-start services/g)).toHaveLength(1)
+    expect(html).not.toContain('Hidden Assessment')
+    expect(html).not.toContain('Readiness report')
+  })
+
   it('renders the editable AI principles and workflow only when the AI section is published', async () => {
     const ai = {
       type: 'governance',
@@ -95,7 +144,7 @@ describe('published homepage', () => {
     expect(await renderPublished(home, shell)).not.toContain('home-ai-workflow')
   })
 
-  it('renders the light-background logo and offers working contact options in the closing section', async () => {
+  it('renders the correct logo on each surface, social links and closing contact options', async () => {
     const closing = {
       type: 'cta_block',
       anchor: 'contact',
@@ -108,14 +157,27 @@ describe('published homepage', () => {
       { ...home, sections: [...home.sections, closing] },
       {
         ...shell,
-        settings: { contacts: { email: 'hello@example.test' } },
+        settings: {
+          contacts: { email: 'hello@example.test' },
+          social: [
+            { network: 'linkedin', url: 'https://bd.linkedin.com/company/example' },
+            { network: 'facebook', url: 'https://www.facebook.com/example/' },
+            { network: 'github', url: 'https://example.test/invalid-profile' },
+          ],
+        },
       },
     )
     expect(html).toMatch(/class="wordmark"[^>]*><img src="\/site-assets\/enosis-logo-light\.svg"/)
-    expect(html).toMatch(/class="site-footer-brand"[^>]*><img src="\/site-assets\/enosis-logo-light\.svg"/)
+    expect(html).toMatch(/class="site-footer-brand"[^>]*><img src="\/site-assets\/enosis-logo\.png"/)
+    expect(html).toContain('href="https://bd.linkedin.com/company/example" aria-label="LinkedIn"><svg')
+    expect(html).toContain('href="https://www.facebook.com/example/" aria-label="Facebook"><svg')
+    expect(html).not.toContain('invalid-profile')
+    expect(html).toContain('class="site-footer-top" href="#top"')
+    expect(html).toContain('<body id="top" tabindex="-1"')
     const contact = html.slice(html.indexOf('<section id="contact"'))
     expect(contact).toContain('href="/contact">Get in touch')
-    expect(contact).toContain('href="mailto:hello@example.test">Email Enosis')
+    expect(contact).toContain('class="home-contact-email" href="mailto:hello@example.test"')
+    expect(contact).toContain('Email Us</a>')
     expect(contact).not.toContain('<fieldset')
   })
 

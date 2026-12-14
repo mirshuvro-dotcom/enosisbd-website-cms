@@ -24,6 +24,7 @@ pnpm install
 pnpm run ci      # lint, prettier, tsc -b, vitest, layer rules (dependency-cruiser), knip
 pnpm audit
 ```
+After pulling code that adds migrations run `pnpm db up` (apps/cms) before opening the admin, otherwise views fail with "column ... does not exist".
 Local services: `docker compose up -d` (Postgres 16, MinIO, Mailpit) after `cp .env.example .env`. All runtime settings go through `loadEnv()` in `@enosis/config` — never read `process.env` elsewhere. Database (run from `apps/cms`, needs `DATABASE_URI`; `.env` points at the docker stack on port 5433):
 ```bash
 pnpm db up | down | reset | status | create <name>   # NOT `payload migrate*` — the stock CLI stalls here (ADR-008)

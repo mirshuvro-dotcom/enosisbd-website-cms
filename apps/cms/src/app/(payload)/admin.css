@@ -158,34 +158,49 @@ a {
   background: var(--theme-elevation-50);
 }
 
-/* ───────── Sidebar ───────── */
+/* ───────── Sidebar: dark rail, white workspace ───────── */
 .nav {
-  background: var(--theme-elevation-50);
-  border-inline-end: thin solid var(--theme-elevation-150);
+  background: var(--color-night);
+  border-inline-end: none;
+  --theme-text: var(--color-on-night);
+  --theme-elevation-800: var(--color-on-night);
+  --theme-elevation-600: var(--color-muted-on-night);
+  --theme-elevation-100: color-mix(in srgb, var(--color-night) 82%, var(--color-on-night));
+  color: var(--color-on-night);
+}
+.nav a,
+.nav button,
+.nav__toggle,
+.nav__controls,
+.nav-group__toggle,
+.nav__link {
+  color: var(--color-on-night);
+}
+.nav svg {
+  color: var(--color-on-night);
 }
 .nav-group__toggle {
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--theme-elevation-600);
+  color: var(--color-muted-on-night);
 }
 .nav__link {
   border-radius: var(--admin-radius);
   padding-block: 0.35rem;
   font-weight: 500;
-  color: var(--theme-elevation-800);
 }
 .nav__link:hover {
-  background: var(--theme-elevation-100);
+  background: color-mix(in srgb, var(--color-night) 82%, var(--color-on-night));
 }
 .nav__link:has(.nav__link-indicator) {
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-night) 70%, var(--color-primary-bright));
+  color: var(--color-on-night);
   font-weight: 700;
 }
 .nav__link-indicator {
-  background: var(--color-primary);
+  background: var(--color-focus-on-night);
   inline-size: 0.1875rem;
   border-radius: var(--radius-1);
 }
