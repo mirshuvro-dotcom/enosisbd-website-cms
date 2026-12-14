@@ -109,12 +109,35 @@ function reviewLink(section: HomepageReviewSection, resources: ReadonlyMap<strin
     : ''
 }
 
+/** Line icons for the challenge cards, chosen from the card's title; unknown titles get the generic one. */
+const challengeIcons: readonly (readonly [RegExp, string])[] = [
+  [/legacy|moderni[sz]/i, '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8m0-5v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16m0 5v-5h5"/>'],
+  [
+    /\bai\b|artificial|machine/i,
+    '<path d="M12 3v3m0 12v3M3 12h3m12 0h3M7 7l2 2m6 6 2 2M17 7l-2 2M9 15l-2 2"/><circle cx="12" cy="12" r="3"/>',
+  ],
+  [
+    /team|hire|talent|staff/i,
+    '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M16 5.2a3 3 0 0 1 0 5.6M21 20v-1a5 5 0 0 0-3.5-4.8"/>',
+  ],
+  [/quality|test|defect|bug/i, '<path d="M12 22s7-3 7-10V5l-7-3-7 3v7c0 7 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/>'],
+  [
+    /infrastructure|cloud|devops|cost|deploy/i,
+    '<path d="M6 19a4 4 0 0 1-.8-7.9 6 6 0 0 1 11.6-1.4A4.7 4.7 0 0 1 17 19Z"/>',
+  ],
+  [/build|new|product|launch|develop/i, '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12v9m0-9L4 7.5"/>'],
+]
+const challengeIcon = (title: string) =>
+  challengeIcons.find(([pattern]) => pattern.test(title))?.[1] ??
+  '<circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/>'
+
 function cardList(
   items: readonly {
     title: string
     text?: string | undefined
     href?: string | undefined
     bestFor?: string | undefined
+    icon?: string | undefined
   }[],
   type = 'ul',
 ): string {
@@ -130,7 +153,10 @@ function cardList(
       const bestFor = item.bestFor
         ? `<p class="home-card-detail"><strong>Best for</strong> ${escape(item.bestFor)}</p>`
         : ''
-      return `<li><h3>${title}</h3>${description}${bestFor}</li>`
+      const icon = item.icon
+        ? `<span class="home-card-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${item.icon}</svg></span>`
+        : ''
+      return `<li>${icon}<h3>${title}</h3>${description}${bestFor}</li>`
     })
     .join('')}</${tag}>`
 }
@@ -272,7 +298,11 @@ export function renderHomepage(input: {
           z
             .object({ pairs: z.array(z.object({ problem: z.string(), response: z.string() })) })
             .safeParse(data)
-            .data?.pairs.map(({ problem, response }) => ({ title: problem, text: response })) ?? [],
+            .data?.pairs.map(({ problem, response }) => ({
+              title: problem,
+              text: response,
+              ...(section.anchor === 'challenges' ? { icon: challengeIcon(problem) } : {}),
+            })) ?? [],
         )
         if (!cards || section.anchor !== 'challenges') return cards
         const contact = input.resources.get('contact')

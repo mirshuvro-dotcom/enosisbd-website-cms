@@ -75,6 +75,22 @@ describe('published homepage', () => {
     )
   })
 
+  it('gives each challenge card an icon chosen from its title', async () => {
+    const challenges = {
+      type: 'challenges',
+      anchor: 'challenges',
+      data: {
+        pairs: [
+          { problem: 'Modernize legacy systems', response: 'Plan changes.' },
+          { problem: 'Something unrecognised', response: 'Still gets a generic icon.' },
+        ],
+      },
+    }
+    const html = await renderPublished({ ...home, sections: [...home.sections, challenges] }, shell)
+    expect(html.match(/class="home-card-icon"/g)).toHaveLength(2)
+    expect(html).toContain('<path d="M3 12a9 9 0 0 1 15.5-6.2')
+  })
+
   it('retains the CMS section order and omits hidden hero content while keeping one H1', async () => {
     const html = await renderPublished({ ...home, sections: home.sections.slice(1).reverse() }, shell)
     expect(html.match(/<h1\b/g)).toHaveLength(1)
