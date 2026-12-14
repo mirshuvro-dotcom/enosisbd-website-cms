@@ -156,7 +156,50 @@ export const homepageReviewSections: readonly HomepageReviewSection[] = [
     before: 'insights',
     heading: 'Trusted by Clients. Recognized by the Industry.',
     facts: [{ value: '4.8 / 5', label: 'Based on 31 verified reviews on Clutch' }],
-    note: 'Client quotes, logos and award artwork are pending editorial approval.',
+    // Quotes, roles and company names are transcribed from the client-review strip on enosisbd.com (supplied by the owner).
+    // They are a PREVIEW only: each needs the client's permission and an approval record before it can publish (invariant 7).
+    reviews: [
+      {
+        rating: 5,
+        quote:
+          'They\u2019ve hired top-notch developers to handle our needs. We\u2019ve been very happy with their whole product delivery.',
+        role: 'Co-Founder & CEO',
+        company: 'Virtual Dental Care, Inc.',
+      },
+      {
+        rating: 4.5,
+        quote: 'Every code they delivered passed our test plans \u2013 we haven\u2019t experienced any issues.',
+        role: 'CEO',
+        company: 'ERP Development Company',
+      },
+      {
+        rating: 5,
+        quote:
+          'I think the team support structure (senior developer and project manager) lends itself to a turn-key development support solution that I have appreciated.',
+        role: 'CEO',
+        company: 'Technology Consulting Firm',
+      },
+      {
+        rating: 5,
+        quote:
+          'They completed the work in time with good quality. We had access to the whole team, and they addressed the issues very fast.',
+        role: 'President',
+        company: 'Infonet Technology',
+      },
+      {
+        rating: 5,
+        quote:
+          'Enosis\u2019 proposal was outstanding. They have very smart people working for the company. They are fine gentlemen \u2013 very respectful and understanding.',
+        role: 'President',
+        company: 'Purplegator',
+      },
+    ],
+    banner: {
+      image: 'clutch-global-2026',
+      alt: 'Clutch Global 2026 badge. Recognized among the world\u2019s top companies.',
+      width: 2000,
+      height: 500,
+    },
     link: { label: 'Read verified client reviews', href: clutch },
   },
   {
@@ -231,12 +274,13 @@ export const homepageReviewSections: readonly HomepageReviewSection[] = [
 ]
 
 export const homepageReviewAssets = new Map(
-  homepageReviewSections.flatMap((section) =>
-    (section.cards ?? []).flatMap(({ image }) =>
-      [480, 960].map((width) => {
-        const name = `${image}-${String(width)}.webp`
-        return [name, [`homepage-assets/review/${name}`, 'image/webp']] as const
-      }),
-    ),
-  ),
+  homepageReviewSections
+    .flatMap((section) => [
+      ...(section.cards ?? []).flatMap(({ image }) => [480, 960].map((width) => [image, width] as const)),
+      ...(section.banner ? [1000, 2000].map((width) => [section.banner?.image ?? '', width] as const) : []),
+    ])
+    .map(([image, width]) => {
+      const name = `${image}-${String(width)}.webp`
+      return [name, [`homepage-assets/review/${name}`, 'image/webp']] as const
+    }),
 )

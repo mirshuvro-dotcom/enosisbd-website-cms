@@ -20,6 +20,8 @@ export interface HomepageReviewSection {
     action?: string
   }[]
   questions?: readonly Question[]
+  reviews?: readonly { rating: number; quote: string; role: string; company: string }[]
+  banner?: { image: string; alt: string; width: number; height: number }
   link?: { label: string; target: string } | Link
 }
 type Section = {
@@ -73,6 +75,23 @@ const actionLink = (label: string, href: string | undefined, outlined = false) =
     ? `<a class="home-action-link${outlined ? ' home-action-outline' : ''}" href="${escape(href)}">${escape(label)}</a>`
     : ''
 
+function bannerFigure(banner: NonNullable<HomepageReviewSection['banner']>, assets: string) {
+  const path = escape(assets + banner.image)
+  return `<figure class="home-banner"><img src="${path}-1000.webp" srcset="${path}-1000.webp 1000w, ${path}-2000.webp 2000w" sizes="(min-width: 80em) 75rem, 92vw" alt="${escape(banner.alt)}" width="${String(banner.width)}" height="${String(banner.height)}" loading="lazy" decoding="async"></figure>`
+}
+
+/** Client reviews as a slowly running strip (CSS only). The second copy is hidden from assistive technology. */
+function reviewMarquee(reviews: NonNullable<HomepageReviewSection['reviews']>): string {
+  const star = (rating: number) => {
+    const steps = Math.round(rating * 2) / 2
+    return `home-stars-${String(steps).replace('.', '')}`
+  }
+  const card = ({ rating, quote, role, company }: (typeof reviews)[number]) =>
+    `<li class="home-review"><p class="home-review-rating"><strong>${escape(rating.toFixed(1))}</strong><span class="home-stars ${star(rating)}" aria-hidden="true">\u2605\u2605\u2605\u2605\u2605</span><span class="home-visually-hidden">Rated ${escape(rating.toFixed(1))} out of 5</span></p><blockquote><p>\u201c${escape(quote)}\u201d</p></blockquote><p class="home-review-by"><strong>${escape(role)}</strong><span>${escape(company)}</span></p></li>`
+  const items = reviews.map(card).join('')
+  return `<div class="home-review-marquee"><input type="checkbox" id="home-review-pause" class="home-review-pause"><label for="home-review-pause" class="home-review-pause-label">Pause scrolling reviews</label><div class="home-review-viewport" role="region" aria-label="Client reviews" tabindex="0"><ul class="home-review-track">${items}</ul><ul class="home-review-track" aria-hidden="true">${items}</ul></div></div>`
+}
+
 /** Section labels (the red-dash kicker above a band's heading), proposed defaults for editorial review. */
 const KICKERS: Record<string, string> = {
   industries: 'Industries We Serve',
@@ -80,10 +99,12 @@ const KICKERS: Record<string, string> = {
   why: 'Why Enosis',
   process: 'Our Process',
   insights: 'Insights',
+  recognition: 'Client Reviews',
 }
 
 /** Bands whose heading row holds the closing link as an outlined button, and whose cards are framed. */
-const framedBand = (anchor: string) => anchor === 'work' || anchor === 'industries' || anchor === 'insights'
+const framedBand = (anchor: string) =>
+  anchor === 'work' || anchor === 'industries' || anchor === 'insights' || anchor === 'recognition'
 
 function reviewContent(section: HomepageReviewSection, assets: string, resources: ReadonlyMap<string, string>) {
   const facts = section.facts?.map(
@@ -95,7 +116,7 @@ function reviewContent(section: HomepageReviewSection, assets: string, resources
     return `<li><figure><img src="${path}-480.webp" srcset="${path}-480.webp 480w, ${path}-960.webp 960w" sizes="(min-width: 64em) 30vw, (min-width: 40em) 47vw, 90vw" alt="${escape(alt)}" width="480" height="320" loading="lazy" decoding="async"></figure>${category || action || framedBand(section.anchor) ? `<div class="home-card-body">${category ? `<p class="home-card-category">${escape(category)}</p>` : ''}<h3>${href && !action ? actionLink(title, href) : escape(title)}</h3><p>${escape(text)}</p>${action && href ? actionLink(action, href) : ''}</div>` : `<h3>${href ? actionLink(title, href) : escape(title)}</h3><p>${escape(text)}</p>`}</li>`
   })
   const link = reviewLink(section, resources)
-  return `${section.note ? `<p class="home-review-note">${escape(section.note)}</p>` : ''}${facts?.length ? `<dl class="home-evidence">${facts.join('')}</dl>` : ''}${cards?.length ? `<ul class="home-image-cards">${cards.join('')}</ul>` : ''}${faqList(section.questions ?? [])}${framedBand(section.anchor) ? '' : link}`
+  return `${section.note ? `<p class="home-review-note">${escape(section.note)}</p>` : ''}${facts?.length ? `<dl class="home-evidence">${facts.join('')}</dl>` : ''}${cards?.length ? `<ul class="home-image-cards">${cards.join('')}</ul>` : ''}${section.reviews?.length ? reviewMarquee(section.reviews) : ''}${section.banner ? bannerFigure(section.banner, assets) : ''}${faqList(section.questions ?? [])}${framedBand(section.anchor) ? '' : link}`
 }
 
 /** The section's closing link; the "work" band shows it in its heading row instead, as an outlined button. */
